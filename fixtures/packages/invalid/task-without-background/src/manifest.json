@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 1,
+  "id": "dev.kipkit.fixtures.bad",
+  "name": "Fixture",
+  "version": "1.0.0",
+  "author": {
+    "name": "Fixture Author"
+  },
+  "icon": "icon.png",
+  "minHostApi": 1,
+  "tasks": [
+    {
+      "id": "check",
+      "script": "index.html",
+      "every": "1h"
+    }
+  ]
+}

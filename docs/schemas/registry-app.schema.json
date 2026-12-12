@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kipkit.example/schemas/registry-app-1.json",
+  "title": "kipkit registry app metadata v1",
+  "description": "Content of {base}/apps/{code}.json. See docs/specs/registry-protocol.md.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["protocol", "code", "manifest", "size", "sha256", "packageUrl", "signature", "publishedAt"],
+  "properties": {
+    "protocol": { "const": 1 },
+    "code": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{6}$" },
+    "manifest": { "$ref": "https://kipkit.example/schemas/manifest-1.json" },
+    "size": { "type": "integer", "minimum": 1, "maximum": 52428800 },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "packageUrl": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^(https://|packages/)"
+    },
+    "iconUrl": { "type": "string", "maxLength": 2048 },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "alg", "publicKey", "digest", "sig"],
+      "properties": {
+        "v": { "const": 1 },
+        "alg": { "const": "ed25519" },
+        "publicKey": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+        "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "sig": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" }
+      }
+    },
+    "publishedAt": { "type": "string", "format": "date-time" },
+    "webUrl": { "type": "string", "pattern": "^https://" }
+  }
+}

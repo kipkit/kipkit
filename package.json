@@ -1,0 +1,29 @@
+{
+  "name": "kipkit-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "generate": "node packages/manifest/scripts/generate-types.ts",
+    "check": "tsc -p tsconfig.json && node packages/manifest/scripts/generate-types.ts --check && eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "pnpm fixtures && vitest run",
+    "build": "pnpm -r --if-present build",
+    "fixtures": "node fixtures/packages/build.ts",
+    "kipkit": "node packages/cli/src/main.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "10.17.0",
+    "json-schema-to-typescript": "16.0.0",
+    "playwright": "1.66.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}

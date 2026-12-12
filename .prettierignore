@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+launcher-android/
+docs/
+*.md
+fixtures/packages/**/src/
+fixtures/registry/valid/
+fixtures/registry/invalid/

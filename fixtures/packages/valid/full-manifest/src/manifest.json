@@ -1,0 +1,48 @@
+{
+  "manifestVersion": 1,
+  "id": "dev.kipkit.fixtures.full",
+  "name": "Fixture",
+  "version": "2.3.4-beta.1+build.5",
+  "author": {
+    "name": "Fixture Author",
+    "url": "https://example.com"
+  },
+  "icon": "icon.png",
+  "minHostApi": 1,
+  "$schema": "https://kipkit.example/schemas/manifest-1.json",
+  "description": "Every manifest field.",
+  "entry": "app/start.html",
+  "permissions": [
+    "notifications",
+    "notifications.exact",
+    "background",
+    "secrets",
+    "files.read",
+    "files.write",
+    "clipboard.write"
+  ],
+  "network": {
+    "connect": [
+      "api.example.com",
+      "*.example.org:8443"
+    ],
+    "lan": true
+  },
+  "tasks": [
+    {
+      "id": "daily",
+      "script": "tasks/daily.js",
+      "every": "1d",
+      "at": "07:30",
+      "requiresNetwork": true
+    },
+    {
+      "id": "hourly",
+      "script": "tasks/hourly.js",
+      "every": "15m"
+    }
+  ],
+  "futureField": {
+    "ignored": true
+  }
+}

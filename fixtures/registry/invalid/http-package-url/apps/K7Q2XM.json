@@ -1,0 +1,27 @@
+{
+  "protocol": 1,
+  "code": "K7Q2XM",
+  "manifest": {
+    "manifestVersion": 1,
+    "id": "dev.kipkit.fixtures.minimal",
+    "name": "Fixture",
+    "version": "1.0.0",
+    "author": {
+      "name": "Fixture Author"
+    },
+    "icon": "icon.png",
+    "minHostApi": 1
+  },
+  "size": 1284,
+  "sha256": "f034e41449e062a5c4826e3b8732058426086f85d1533cbb29ab85a5e6b48bda",
+  "packageUrl": "http://registry.test/packages/dev.kipkit.fixtures.minimal/1.0.0.kip",
+  "iconUrl": "apps/K7Q2XM/icon.png",
+  "signature": {
+    "v": 1,
+    "alg": "ed25519",
+    "publicKey": "G0Y2-OfXKRALAcTPJN8mLcZOfgUlP_CQ1xqQLiU7120",
+    "digest": "231ac9ff963ba016640e29cfcbdaedced85774fdb40ee5c54a4512700bdc5580",
+    "sig": "XbzX43GmQaiGTXEhQ0FM61et7WEx0sO05IcS4WUX4GezZswrAUu7HpjA4kf7a_y18a2efZ8ZUGhRhjMTkHsWDw"
+  },
+  "publishedAt": "2026-01-01T00:00:00.000Z"
+}

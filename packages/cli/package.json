@@ -1,0 +1,21 @@
+{
+  "name": "@kipkit/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@napi-rs/keyring": "2.1.2",
+    "@noble/ciphers": "2.5.0",
+    "@kipkit/manifest": "workspace:*",
+    "qrcode": "1.5.4"
+  },
+  "bin": {
+    "kipkit": "./src/main.ts"
+  },
+  "exports": {
+    "./core": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@types/qrcode": "1.5.6"
+  }
+}

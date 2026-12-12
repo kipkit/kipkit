@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kipkit.example/schemas/manifest-1.json",
+  "title": "kipkit manifest v1",
+  "description": "Manifest of a .kip package. See docs/specs/package-format.md. Semantic rules (paths exist, tasks require background, minimum task interval) are validated separately.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["manifestVersion", "id", "name", "version", "author", "icon", "minHostApi"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "manifestVersion": { "const": 1 },
+    "id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9-]{0,62}(\\.[a-z0-9][a-z0-9-]{0,62}){1,7}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[^\\u0000-\\u001F\\u007F]+$"
+    },
+    "description": { "type": "string", "maxLength": 280 },
+    "version": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+    },
+    "author": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "url": { "type": "string", "format": "uri", "pattern": "^https://" }
+      }
+    },
+    "icon": { "$ref": "#/$defs/path" },
+    "entry": { "$ref": "#/$defs/path", "default": "index.html" },
+    "minHostApi": { "type": "integer", "minimum": 1 },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "notifications",
+          "notifications.exact",
+          "background",
+          "secrets",
+          "files.read",
+          "files.write",
+          "clipboard.write"
+        ]
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "connect": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 253,
+            "pattern": "^(\\*\\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}(:[0-9]{1,5})?$"
+          }
+        },
+        "lan": { "type": "boolean", "default": false }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "script", "every"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]{1,32}$" },
+          "script": { "$ref": "#/$defs/path" },
+          "every": { "type": "string", "pattern": "^[1-9][0-9]{0,3}(m|h|d)$" },
+          "at": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
+          "requiresNetwork": { "type": "boolean", "default": false }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^(?!/)(?!.*(^|/)\\.{1,2}(/|$))(?!_kipkit/)[^\\\\:\\u0000-\\u001F]+$"
+    }
+  }
+}

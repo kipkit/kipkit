@@ -1,0 +1,18 @@
+# Architecture Decision Records
+
+Immutable records of why things are the way they are. To change a decision, write a new ADR that supersedes the old one and mark the old one `Superseded by NNNN`.
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0001](0001-zip-package-with-json-manifest.md) | ZIP package with a JSON manifest | Accepted |
+| [0002](0002-one-origin-per-app.md) | One web origin per app | Accepted |
+| [0003](0003-static-registry-first.md) | Static registry first, hosted backend later | Accepted |
+| [0004](0004-author-signature-independent-of-account.md) | Author signature independent of the account | Accepted |
+| [0005](0005-contract-and-security-tests-over-unit-tests.md) | Contract and security tests over unit tests | Accepted |
+| [0006](0006-csp-allows-inline-forbids-eval.md) | CSP allows inline scripts and forbids eval | Accepted |
+| [0007](0007-auth-device-flow-scoped-tokens.md) | Device flow and scoped tokens for CLI/MCP auth | Accepted |
+| [0008](0008-regular-android-app-and-pc-as-registry.md) | Regular Android app, and the developer's PC as the MVP registry | Accepted |
+| [0009](0009-own-strict-zip-reader-and-platform-crypto.md) | Own strict ZIP reader and platform crypto in every validator | Accepted |
+| [0010](0010-project-name-kipkit.md) | Name the project Kipkit | Accepted |
+
+Template: [`0000-template.md`](0000-template.md).

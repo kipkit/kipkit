@@ -1,0 +1,180 @@
+# `host.*` SDK and bridge protocol
+
+**Status:** Draft · **Host API:** 1 · **Version:** 1.1 · **Last updated:** 2026-12-12
+**Depends on:** [`permissions.md`](permissions.md), [`package-format.md`](package-format.md)
+
+## Usage
+
+```ts
+import { host } from "@kipkit/sdk";
+
+if (host.has("schedule")) {
+  await host.schedule({ id: "workout", at: "2026-12-13T19:00:00", title: "Workout", body: "Leg day" });
+}
+```
+
+- In the launcher, `@kipkit/sdk` talks to the native bridge.
+- In a browser, it uses a **polyfill** that implements what it can with web APIs and returns `E_NOT_SUPPORTED` for the rest.
+- Apps MUST check `host.has()` and keep working without the capability.
+- MVP: the SDK implements `apiVersion`, `runtime`, `app`, `has`, `storage`, `notify`, `schedule`, `cancel` and `scheduled`. The rest of this page is phase 2 (see [`../../MVP.md`](../../MVP.md)).
+- Apps without a bundler get the SDK as plain ES modules in `kipkit-sdk/` (`kipkit new` copies them); `import { host } from './kipkit-sdk/index.js'`.
+- Browser polyfill details: `host.app` is best effort (`id` = page hostname, `version` `0.0.0`, `name` = document title); storage keys are prefixed `kipkit:{app.id}:`.
+
+## Capabilities
+
+`host.has(cap)` returns `true` only if the runtime supports it **and** the required permission is currently granted.
+
+| Capability | Permission | Launcher | Browser polyfill |
+| --- | --- | --- | --- |
+| `storage` | — | Yes | Yes (prefixed `localStorage`) |
+| `notify` | `notifications` | Yes | Yes, if the user grants `Notification` |
+| `schedule` | `notifications` | Yes | No |
+| `schedule.exact` | `notifications.exact` | Yes, if the OS grants it | No |
+| `background` | `background` | Yes | No |
+| `secrets` | `secrets` | Yes | **No** (never in `localStorage`) |
+| `files.open` | `files.read` | Yes | Yes (`<input type=file>`) |
+| `files.save` | `files.write` | Yes | Yes (download) |
+| `clipboard.write` | `clipboard.write` | Yes | Yes (`navigator.clipboard`) |
+
+## API
+
+All async functions return a `Promise` and reject with `HostError { code, message }`.
+
+### Info
+
+```ts
+host.apiVersion: number                       // 1
+host.runtime: "android" | "windows" | "browser"
+host.has(cap: Capability): boolean
+host.app: { id: string; version: string; name: string }
+host.on(event: "resume" | "pause", cb: () => void): () => void   // returns an unsubscribe function
+```
+
+### Key-value storage
+
+Shared between the app and its background tasks. For large data or queries the app MAY use its origin's IndexedDB/OPFS, but tasks **cannot** read those.
+
+```ts
+host.storage.get<T = unknown>(key: string): Promise<T | undefined>
+host.storage.set(key: string, value: JsonValue): Promise<void>
+host.storage.delete(key: string): Promise<void>
+host.storage.keys(prefix?: string): Promise<string[]>
+```
+
+Limits: key ≤ 256 bytes; serialized value ≤ 256 KiB; total ≤ 10 MiB per app (`E_QUOTA_EXCEEDED`).
+
+### Secrets
+
+Encrypted with the OS secure store (Android Keystore, DPAPI/Credential Manager). Meant for tokens the user enters in the app (e.g. their Jira token). Never synced and never leave the device.
+
+```ts
+host.secrets.get(name: string): Promise<string | undefined>
+host.secrets.set(name: string, value: string): Promise<void>
+host.secrets.delete(name: string): Promise<void>
+```
+
+Limits: value ≤ 8 KiB; at most 50 secrets per app.
+
+### Notifications
+
+```ts
+host.notify(n: { title: string; body?: string; tag?: string }): Promise<void>
+
+host.schedule(s: {
+  id: string;                         // [a-z0-9-]{1,64}; reusing an id replaces the previous one
+  at: string | number;                // ISO 8601 local time or epoch ms
+  title: string;
+  body?: string;
+  repeat?: "daily" | "weekly";
+}): Promise<{ exact: boolean }>       // exact=false when the OS only allows an inexact window
+
+host.cancel(id: string): Promise<void>
+host.scheduled(): Promise<Array<{ id: string; at: number; repeat?: string }>>
+```
+
+Limits: `title` ≤ 80 chars, `body` ≤ 240; at most 64 scheduled per app; `notify` at most 20 per hour per app (`E_RATE_LIMITED`). Tapping a notification opens the app and emits `resume`.
+
+### Files
+
+Always mediated by a system picker. The app never sees paths.
+
+```ts
+host.files.open(o?: { accept?: string[]; multiple?: boolean }): Promise<Array<{ name: string; type: string; size: number; url: string }>>
+host.files.save(o: { name: string; type: string; data: Blob | ArrayBuffer | string }): Promise<{ saved: boolean }>
+```
+
+`open` returns a single-use `url` on the app's origin (`/_kipkit/files/{token}`) that the app reads with `fetch`. It expires after 5 minutes or the first read. At most 50 MiB per file.
+
+### Clipboard
+
+```ts
+host.clipboard.write(text: string): Promise<void>   // ≤ 64 KiB
+```
+
+## Background tasks
+
+A task script is an ES module exporting a default function. It runs in QuickJS, **without DOM or `window`**.
+
+```js
+// tasks/check.js
+export default async function run(ctx) {
+  const token = await ctx.secrets.get("jira-token");
+  if (!token) return;
+  const res = await ctx.fetch("https://acme.atlassian.net/rest/api/3/search?jql=assignee=currentUser()", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  const last = (await ctx.storage.get("lastCount")) ?? 0;
+  if (data.total > last) await ctx.notify({ title: "Jira", body: `${data.total - last} new tickets` });
+  await ctx.storage.set("lastCount", data.total);
+}
+```
+
+`ctx` contains: `storage`, `secrets` (if permitted), `notify`, `fetch` (restricted to `network.connect`), `now` (epoch ms), `lastRun` (epoch ms or `undefined`), `taskId`.
+
+Limits: 30 s wall time, 32 MiB memory, `fetch` response ≤ 5 MiB. After 5 consecutive failures the task is disabled and the user is told.
+
+## Bridge protocol
+
+Text JSON messages through the object injected by `addWebMessageListener` (Android) or `chrome.webview` (Windows). The SDK wraps it; apps never use it directly.
+
+```json
+// request (app → host)
+{ "v": 1, "id": "c1f0…", "m": "schedule", "p": { "id": "workout", "at": 1765652400000, "title": "Workout" } }
+// success
+{ "v": 1, "id": "c1f0…", "ok": true, "r": { "exact": false } }
+// error
+{ "v": 1, "id": "c1f0…", "ok": false, "e": { "code": "E_PERMISSION_DENIED", "message": "notifications not granted" } }
+// event (host → app)
+{ "v": 1, "ev": "resume" }
+```
+
+Bootstrap: before the page runs, the host defines two globals for the app's origin only:
+
+- `__kipkit`: the channel object from `addWebMessageListener` (`postMessage(string)`, `onmessage`).
+- `__kipkitInit`: `{ apiVersion, runtime, app: { id, version, name }, capabilities: Capability[] }`, injected with a document-start script restricted to the same origin. `capabilities` already reflects support **and** current grants, so `host.has()` is synchronous.
+
+The SDK uses the bridge when both exist and the browser polyfill otherwise. It ignores replies that are not well formed (wrong `v`, missing `id`, unknown error code) and replies to unknown ids.
+
+Host rules:
+
+- MUST check the sender origin on every message and drop anything else.
+- MUST validate `p` against a per-method schema before acting.
+- MUST reject messages over 1 MiB.
+- MUST NOT trust anything in the request to decide permissions: permissions are read from the host's own app registry.
+
+## Error codes
+
+| Code | Meaning |
+| --- | --- |
+| `E_NOT_SUPPORTED` | The runtime lacks this capability |
+| `E_PERMISSION_DENIED` | Permission not declared, not granted or revoked |
+| `E_INVALID_ARGUMENT` | Parameters outside the schema or limits |
+| `E_QUOTA_EXCEEDED` | Storage or item quota exceeded |
+| `E_RATE_LIMITED` | Too many calls in a short time |
+| `E_CANCELLED` | The user cancelled a picker or dialog |
+| `E_INTERNAL` | Host error; the message MUST NOT leak internals |
+
+## Versioning
+
+`apiVersion` increases when methods or capabilities are added. Breaking changes need an ADR and a new SDK major version. The manifest declares `minHostApi`.

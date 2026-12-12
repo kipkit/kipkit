@@ -1,0 +1,190 @@
+# Security
+
+**Status:** Normative · **Version:** 1 · **Last updated:** 2026-12-12
+
+The launcher runs third-party code, often AI-generated, with access to native capabilities. Security is part of the architecture from day one. A single public incident (an app that steals data) can end trust in the project.
+
+## Principles
+
+1. **Deny by default.** Network, permissions, navigation, paths: what is not declared and granted does not exist.
+2. **Defence in depth.** Every critical control has a second barrier (CSP + interception; schema + semantic rules; token + signature).
+3. **Never trust input.** Packages, registry metadata, bridge messages and network responses are validated against a schema before use, in **every** component (CLI, launcher, backend).
+4. **Authorship is proven by the signature, not the server.** See [`specs/signing.md`](specs/signing.md).
+5. **Secrets never pass through the AI or sit on disk in clear text.**
+6. **Every control has a `SEC-*` test.** A control without a test does not exist.
+
+## Assets
+
+| Asset | Where it lives |
+| --- | --- |
+| Each app's data (KV, IndexedDB, files) | User's device |
+| Each app's secrets (third-party tokens) | Device Keystore / encrypted store |
+| Author private keys | Author's OS keychain |
+| Account tokens (future) | Author's OS keychain |
+| User's trust in what they install | Review sheet + signature + TOFU |
+
+## Threat actors
+
+| Actor | Capability |
+| --- | --- |
+| Malicious author | Publishes an app with hostile code |
+| Network attacker or compromised registry | Serves tampered metadata or packages |
+| Content from an allowed domain | An API the app may reach returns hostile data |
+| Another app in the launcher | Tries to read others' data or use their permissions |
+| Prompt injection against the AI | Text in a web page, issue or package tries to make the agent publish, exfiltrate or use credentials |
+| Token theft (future) | Someone obtains an account token |
+
+## Trust boundaries
+
+```mermaid
+flowchart LR
+  A["Package / registry\n(untrusted)"] -->|validation + signature| B["Installer"]
+  C["App code\n(untrusted)"] -->|origin-scoped bridge + permissions| D["Host"]
+  E["External network\n(untrusted)"] -->|CSP + interception| C
+  F["Text the AI reads\n(untrusted)"] -->|closed targets, no credentials| G["MCP / CLI"]
+```
+
+## Threats and controls
+
+| Threat | Controls | Tests |
+| --- | --- | --- |
+| Malicious zip: `../` paths, symlinks, compression bombs | Container rules ([`package-format.md`](specs/package-format.md)), atomic extraction | `SEC-PKG-*` |
+| Spoofed package or update | Transport SHA-256, Ed25519 signature, TOFU, anti-downgrade, manifest identical to the reviewed one | `SEC-SIG-*`, `SEC-REG-*` |
+| An app reads another app's data | Per-app origin, per-app KV and secrets, AAD in encryption | `SEC-RT-03`, `SEC-STO-01` |
+| An app uses the bridge without permission or from another origin | Origin-scoped bridge, per-message origin check, permissions from the host registry | `SEC-RT-01..02`, `SEC-RT-13..16` |
+| Data exfiltration | Network denied by default, CSP, interception, no service workers, external navigation behind confirmation | `SEC-RT-04..12` |
+| Resource abuse (spam, battery) | Quotas and rate limits, task limits | `SEC-STO-02`, `SEC-BG-*` |
+| Phishing inside an app | Sheet with author, fingerprint and registry; app name always visible in the launcher | Manual UI review (release checklist) |
+| Prompt injection against the agent | No credentials in MCP, closed targets, scoped paths, no arbitrary execution | `SEC-MCP-*`, `SEC-CLI-02` |
+| Author key theft | Keychain only; encrypted export | `SEC-CLI-01` |
+| Token theft (future) | Short audience-bound tokens, rotation with reuse detection, minimal scopes, signature required on top of the token | `SEC-AUTH-*` |
+
+## Security decisions with trade-offs
+
+- **CSP allows inline scripts and forbids `eval`.** Many AI-generated apps are a single HTML file with inline scripts. Here CSP mainly **controls network egress**, which stays closed. See [ADR 0006](adr/0006-csp-allows-inline-forbids-eval.md).
+- **TOFU instead of a central authority.** Without a server there is no PKI. Cost: the first install trusts what the user sees. Mitigation: the sheet shows fingerprint and registry.
+- **Classical signatures now, post-quantum where data is stored.** Ed25519 stays until a hybrid is needed (no record-now-break-later risk for signatures); validators fail closed on unknown algorithms. End-to-end encrypted data on a server uses hybrid ML-KEM from day one. See [`signing.md`](specs/signing.md) → Post-quantum migration and [`backend.md`](specs/backend.md).
+- **No service workers in v1.** Some PWA templates lose compatibility in exchange for closing a network path that is hard to control.
+
+## `SEC-*` test catalog
+
+Each row is a mandatory test. The test name in code MUST start with its ID (`SEC-PKG-01: …`). Components: **T** = TS validator (CLI/MCP/backend), **A** = Android launcher, **W** = Windows launcher (phase 3), **B** = backend (phase 4).
+
+### Package (`SEC-PKG`) — contract tests with fixtures
+
+| ID | Case | Expected | Where |
+| --- | --- | --- | --- |
+| SEC-PKG-01 | Entry path `../evil.js` | `E_PKG_BAD_PATH`, nothing written outside the temp dir | T A B |
+| SEC-PKG-02 | Absolute path `/etc/x` | `E_PKG_BAD_PATH` | T A B |
+| SEC-PKG-03 | Path with `\` or `:` | `E_PKG_BAD_PATH` | T A B |
+| SEC-PKG-04 | Symlink entry | `E_PKG_BAD_ENTRY` | T A B |
+| SEC-PKG-05 | File with ratio > 100:1 | `E_PKG_ZIP_BOMB` | T A B |
+| SEC-PKG-06 | Header claims small size but it inflates beyond 100 MiB | Cut during extraction, `E_PKG_TOO_LARGE` | T A B |
+| SEC-PKG-07 | More than 5000 entries | `E_PKG_TOO_MANY_FILES` | T A B |
+| SEC-PKG-08 | `A.js` and `a.js` | `E_PKG_DUPLICATE` | T A B |
+| SEC-PKG-09 | Encrypted entry | `E_PKG_ENCRYPTED` | T A B |
+| SEC-PKG-10 | Disallowed compression method | `E_PKG_COMPRESSION` | T A B |
+| SEC-PKG-11 | Author file in `_kipkit/` | `E_PKG_BAD_PATH` | T A B |
+| SEC-PKG-12 | Unknown permission in the manifest | `E_MANIFEST_INVALID` | T A B |
+| SEC-PKG-13 | Failure halfway through install | No partial app or stray files remain | A W |
+
+### Signature (`SEC-SIG`)
+
+| ID | Case | Expected | Where |
+| --- | --- | --- | --- |
+| SEC-SIG-01 | No `signature.json` | `E_SIG_MISSING` | T A B |
+| SEC-SIG-02 | One byte changed in a file | `E_SIG_DIGEST` | T A B |
+| SEC-SIG-03 | Corrupt signature | `E_SIG_INVALID` | T A B |
+| SEC-SIG-04 | Valid signature from another app (different `id`) | `E_SIG_INVALID` | T A B |
+| SEC-SIG-05 | Version equal to or lower than installed | `E_DOWNGRADE` | A B |
+| SEC-SIG-06 | Update signed with another key | `E_KEY_MISMATCH` | A B |
+| SEC-SIG-07 | Valid rotation | Accepted and pin updated | A B |
+| SEC-SIG-08 | Rotation signed by a key other than the pinned one | `E_KEY_MISMATCH` | A B |
+| SEC-SIG-09 | Otherwise valid signature with an unknown `alg` (`ed25519+ml-dsa-65`) | `E_SIG_MISSING` (fail closed) | T A B |
+
+### Registry (`SEC-REG`)
+
+| ID | Case | Expected | Where |
+| --- | --- | --- | --- |
+| SEC-REG-01 | `http://` registry outside developer mode | Rejected | A |
+| SEC-REG-02 | Redirect to `http://` | Rejected | A |
+| SEC-REG-03 | Metadata larger than 64 KiB | Cut, error | A |
+| SEC-REG-04 | Package larger than declared `size` | Download aborted | A |
+| SEC-REG-05 | Package SHA-256 differs | `E_INTEGRITY` | A |
+| SEC-REG-06 | Package manifest differs from the metadata copy | `E_METADATA_MISMATCH` | A |
+| SEC-REG-07 | Code without registry | Resolved only against the default registry | A |
+| SEC-REG-08 | Update with new permissions | Waits for consent | A |
+
+### Runtime (`SEC-RT`) — E2E or instrumented
+
+| ID | Case | Expected | Where |
+| --- | --- | --- | --- |
+| SEC-RT-01 | An iframe or page from another origin looks for the bridge object | It does not exist | A W |
+| SEC-RT-02 | Message from a different origin | Ignored | A W |
+| SEC-RT-03 | App A reads app B's `localStorage`/KV/secrets | Impossible | A W |
+| SEC-RT-04 | `fetch` to an undeclared domain | Blocked | A W |
+| SEC-RT-05 | `WebSocket` to an undeclared domain | Blocked | A W |
+| SEC-RT-06 | `<img>` from an undeclared domain | Blocked | A W |
+| SEC-RT-07 | `eval` / `new Function` | Blocked by CSP | A W |
+| SEC-RT-08 | Navigation to external `https` | Confirmation and system browser | A W |
+| SEC-RT-09 | Navigation to `intent:`, `file:`, `content:`, `javascript:` | Blocked | A |
+| SEC-RT-10 | Service worker registration | Fails | A W |
+| SEC-RT-11 | Request to `/_kipkit/signature.json` or another reserved path | 404 | A W |
+| SEC-RT-12 | Resource with encoded `..` (`%2e%2e`) | 404 | A W |
+| SEC-RT-13 | Revoked permission | `E_PERMISSION_DENIED` | A W |
+| SEC-RT-14 | Method whose permission is not declared | `E_PERMISSION_DENIED` | A W |
+| SEC-RT-15 | Message > 1 MiB | Rejected | A W |
+| SEC-RT-16 | Parameters outside the schema | `E_INVALID_ARGUMENT` | A W |
+| SEC-RT-17 | Camera or microphone request | Denied | A W |
+| SEC-RT-18 | `<input type=file>` without `files.read` | Denied | A W |
+
+### Storage and background (`SEC-STO`, `SEC-BG`)
+
+| ID | Case | Expected | Where |
+| --- | --- | --- | --- |
+| SEC-STO-01 | Copy a secret's ciphertext to another app | Does not decrypt (AAD) | A W |
+| SEC-STO-02 | Exceed KV / secret count / schedule quota | `E_QUOTA_EXCEEDED` | A W |
+| SEC-STO-03 | Clear the app's data | KV, secrets, schedules, web storage and files removed | A W |
+| SEC-BG-01 | `ctx.fetch` to an undeclared domain or `http` | Rejected | A W |
+| SEC-BG-02 | Task with an infinite loop | Killed at 30 s | A W |
+| SEC-BG-03 | 5 consecutive failures | Task disabled and user told | A W |
+| SEC-BG-04 | More than 20 `notify` per hour | `E_RATE_LIMITED` | A W |
+
+### CLI and MCP (`SEC-CLI`, `SEC-MCP`)
+
+| ID | Case | Expected |
+| --- | --- | --- |
+| SEC-CLI-01 | After `kipkit keys new`, search the config and temp directories for key material | None found |
+| SEC-CLI-02 | `kipkit publish --to` with an unconfigured target | `E_TARGET_UNKNOWN` |
+| SEC-CLI-03 | `kipkit pack` twice on the same content | Byte-identical files |
+| SEC-MCP-01 | Static inspection of every tool input schema | No token, password or key fields |
+| SEC-MCP-02 | Run every tool with a session and key present and scan the output | No secrets (`kipkit_pat_` patterns, tokens, private keys) |
+| SEC-MCP-03 | `kipkit_publish` with an unconfigured target | `E_TARGET_UNKNOWN` |
+| SEC-MCP-04 | Path outside the workspace, including via symlink | `E_PATH_OUTSIDE_WORKSPACE` |
+| SEC-MCP-05 | Publish to a hosted registry without a session | `E_AUTH_REQUIRED` with the `kipkit login` hint |
+| SEC-MCP-06 | Inspect stdout and stderr during a full session | stdout protocol only; stderr without secrets |
+
+### Authentication (`SEC-AUTH`, phase 4)
+
+| ID | Case | Expected |
+| --- | --- | --- |
+| SEC-AUTH-01 | Reuse an already-rotated refresh token | Family revoked, user alerted |
+| SEC-AUTH-02 | Token with another registry's audience | 401 |
+| SEC-AUTH-03 | Publish with a valid token and a package signed by an unregistered key | 403 |
+| SEC-AUTH-04 | Use `apps:publish` to delete | 403 |
+| SEC-AUTH-05 | Burst of login or publish attempts | 429 |
+| SEC-AUTH-06 | Inspect the PAT table | Hashes only |
+
+## Manual review per release
+
+Before every release that reaches external users:
+
+- [ ] All applicable `SEC-*` green.
+- [ ] Review the install sheet with an app requesting every permission: is it understandable without technical knowledge?
+- [ ] Dependencies updated with no known vulnerabilities (`pnpm audit`, Gradle dependency check).
+- [ ] WebView settings checked against `launcher-android.md`.
+- [ ] `CHANGELOG` marks any security change.
+
+## Reporting vulnerabilities
+
+Create `SECURITY.md` at the root before the first public release, with a private contact channel.

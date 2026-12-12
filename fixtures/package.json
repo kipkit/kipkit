@@ -1,0 +1,12 @@
+{
+  "name": "@kipkit/fixtures",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@kipkit/manifest": "workspace:*"
+  },
+  "scripts": {
+    "build": "node packages/build.ts"
+  }
+}

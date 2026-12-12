@@ -1,0 +1,22 @@
+{
+  "manifestVersion": 1,
+  "id": "dev.kipkit.fixtures.with-task",
+  "name": "Fixture",
+  "version": "1.0.0",
+  "author": {
+    "name": "Fixture Author"
+  },
+  "icon": "icon.png",
+  "minHostApi": 1,
+  "permissions": [
+    "background",
+    "notifications"
+  ],
+  "tasks": [
+    {
+      "id": "check",
+      "script": "tasks/check.js",
+      "every": "1h"
+    }
+  ]
+}
