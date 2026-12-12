@@ -1,43 +1,40 @@
 package dev.kipkit.launcher
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.activity.viewModels
+import dev.kipkit.launcher.ui.KipkitTheme
+import dev.kipkit.launcher.ui.LauncherApp
 
 class MainActivity : ComponentActivity() {
+    private val viewModel: LauncherViewModel by viewModels { LauncherViewModel.Factory }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) handle(intent)
         setContent {
-            MaterialTheme {
-                HomeScreen()
+            KipkitTheme {
+                LauncherApp(viewModel)
             }
         }
     }
-}
 
-@Composable
-private fun HomeScreen() {
-    Scaffold { contentPadding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(text = "kipkit", style = MaterialTheme.typography.headlineLarge)
-            Text(text = "No apps yet", style = MaterialTheme.typography.bodyLarge)
-        }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    private fun handle(intent: Intent) {
+        val text =
+            when (intent.action) {
+                Intent.ACTION_VIEW -> intent.dataString
+                Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
+                else -> null
+            }
+        if (text != null) viewModel.submit(text)
     }
 }

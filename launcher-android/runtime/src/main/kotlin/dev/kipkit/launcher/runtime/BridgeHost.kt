@@ -1,0 +1,98 @@
+package dev.kipkit.launcher.runtime
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * The host side of the bridge protocol for one app (docs/specs/sdk-api.md#bridge-protocol).
+ * Permissions are read from the launcher's own registry on every call, never from the request.
+ */
+internal class BridgeHost(
+    appOrigin: String,
+    private val appId: String,
+    private val store: AppKeyValueStore,
+    /** `null` when the app is no longer installed. */
+    private val grantedPermissions: suspend () -> Set<String>?,
+) {
+    private val trustedOrigin = appOrigin.trimEnd('/')
+
+    fun isTrustedOrigin(senderOrigin: String): Boolean = senderOrigin.trimEnd('/') == trustedOrigin
+
+    /** The JSON reply to send back, or `null` when the message is dropped (SEC-RT-02, malformed). */
+    suspend fun handle(
+        senderOrigin: String,
+        message: String,
+    ): String? {
+        if (!isTrustedOrigin(senderOrigin)) return null
+        if (isTooLarge(message)) return rejectedReply(message, "message too large")
+        return when (val parsed = parseBridgeMessage(message)) {
+            ParsedMessage.Unanswerable -> null
+            is ParsedMessage.Malformed -> errorReply(parsed.id, HostErrorCode.E_INVALID_ARGUMENT, parsed.reason)
+            is ParsedMessage.Request -> answer(parsed.request)
+        }
+    }
+
+    fun rejectedReply(
+        message: String,
+        reason: String,
+    ): String? = extractRequestId(message)?.let { errorReply(it, HostErrorCode.E_INVALID_ARGUMENT, reason) }
+
+    fun overloadedReply(message: String): String? =
+        extractRequestId(message)?.let { errorReply(it, HostErrorCode.E_RATE_LIMITED, "too many pending calls") }
+
+    private suspend fun answer(request: BridgeRequest): String =
+        try {
+            successReply(request.id, execute(request))
+        } catch (failure: BridgeException) {
+            errorReply(request.id, failure.code, failure.message.orEmpty())
+        } catch (_: QuotaExceededException) {
+            errorReply(request.id, HostErrorCode.E_QUOTA_EXCEEDED, "storage quota exceeded")
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            errorReply(request.id, HostErrorCode.E_INTERNAL, "internal error")
+        }
+
+    private suspend fun execute(request: BridgeRequest): JsonElement? {
+        val method = BridgeMethod.fromWireName(request.method) ?: throw BridgeException(HostErrorCode.E_NOT_SUPPORTED, "unknown method")
+        requirePermission(method)
+        return when (method) {
+            BridgeMethod.StorageGet -> storageGet(request.params)
+            BridgeMethod.StorageSet -> storageSet(request.params)
+            BridgeMethod.StorageDelete -> storageDelete(request.params)
+            BridgeMethod.StorageKeys -> storageKeys(request.params)
+            BridgeMethod.Notify, BridgeMethod.Schedule, BridgeMethod.Cancel, BridgeMethod.Scheduled ->
+                throw BridgeException(HostErrorCode.E_NOT_SUPPORTED, "not supported by this launcher version")
+        }
+    }
+
+    private suspend fun storageGet(params: JsonElement?): JsonElement? =
+        store.get(appId, parseKeyParams(params))?.let { Json.parseToJsonElement(it) }
+
+    private suspend fun storageSet(params: JsonElement?): JsonElement? {
+        val entry = parseSetParams(params)
+        store.set(appId, entry.key, entry.jsonValue)
+        return null
+    }
+
+    private suspend fun storageDelete(params: JsonElement?): JsonElement? {
+        store.delete(appId, parseKeyParams(params))
+        return null
+    }
+
+    private suspend fun storageKeys(params: JsonElement?): JsonElement =
+        JsonArray(
+            store.keys(appId, parsePrefixParams(params)).map {
+                JsonPrimitive(it)
+            },
+        )
+
+    private suspend fun requirePermission(method: BridgeMethod) {
+        val granted = grantedPermissions() ?: throw BridgeException(HostErrorCode.E_PERMISSION_DENIED, "app is not installed")
+        val required = method.permission ?: return
+        if (required !in granted) throw BridgeException(HostErrorCode.E_PERMISSION_DENIED, "$required not granted")
+    }
+}

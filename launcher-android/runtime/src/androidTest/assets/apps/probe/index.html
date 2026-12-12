@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>probe</title>
+  </head>
+  <body>
+    <script>
+      window.__results = {};
+      const pending = {};
+      let counter = 0;
+      if (window.__kipkit) {
+        window.__kipkit.onmessage = (event) => {
+          const reply = JSON.parse(event.data);
+          if (pending[reply.id]) pending[reply.id](reply);
+        };
+      }
+      const rpc = (m, p) =>
+        new Promise((resolve) => {
+          const id = 'call-' + counter++;
+          pending[id] = resolve;
+          window.__kipkit.postMessage(JSON.stringify({ v: 1, id, m, p }));
+        });
+      const tests = {
+        bridge: async () =>
+          JSON.stringify({
+            channel: typeof window.__kipkit,
+            init: typeof window.__kipkitInit,
+            capabilities: window.__kipkitInit && window.__kipkitInit.capabilities,
+          }),
+        eval: async () => {
+          try {
+            eval('1 + 1');
+            return 'allowed';
+          } catch (error) {
+            return 'blocked';
+          }
+        },
+        newFunction: async () => {
+          try {
+            new Function('return 1')();
+            return 'allowed';
+          } catch (error) {
+            return 'blocked';
+          }
+        },
+        localStorageSet: async (value) => {
+          localStorage.setItem('secret', value);
+          return 'ok';
+        },
+        localStorageGet: async () => String(localStorage.getItem('secret')),
+        rpc: async (call) => JSON.stringify(await rpc(call.m, call.p)),
+        fetchBlocked: async (url) => {
+          try {
+            await fetch(url);
+            return 'allowed';
+          } catch (error) {
+            return 'blocked';
+          }
+        },
+        fetchInfo: async (url) => {
+          const response = await fetch(url);
+          return JSON.stringify({
+            status: response.status,
+            csp: response.headers.get('content-security-policy'),
+            nosniff: response.headers.get('x-content-type-options'),
+            referrer: response.headers.get('referrer-policy'),
+            coop: response.headers.get('cross-origin-opener-policy'),
+            body: await response.text(),
+          });
+        },
+        registerServiceWorker: async () => {
+          try {
+            await navigator.serviceWorker.register('/sw.js');
+            return 'registered';
+          } catch (error) {
+            return 'rejected';
+          }
+        },
+        navigate: async (url) => {
+          location.href = url;
+          return 'started';
+        },
+      };
+      window.probe = {
+        run(name, argument) {
+          delete window.__results[name];
+          Promise.resolve()
+            .then(() => tests[name](argument))
+            .then(
+              (value) => (window.__results[name] = String(value)),
+              (error) => (window.__results[name] = 'error:' + error),
+            );
+        },
+      };
+    </script>
+  </body>
+</html>

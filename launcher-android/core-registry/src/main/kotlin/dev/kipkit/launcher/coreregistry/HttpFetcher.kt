@@ -20,6 +20,7 @@ private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
 internal class Limits(
     val maxBytes: Long,
     val timeoutSeconds: Long,
+    val onProgress: (bytesRead: Long) -> Unit = {},
 )
 
 /** Every hop must be https; plain http is only accepted for the exact origin of an http [base] (developer mode). */
@@ -97,6 +98,7 @@ internal class HttpFetcher(
         val buffer = Buffer()
         while (buffer.size <= limits.maxBytes) {
             if (source.read(buffer, READ_CHUNK_BYTES) == -1L) return RegistryResult.Success(buffer.readByteArray())
+            limits.onProgress(buffer.size)
         }
         return failure(RegistryErrorCode.E_REGISTRY_TOO_LARGE, "Response is over ${limits.maxBytes} bytes")
     }

@@ -7,8 +7,9 @@
 
 ## Recently done
 
+- 2026-12-12: M6 done (two Sonnet subagents + integration). `:storage` (Room), install state machine with TOFU and rollback, Compose UI (grid, paste, ZXing QR, review sheet, progress ring, settings, developer mode), `:runtime` (per-app origin and WebView profile, resource server, CSP, interception, origin-scoped bridge with `host.storage`). Verified: all JVM tests, 17/17 instrumented runtime tests on an API 36 emulator, and by hand `kipkit new` → `publish` → `serve` → deep link → install → open twice (counter persisted). **Review:** okhttp pinned to 5.4.0 (5.5 needs compileSdk 37); `ksp.incremental=false` (KSP cache breaks when `:runtime` changes); per-app WebView profile now required and cookies disabled (`launcher-android.md` 1.1); `E_INSTALL_FAILED`; clear data keeps the package. **Follow-ups:** E2E-01/03 as Maestro flows (verified by hand and JVM tests only); move the fingerprint, icon check and rotation verification into `:core-package` (small copies now in `:app` and `:core-registry`); Room DAO instrumented test; cancel a running download; close a running app when its data is cleared; launcher frame that always shows app name and registry (anti-phishing, before public launch).
 - 2026-12-12: Post-quantum plan: hybrid `ed25519+ml-dsa-65` reserved in `signing.md` 1.2, hybrid X25519 + ML-KEM-768 required for backend E2E data, SEC-SIG-09 (unknown `alg` fails closed as `E_SIG_MISSING`) added to both validators.
-- 2026-12-12: Renamed to **Kipkit** (ADR 0010). **Review:** package extension `.kip`. To do by the maintainer: buy `kipkit.dev`/`kipkit.app`, create the GitHub org and npm scope, TMview search.
+- 2026-12-12: Renamed to **Kipkit** (ADR 0010). **Review:** package extension `.kip`. Reserved: `kipkit.dev` (Cloudflare), GitHub org `kipkit`, npm user `kipkit` (owns the `@kipkit` scope, 2FA on); EUIPO search for "kipkit": no marks. Pending: social handles.
 - 2026-12-12: Feasibility study completed (Android and Windows viable; iOS only as a viewer).
 - 2026-12-12: Base documentation created: specs, security, testing, ADRs 0001–0007, skill for AIs.
 - 2026-12-12: MVP defined (`MVP.md`, ADR 0008): regular Android app, developer's PC as registry.
@@ -28,7 +29,7 @@
 - [x] M3 — The PC as registry: registry init, targets, publish, serve
 - [x] M4 — SDK and browser polyfill
 - [x] M5 — Android core modules (JVM)
-- [ ] M6 — Android app: install and run
+- [x] M6 — Android app: install and run
 - [ ] M7 — Notifications
 - [x] M8 — Minimal MCP and skill (done ahead of M6–M7: TypeScript only, no dependency on them)
 - [ ] MVP gate: 3 own tools used daily for 2 weeks

@@ -56,6 +56,12 @@ internal fun parseBase(
     }
 }
 
+/** Normalises a registry base URL for settings: https, or `http://127.0.0.1` in developer mode. */
+public fun parseRegistryBase(
+    raw: String,
+    developerMode: Boolean,
+): RegistryResult<String> = parseBase(raw, developerMode).andThen { RegistryResult.Success(it.asBase()) }
+
 private fun reference(
     base: RegistryResult<HttpUrl>,
     code: RegistryResult<String>,

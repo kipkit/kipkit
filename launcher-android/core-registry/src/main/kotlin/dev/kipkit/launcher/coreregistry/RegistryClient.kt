@@ -40,13 +40,29 @@ public class RegistryClient(
             .andThen { parseRegistryApp(it, normalizedCode) }
     }
 
-    /** Downloads the package of [app] and runs install steps 5 to 8 of docs/specs/registry-protocol.md. */
+    /** The review sheet icon: [RegistryApp.iconUrl] or `apps/{code}/icon.png`, at most 512 KiB and a valid PNG. */
+    public fun fetchIcon(
+        base: String,
+        app: RegistryApp,
+    ): RegistryResult<ByteArray> {
+        val baseUrl = parseBase(base, developerMode).getOrReturn { return it }
+        val path = app.iconUrl ?: "apps/${app.code}/icon.png"
+        val bytes = fetch(baseUrl, path, Limits(MAX_ICON_BYTES, JSON_TIMEOUT_SECONDS)).getOrReturn { return it }
+        if (!isValidIcon(bytes)) return failure(RegistryErrorCode.E_REGISTRY_INVALID, "Icon is not a valid PNG")
+        return RegistryResult.Success(bytes)
+    }
+
+    /**
+     * Downloads the package of [app] and runs install steps 5 to 8 of docs/specs/registry-protocol.md.
+     * [onProgress] receives the bytes downloaded so far, on the calling thread.
+     */
     public fun downloadPackage(
         base: String,
         app: RegistryApp,
+        onProgress: (bytesRead: Long) -> Unit = {},
     ): PackageDownload {
         val baseUrl = parseBase(base, developerMode).getOrReturn { return PackageDownload.Failed(it.code, it.message) }
-        val limits = Limits(minOf(app.size, MAX_PACKAGE_BYTES), PACKAGE_TIMEOUT_SECONDS)
+        val limits = Limits(minOf(app.size, MAX_PACKAGE_BYTES), PACKAGE_TIMEOUT_SECONDS, onProgress)
         val bytes = fetch(baseUrl, app.packageUrl, limits).getOrReturn { return PackageDownload.Failed(it.code, it.message) }
         return checkDownloadedPackage(app, bytes)
     }

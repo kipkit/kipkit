@@ -90,7 +90,8 @@ docs/              Documentation (see docs/README.md)
 | Run the CLI from the repo | `pnpm kipkit <command>` |
 | Android tests + lint | `cd launcher-android && ./gradlew test ktlintCheck` |
 | Android debug APK | `cd launcher-android && ./gradlew assembleDebug` |
-| Android E2E | `maestro test launcher-android/e2e` *(pending, M6)* |
+| Android instrumented (emulator running) | `cd launcher-android && ./gradlew :runtime:connectedDebugAndroidTest` |
+| Android E2E | `maestro test launcher-android/e2e` *(pending)* |
 
 ## Style
 

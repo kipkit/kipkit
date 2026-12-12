@@ -1,6 +1,6 @@
 # Android launcher
 
-**Status:** Draft · **Version:** 1 · **Last updated:** 2026-12-12
+**Status:** Draft · **Version:** 1.1 · **Last updated:** 2026-12-12
 **Depends on:** all specs in `docs/specs/`, [`../02-security.md`](../02-security.md)
 
 > The launcher is a **regular Android app** (normal icon in the phone's app drawer). It does not replace the system home screen. "App grid" below means the grid of installed mini apps **inside** the launcher. See [ADR 0008](../adr/0008-regular-android-app-and-pc-as-registry.md).
@@ -38,9 +38,9 @@ Rule-heavy logic (validation, signing, parsing, permissions, CSP generation) MUS
 
 Main Room tables:
 
-- `apps`: `id`, `label`, `name`, `version`, `registryBase`, `code`, `pinnedKey`, `installedAt`, `updatedAt`, `source` (`registry`/`file`), `autoUpdate`.
+- `apps`: `id`, `label`, `name`, `version`, `entry`, `icon`, `registryBase`, `code`, `pinnedKey`, `installedAt`, `updatedAt`, `source` (`registry`/`file`), `autoUpdate`.
 - `grants`: `appId`, `permission`, `granted`.
-- `network_rules`: `appId`, `pattern`, `lan`.
+- `network_rules`: `appId`, `pattern`, `lan`. One row per declared host (`lan = false`); with `network.lan`, four rows `*.local`, `*.ts.net`, `*.lan`, `*.home.arpa` with `lan = true`.
 - `kv`: `appId`, `key`, `value`, `bytes`.
 - `secrets`: `appId`, `name`, `ciphertext`, `iv`.
 - `schedules`: `appId`, `id`, `at`, `repeat`, `title`, `body`.
@@ -113,7 +113,10 @@ frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
 
 The bridge is registered with `WebViewCompat.addWebMessageListener(webView, "__kipkit", setOf(origin), listener)` **before** `loadUrl`. Never `addJavascriptInterface`. `__kipkitInit` (see [`sdk-api.md`](sdk-api.md) → Bridge protocol) is injected with `WebViewCompat.addDocumentStartJavaScript(webView, script, setOf(origin))`; if `WebViewFeature.DOCUMENT_START_SCRIPT` is missing, the launcher MUST NOT run apps, as with `WEB_MESSAGE_LISTENER`.
 
-Clearing an app's data: `WebStorage.deleteOrigin`, cookies for its host, its rows in `kv`, `secrets`, `schedules`, and its directory. If `androidx.webkit` profiles are available on the device, one profile per app MAY be used to make wiping simpler.
+Each app runs in its own `androidx.webkit` profile (`kipkit-{label}`) when the device supports `MULTI_PROFILE` and `DELETE_BROWSING_DATA`. This is required, not an optimisation: on WebView 13x+ `WebStorage.deleteOrigin` does not remove `localStorage` (found by SEC-STO-03). Cookies are disabled for every app (`*.kipkit.invalid` would otherwise let apps share cookies through the parent domain).
+
+- **Clear data:** `WebStorageCompat.deleteBrowsingData` on the app's profile (web storage, IndexedDB, caches, cookies), plus its rows in `kv`, `secrets` and `schedules`. The package stays installed. Without profile support the launcher falls back to `WebStorage.deleteAllData()`, which also wipes the other apps' web data, and says so.
+- **Uninstall:** clear data, then delete the app's rows and `filesDir/apps/{label}/`.
 
 ## Installation
 
@@ -127,6 +130,14 @@ States: `resolving → reviewing → downloading → verifying → installing �
 | `verifying` / `installing` | Short indeterminate ring |
 | `installed` | The icon settles with a scale animation and becomes active |
 | `failed` | Plain-language message + expandable technical code |
+
+Rules the implementation fixes:
+
+- The package's signing key MUST equal the key in the registry metadata, because the sheet showed that fingerprint (`E_METADATA_MISMATCH`).
+- TOFU pinning, downgrade and rotation follow [`signing.md`](signing.md) → Verification.
+- Disk or database failures while installing fail with `E_INSTALL_FAILED` and leave nothing behind (SEC-PKG-13). Updates write the new version directory, then the database, then delete the old directory; any failure rolls back.
+- At startup the launcher removes `cacheDir/install-*` and app directories with no database row before accepting installs.
+- `allowBackup="false"`: the database and the files could otherwise be restored out of sync. Cleartext is allowed only to `127.0.0.1` (network security config) and only in developer mode.
 
 Inputs: paste field in the app grid, QR scanner, `kipkit://install` links, App Links on the production domain (phase 3), text shared to the launcher (`ACTION_SEND`), and opening `.kip` files through the system picker.
 

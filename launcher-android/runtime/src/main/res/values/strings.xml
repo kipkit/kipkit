@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kipkit_app_not_found">This app is not installed.</string>
+    <string name="kipkit_update_webview">Update Android System WebView to run apps.</string>
+    <string name="kipkit_app_crashed">This app stopped unexpectedly. Close it and open it again.</string>
+    <string name="kipkit_open_link_title">Open link in your browser?</string>
+    <string name="kipkit_open_link_confirm">Open</string>
+    <string name="kipkit_open_link_cancel">Cancel</string>
+</resources>

@@ -7,9 +7,11 @@ Each versioned component is tagged with a prefix: `[format]`, `[sdk]`, `[registr
 ## [Unreleased]
 
 ### Changed
+- `[android]` Launcher spec 1.1: per-app WebView profile required (`deleteOrigin` does not clear `localStorage`), cookies disabled, clear data vs uninstall, install failure and backup rules.
 - `[all]` Project renamed from the working name `wapp` to **Kipkit** (ADR 0010): CLI `kipkit`, scope `@kipkit/*`, extension `.kip`, `kipkit://` links, `dev.kipkit.launcher`.
 
 ### Added
+- `[android]` M6: install from code, link or QR with review sheet, TOFU pinning and rollback; mini app runtime with per-app origin and WebView profile, CSP, request interception and an origin-scoped bridge (`host.storage` over Room); SEC-RT and SEC-STO-03 instrumented tests.
 - `[android]` Fixture folders are now inputs of the Gradle test tasks, so fixture changes rerun the contract tests.
 - `[security]` Post-quantum plan: reserved hybrid signature algorithm, hybrid ML-KEM required for future backend E2E data, SEC-SIG-09 contract fixture.
 - `[docs]` Base documentation: specs for package format, SDK, permissions, registry, signing, auth, Android launcher, CLI, MCP and future backend; security model; test strategy; ADRs 0001–0007.

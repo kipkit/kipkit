@@ -1,0 +1,105 @@
+package dev.kipkit.launcher.install
+
+import dev.kipkit.launcher.corepackage.Manifest
+import dev.kipkit.launcher.storage.AppInstall
+import dev.kipkit.launcher.storage.AppSource
+import dev.kipkit.launcher.storage.NetworkRule
+import dev.kipkit.launcher.storage.StoredApp
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+
+class SupportTest {
+    @TempDir
+    lateinit var temp: File
+
+    private fun stored(
+        id: String,
+        version: String,
+    ) = StoredApp(id, appLabel(id), "App", version, null, null, "key", "index.html", "icon.png", 1, 1, AppSource.REGISTRY, false)
+
+    private val appsDirectory get() = File(temp, "files/apps")
+    private val cacheDirectory get() = File(temp, "cache")
+
+    @Test
+    fun `the label is a plus the first 25 lowercase base32 characters of the SHA-256 of the id`() {
+        assertEquals("am4fa5sxu3mfprigs4asepyjhc", appLabel("dev.kipkit.fixtures.minimal"))
+        assertEquals(26, appLabel("a").length)
+        assertTrue(appLabel("com.example.Some-App_1").all { it in 'a'..'z' || it in '2'..'7' })
+    }
+
+    @Test
+    fun `network_rules hold the declared hosts and, with lan, the local network suffixes`() {
+        fun manifest(network: Manifest.Network) =
+            Manifest(1, "a.b", "App", null, "1.0.0", Manifest.Author("x"), "icon.png", "index.html", 1, network = network)
+
+        assertEquals(listOf(NetworkRule("api.example.com", false)), networkRulesOf(manifest(Manifest.Network(listOf("api.example.com")))))
+        assertEquals(LOCAL_NETWORK_PATTERNS, networkRulesOf(manifest(Manifest.Network(lan = true))).map { it.pattern })
+        assertEquals(emptyList<NetworkRule>(), networkRulesOf(manifest(Manifest.Network())))
+    }
+
+    @Test
+    fun `SEC-STO-03 clearing data wipes web storage, key-value and schedules but keeps the app`() {
+        val store = FakeAppStore().apply { rows["a.b"] = AppInstall(stored("a.b", "1.0.0"), emptyList(), emptyList(), null) }
+        val keyValue = FakeKeyValueStore()
+        val wiped = mutableListOf<String>()
+        val cleaner = AppCleaner(store, keyValue, { wiped += it }, appsDirectory)
+        File(appsDirectory, "${appLabel("a.b")}/1.0.0").mkdirs()
+
+        runBlocking { cleaner.clearData("a.b") }
+
+        assertEquals(listOf("a.b"), wiped)
+        assertEquals(listOf("a.b"), keyValue.cleared)
+        assertEquals(listOf("a.b"), store.schedulesCleared)
+        assertTrue(store.rows.containsKey("a.b"))
+        assertTrue(File(appsDirectory, "${appLabel("a.b")}/1.0.0").isDirectory)
+    }
+
+    @Test
+    fun `SEC-STO-03 uninstalling removes data, rows and the app directory`() {
+        val store = FakeAppStore().apply { rows["a.b"] = AppInstall(stored("a.b", "1.0.0"), emptyList(), emptyList(), null) }
+        val keyValue = FakeKeyValueStore()
+        val wiped = mutableListOf<String>()
+        File(appsDirectory, "${appLabel("a.b")}/1.0.0").mkdirs()
+
+        runBlocking { AppCleaner(store, keyValue, { wiped += it }, appsDirectory).uninstall("a.b") }
+
+        assertEquals(listOf("a.b"), wiped)
+        assertEquals(listOf("a.b"), keyValue.cleared)
+        assertTrue(store.rows.isEmpty())
+        assertEquals(emptyList<File>(), appsDirectory.listFiles().orEmpty().toList())
+    }
+
+    @Test
+    fun `SEC-PKG-13 startup removes staging directories and app directories without a database row`() {
+        val installed = listOf(stored("a.b", "2.0.0"))
+        File(cacheDirectory, "${STAGING_PREFIX}1/x").apply { parentFile.mkdirs() }.writeText("x")
+        File(cacheDirectory, "image_cache").mkdirs()
+        File(appsDirectory, "${appLabel("a.b")}/2.0.0").mkdirs()
+        File(appsDirectory, "${appLabel("a.b")}/1.0.0").mkdirs()
+        File(appsDirectory, "aorphan/1.0.0").mkdirs()
+
+        sweepOrphans(InstallDirectories(appsDirectory, cacheDirectory), installed)
+
+        assertEquals(listOf("image_cache"), cacheDirectory.list().orEmpty().toList())
+        assertEquals(listOf(appLabel("a.b")), appsDirectory.list().orEmpty().toList())
+        assertEquals(listOf("2.0.0"), File(appsDirectory, appLabel("a.b")).list().orEmpty().toList())
+    }
+
+    @Test
+    fun `network text puts wildcard patterns in plain words and warns about the local network`() {
+        assertEquals(
+            listOf(
+                "Connect to: api.example.com",
+                "Connect to: atlassian.net and its subdomains",
+                "Connect to devices on your local network",
+            ),
+            describeNetwork(listOf("api.example.com", "*.atlassian.net"), allowsLocalNetwork = true),
+        )
+        assertFalse(describeNetwork(emptyList(), allowsLocalNetwork = false).isNotEmpty())
+    }
+}

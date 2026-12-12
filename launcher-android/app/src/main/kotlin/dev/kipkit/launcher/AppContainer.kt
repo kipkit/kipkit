@@ -1,0 +1,66 @@
+package dev.kipkit.launcher
+
+import android.app.Application
+import dev.kipkit.launcher.install.AppCleaner
+import dev.kipkit.launcher.install.InstallDirectories
+import dev.kipkit.launcher.install.InstallSettings
+import dev.kipkit.launcher.install.Installer
+import dev.kipkit.launcher.install.WebDataWiper
+import dev.kipkit.launcher.install.sweepOrphans
+import dev.kipkit.launcher.runtime.AppKeyValueStore
+import dev.kipkit.launcher.runtime.InstalledApp
+import dev.kipkit.launcher.runtime.MiniAppWebData
+import dev.kipkit.launcher.runtime.RuntimeHost
+import dev.kipkit.launcher.storage.LauncherStorage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
+
+/** Wires `:storage`, the install flow and the runtime together. One per process. */
+class AppContainer(
+    private val application: Application,
+) {
+    val storage = LauncherStorage(application)
+    private val directories = InstallDirectories(storage.apps.appsDirectory, application.cacheDir)
+
+    val installer =
+        Installer(
+            store = storage.apps,
+            settings =
+                object : InstallSettings {
+                    override suspend fun defaultRegistry(): String? = storage.settings.defaultRegistry()
+
+                    override fun isDeveloperMode(): Boolean = storage.settings.developerMode.value
+                },
+            directories = directories,
+        )
+
+    val cleaner =
+        AppCleaner(
+            store = storage.apps,
+            keyValueStore = storage.keyValueStore,
+            webData = WebDataWiper { appId -> clearWebData(appId) },
+            appsDirectory = directories.appsDirectory,
+        )
+
+    val runtimeHost: RuntimeHost =
+        object : RuntimeHost {
+            override suspend fun installedApp(appId: String): InstalledApp? = storage.apps.installedApp(appId)
+
+            override val keyValueStore: AppKeyValueStore = storage.keyValueStore
+
+            override val developerMode: Boolean get() = storage.settings.developerMode.value
+        }
+
+    /** Completes once leftovers of an interrupted install are gone; no install starts before that. */
+    val startup: Deferred<Unit> =
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).async { sweepOrphans(directories, storage.apps.all()) }
+
+    private suspend fun clearWebData(appId: String) {
+        val app = storage.apps.installedApp(appId) ?: return
+        withContext(Dispatchers.IO) { MiniAppWebData.clear(application, app) }
+    }
+}
