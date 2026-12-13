@@ -16,7 +16,7 @@ private fun verify(files: Map<String, ByteArray>): Checked<PackageResult.Valid> 
     val manifest = readManifest(files).getOrReturn { return it }
     val signature = parseSignature(files[SIGNATURE_PATH]).getOrReturn { return it }
     val verified = verifySignature(signature, manifest, computeDigest(files)).getOrReturn { return it }
-    return Checked.Pass(PackageResult.Valid(manifest, files, verified, fingerprint(verified.publicKey)))
+    return Checked.Pass(PackageResult.Valid(manifest, files, verified, authorFingerprint(verified.publicKey)))
 }
 
 /**

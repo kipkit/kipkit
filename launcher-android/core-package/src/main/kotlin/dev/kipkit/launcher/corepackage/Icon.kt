@@ -16,6 +16,13 @@ private fun hasPngHeader(content: ByteArray): Boolean =
         content.copyOfRange(0, PNG_SIGNATURE.size).contentEquals(PNG_SIGNATURE) &&
         content.copyOfRange(IHDR_TYPE_OFFSET, IHDR_TYPE_OFFSET + IHDR_TYPE.size).contentEquals(IHDR_TYPE)
 
+/**
+ * Checks raw icon bytes against the package icon rule: a PNG, square, at least 192x192.
+ * Returns `null` when valid, or [PackageErrorCode.E_PKG_BAD_ICON]. The size limit is the caller's: package size
+ * limits for packages, 512 KiB for registry icons (docs/specs/registry-protocol.md).
+ */
+public fun validateIcon(content: ByteArray): PackageErrorCode? = (checkIcon(content) as? Checked.Fail)?.code
+
 /** The icon must be a square PNG of at least 192×192. */
 internal fun checkIcon(content: ByteArray): Checked<ByteArray> {
     if (!hasPngHeader(content)) return fail(PackageErrorCode.E_PKG_BAD_ICON, "Icon is not a PNG")

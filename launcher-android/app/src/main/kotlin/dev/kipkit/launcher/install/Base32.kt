@@ -1,11 +1,11 @@
 package dev.kipkit.launcher.install
 
+// Only for the opaque app label (AppLabel.kt); the author fingerprint lives in :core-package.
 import java.security.MessageDigest
 
 private const val BITS_PER_CHARACTER = 5
 private const val BITS_PER_BYTE = 8
 private const val CHARACTER_MASK = 0x1f
-internal const val UPPERCASE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 internal const val LOWERCASE_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567"
 
 internal fun sha256(content: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(content)

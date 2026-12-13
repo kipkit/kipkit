@@ -56,7 +56,7 @@ private fun signedMessage(
     digest: String,
 ): ByteArray = "kipkit-signature-v1\n${manifest.id}\n${manifest.version}\n$digest".toByteArray(Charsets.UTF_8)
 
-private fun decodeBase64Url(
+internal fun decodeBase64Url(
     value: String,
     expectedBytes: Int,
 ): ByteArray? {
@@ -70,8 +70,11 @@ private fun decodeBase64Url(
     return decoded.takeIf { isCanonical }
 }
 
-/** Human fingerprint of an author public key: `ABCD-EFGH-JKMN-PQRS`. */
-internal fun fingerprint(publicKey: String): String {
+/**
+ * Human fingerprint of an author public key (unpadded base64url, 43 characters): `ABCD-EFGH-JKMN-PQRS`.
+ * docs/specs/signing.md#author-key. Throws [IllegalArgumentException] if [publicKey] is not base64url.
+ */
+public fun authorFingerprint(publicKey: String): String {
     val hash = sha256(Base64.getUrlDecoder().decode(publicKey))
     return encodeBase32(hash).take(FINGERPRINT_CHARACTERS).chunked(FINGERPRINT_GROUP).joinToString("-")
 }

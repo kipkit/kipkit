@@ -1,5 +1,6 @@
 package dev.kipkit.launcher.coreregistry
 
+import dev.kipkit.launcher.corepackage.validateIcon
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -48,7 +49,7 @@ public class RegistryClient(
         val baseUrl = parseBase(base, developerMode).getOrReturn { return it }
         val path = app.iconUrl ?: "apps/${app.code}/icon.png"
         val bytes = fetch(baseUrl, path, Limits(MAX_ICON_BYTES, JSON_TIMEOUT_SECONDS)).getOrReturn { return it }
-        if (!isValidIcon(bytes)) return failure(RegistryErrorCode.E_REGISTRY_INVALID, "Icon is not a valid PNG")
+        if (validateIcon(bytes) != null) return failure(RegistryErrorCode.E_REGISTRY_INVALID, "Icon is not a valid PNG")
         return RegistryResult.Success(bytes)
     }
 
