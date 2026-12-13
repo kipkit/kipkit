@@ -5,8 +5,10 @@ import dev.kipkit.launcher.install.AppCleaner
 import dev.kipkit.launcher.install.InstallDirectories
 import dev.kipkit.launcher.install.InstallSettings
 import dev.kipkit.launcher.install.Installer
+import dev.kipkit.launcher.install.NotificationWiper
 import dev.kipkit.launcher.install.WebDataWiper
 import dev.kipkit.launcher.install.sweepOrphans
+import dev.kipkit.launcher.notify.LauncherNotifications
 import dev.kipkit.launcher.runtime.AppKeyValueStore
 import dev.kipkit.launcher.runtime.InstalledApp
 import dev.kipkit.launcher.runtime.MiniAppWebData
@@ -19,6 +21,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Wires `:storage`, the install flow and the runtime together. One per process. */
@@ -40,11 +43,14 @@ class AppContainer(
             directories = directories,
         )
 
+    val notifications = LauncherNotifications(application, storage.apps, storage.schedules)
+
     val cleaner =
         AppCleaner(
             store = storage.apps,
             keyValueStore = storage.keyValueStore,
             webData = WebDataWiper { appId -> clearWebData(appId) },
+            notifications = NotificationWiper { appId, deleteChannel -> notifications.clear(appId, deleteChannel) },
             appsDirectory = directories.appsDirectory,
         )
 
@@ -58,12 +64,18 @@ class AppContainer(
 
             override val signIn = SignIn()
 
+            override val notifications = this@AppContainer.notifications
+
             override val developerMode: Boolean get() = storage.settings.developerMode.value
         }
 
     /** Completes once leftovers of an interrupted install are gone; no install starts before that. */
     val startup: Deferred<Unit> =
         CoroutineScope(SupervisorJob() + Dispatchers.IO).async { sweepOrphans(directories, storage.apps.all()) }
+
+    init {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { notifications.reregisterAll() }
+    }
 
     private suspend fun clearWebData(appId: String) {
         val app = storage.apps.installedApp(appId) ?: return

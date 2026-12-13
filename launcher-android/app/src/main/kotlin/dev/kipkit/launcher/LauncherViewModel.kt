@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.kipkit.launcher.coreregistry.RegistryResult
 import dev.kipkit.launcher.coreregistry.parseRegistryBase
+import dev.kipkit.launcher.install.InstallReview
 import dev.kipkit.launcher.install.InstallState
 import dev.kipkit.launcher.install.InstallTile
 import dev.kipkit.launcher.install.TilePhase
@@ -14,10 +15,13 @@ import dev.kipkit.launcher.install.describeFailure
 import dev.kipkit.launcher.install.nextTile
 import dev.kipkit.launcher.storage.StoredApp
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,6 +36,8 @@ class LauncherViewModel(
     private val settings = container.storage.settings
     private var installJob: Job? = null
     private val mutableInstallTile = MutableStateFlow<InstallTile?>(null)
+    private val mutablePermissionRequests = Channel<Unit>(Channel.CONFLATED)
+    private var installingReview: InstallReview? = null
 
     val installState: StateFlow<InstallState> = container.installer.state
 
@@ -40,9 +46,15 @@ class LauncherViewModel(
 
     val isPinSupported: Boolean get() = container.shortcuts.isPinSupported
 
+    /** Emits when the system notification prompt should be shown, after installing an app that declares `notifications`. */
+    val notificationPermissionRequests: Flow<Unit> = mutablePermissionRequests.receiveAsFlow()
+
     init {
         viewModelScope.launch {
-            installState.collect { state -> mutableInstallTile.update { nextTile(it, state) } }
+            installState.collect { state ->
+                mutableInstallTile.update { nextTile(it, state) }
+                askNotificationPermissionAfter(state)
+            }
         }
     }
 
@@ -56,6 +68,13 @@ class LauncherViewModel(
         settings.observeDefaultRegistry().stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MILLIS), null)
 
     val developerMode: StateFlow<Boolean> = settings.developerMode
+
+    private fun askNotificationPermissionAfter(state: InstallState) {
+        if (state is InstallState.Downloading) installingReview = state.review
+        if (state !is InstallState.Installed) return
+        val declaresNotifications = installingReview?.let { it.appId == state.appId && "notifications" in it.permissions } == true
+        if (declaresNotifications && container.notifications.isPromptDueAfterInstall()) mutablePermissionRequests.trySend(Unit)
+    }
 
     /** A pasted code or link, a scanned QR, a `kipkit://install` link or shared text. */
     fun submit(input: String) {

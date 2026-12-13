@@ -57,3 +57,10 @@ internal fun errorReply(
     }.toString()
 
 internal fun JsonObject.stringOrNull(name: String): String? = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+/** A host-to-app event (`resume`, `pause`); docs/specs/sdk-api.md#bridge-protocol. */
+internal fun eventMessage(name: String): String =
+    buildJsonObject {
+        put("v", PROTOCOL_VERSION)
+        put("ev", name)
+    }.toString()

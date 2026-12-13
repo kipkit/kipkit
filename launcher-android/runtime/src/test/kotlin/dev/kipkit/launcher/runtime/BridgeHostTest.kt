@@ -3,6 +3,9 @@ package dev.kipkit.launcher.runtime
 import dev.kipkit.launcher.runtime.auth.AuthRedirect
 import dev.kipkit.launcher.runtime.auth.AuthRequest
 import dev.kipkit.launcher.runtime.auth.AuthResult
+import dev.kipkit.launcher.runtime.notify.DeviceTime
+import dev.kipkit.launcher.runtime.notify.FakeNotifications
+import dev.kipkit.launcher.runtime.notify.NotificationPort
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -90,7 +93,8 @@ class BridgeHostTest {
     private val store = FakeStore()
     private val signIn = FakeSignIn()
     private var granted: Set<String>? = emptySet()
-    private val host = BridgeHost(ORIGIN, "app.one", store, signIn) { granted }
+    private val notifications = FakeNotifications()
+    private val host = BridgeHost(ORIGIN, "app.one", store, signIn, NotificationPort(notifications, DeviceTime()) {}) { granted }
 
     private fun call(
         method: String,
@@ -276,7 +280,7 @@ class BridgeHostTest {
     @Test
     fun `SEC-RT-13 permissions are read from the registry on every call`() {
         granted = setOf("notifications")
-        assertEquals("E_NOT_SUPPORTED", errorCode(call("notify", """{"title":"hi"}""")))
+        assertEquals("""{"v":1,"id":"c1","ok":true}""", call("notify", """{"title":"hi"}"""))
 
         granted = emptySet()
         assertEquals("E_PERMISSION_DENIED", errorCode(call("notify", """{"title":"hi"}""")))
@@ -297,11 +301,9 @@ class BridgeHostTest {
     }
 
     @Test
-    fun `methods of later milestones answer not supported`() {
+    fun `methods of later milestones and unknown ones answer not supported`() {
         granted = setOf("notifications")
 
-        assertEquals("E_NOT_SUPPORTED", errorCode(call("schedule", """{"id":"a"}""")))
-        assertEquals("E_NOT_SUPPORTED", errorCode(call("scheduled")))
         assertEquals("E_NOT_SUPPORTED", errorCode(call("files.open")))
         assertEquals("E_NOT_SUPPORTED", errorCode(call("")))
     }

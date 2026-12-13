@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createBridgeHost, parseReply, type BridgeChannel } from '../src/bridge.ts';
+import {
+  createBridgeHost,
+  createEventHub,
+  parseEvent,
+  parseReply,
+  type BridgeChannel,
+} from '../src/bridge.ts';
 import { HostError } from '../src/types.ts';
 
 function fakeChannel() {
@@ -116,5 +122,48 @@ describe('host.auth', () => {
     const pending = host.auth.open({ url });
     reply({ v: 1, id: 'req-4', ok: false, e: { code: 'E_CANCELLED', message: 'closed' } });
     await expect(pending).rejects.toMatchObject({ code: 'E_CANCELLED' });
+  });
+});
+
+describe('lifecycle events', () => {
+  it('delivers resume and pause to subscribers until they unsubscribe', () => {
+    const { channel, reply } = fakeChannel();
+    const host = createBridgeHost(channel, init, () => 'req');
+    const seen: string[] = [];
+    const off = host.on('resume', () => seen.push('resume'));
+    host.on('pause', () => seen.push('pause'));
+    reply({ v: 1, ev: 'resume' });
+    reply({ v: 1, ev: 'pause' });
+    off();
+    reply({ v: 1, ev: 'resume' });
+    expect(seen).toEqual(['resume', 'pause']);
+  });
+
+  it.each([
+    ['unknown event', JSON.stringify({ v: 1, ev: 'boot' })],
+    ['wrong version', JSON.stringify({ v: 2, ev: 'resume' })],
+    ['a reply with ev', JSON.stringify({ v: 1, id: 'x', ev: 'resume', ok: true })],
+    ['not JSON', '{'],
+  ])('ignores %s', (_, data) => {
+    expect(parseEvent(data)).toBeUndefined();
+  });
+
+  it('keeps calling the other subscribers when one throws', () => {
+    const hub = createEventHub();
+    const seen: string[] = [];
+    hub.on('resume', () => {
+      throw new Error('boom');
+    });
+    hub.on('resume', () => seen.push('second'));
+    const microtasks: unknown[] = [];
+    const original = globalThis.queueMicrotask;
+    globalThis.queueMicrotask = (task) => microtasks.push(task);
+    try {
+      hub.emit('resume');
+    } finally {
+      globalThis.queueMicrotask = original;
+    }
+    expect(seen).toEqual(['second']);
+    expect(microtasks).toHaveLength(1);
   });
 });

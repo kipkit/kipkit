@@ -43,11 +43,12 @@ class SupportTest {
     }
 
     @Test
-    fun `SEC-STO-03 clearing data wipes web storage, key-value and schedules but keeps the app`() {
+    fun `SEC-STO-03 clearing data wipes web storage, key-value, schedules and notifications but keeps the app`() {
         val store = FakeAppStore().apply { rows["a.b"] = AppInstall(stored("a.b", "1.0.0"), emptyList(), emptyList(), null) }
         val keyValue = FakeKeyValueStore()
         val wiped = mutableListOf<String>()
-        val cleaner = AppCleaner(store, keyValue, { wiped += it }, appsDirectory)
+        val notificationsCleared = mutableListOf<Pair<String, Boolean>>()
+        val cleaner = AppCleaner(store, keyValue, { wiped += it }, { id, channel -> notificationsCleared += id to channel }, appsDirectory)
         File(appsDirectory, "${appLabel("a.b")}/1.0.0").mkdirs()
 
         runBlocking { cleaner.clearData("a.b") }
@@ -55,21 +56,26 @@ class SupportTest {
         assertEquals(listOf("a.b"), wiped)
         assertEquals(listOf("a.b"), keyValue.cleared)
         assertEquals(listOf("a.b"), store.schedulesCleared)
+        assertEquals(listOf("a.b" to false), notificationsCleared)
         assertTrue(store.rows.containsKey("a.b"))
         assertTrue(File(appsDirectory, "${appLabel("a.b")}/1.0.0").isDirectory)
     }
 
     @Test
-    fun `SEC-STO-03 uninstalling removes data, rows and the app directory`() {
+    fun `SEC-STO-03 uninstalling removes data, notifications and channel, rows and the app directory`() {
         val store = FakeAppStore().apply { rows["a.b"] = AppInstall(stored("a.b", "1.0.0"), emptyList(), emptyList(), null) }
         val keyValue = FakeKeyValueStore()
         val wiped = mutableListOf<String>()
         File(appsDirectory, "${appLabel("a.b")}/1.0.0").mkdirs()
 
-        runBlocking { AppCleaner(store, keyValue, { wiped += it }, appsDirectory).uninstall("a.b") }
+        val notificationsCleared = mutableListOf<Pair<String, Boolean>>()
+        val cleaner = AppCleaner(store, keyValue, { wiped += it }, { id, channel -> notificationsCleared += id to channel }, appsDirectory)
+
+        runBlocking { cleaner.uninstall("a.b") }
 
         assertEquals(listOf("a.b"), wiped)
         assertEquals(listOf("a.b"), keyValue.cleared)
+        assertEquals(listOf("a.b" to true), notificationsCleared)
         assertTrue(store.rows.isEmpty())
         assertEquals(emptyList<File>(), appsDirectory.listFiles().orEmpty().toList())
     }

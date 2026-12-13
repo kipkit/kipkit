@@ -16,7 +16,7 @@ if (host.has("schedule")) {
 - In the launcher, `@kipkit/sdk` talks to the native bridge.
 - In a browser, it uses a **polyfill** that implements what it can with web APIs and returns `E_NOT_SUPPORTED` for the rest.
 - Apps MUST check `host.has()` and keep working without the capability.
-- MVP: the SDK implements `apiVersion`, `runtime`, `app`, `has`, `storage`, `notify`, `schedule`, `cancel`, `scheduled` and `auth`. The rest of this page is phase 2 (see [`../../MVP.md`](../../MVP.md)).
+- MVP: the SDK implements `apiVersion`, `runtime`, `app`, `has`, `storage`, `notify`, `schedule`, `cancel`, `scheduled`, `on` and `auth`. The rest of this page is phase 2 (see [`../../MVP.md`](../../MVP.md)).
 - Apps without a bundler get the SDK as plain ES modules in `kipkit-sdk/` (`kipkit new` copies them); `import { host } from './kipkit-sdk/index.js'`.
 - Browser polyfill details: `host.app` is best effort (`id` = page hostname, `version` `0.0.0`, `name` = document title); storage keys are prefixed `kipkit:{app.id}:`.
 
@@ -50,6 +50,8 @@ host.has(cap: Capability): boolean
 host.app: { id: string; version: string; name: string }
 host.on(event: "resume" | "pause", cb: () => void): () => void   // returns an unsubscribe function
 ```
+
+In the launcher the events come from the app window coming to the front or leaving it (the host can only send them after the page's first bridge call, so the very first `resume` of a fresh page is not delivered); in a browser they follow `document.visibilityState`.
 
 ### Key-value storage
 

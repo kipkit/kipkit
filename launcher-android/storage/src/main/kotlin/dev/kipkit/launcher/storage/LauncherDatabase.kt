@@ -22,4 +22,6 @@ internal abstract class LauncherDatabase : RoomDatabase() {
     abstract fun kvDao(): KvDao
 
     abstract fun registryDao(): RegistryDao
+
+    abstract fun scheduleDao(): ScheduleDao
 }

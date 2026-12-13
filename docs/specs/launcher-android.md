@@ -1,6 +1,6 @@
 # Android launcher
 
-**Status:** Draft · **Version:** 1.3 · **Last updated:** 2026-12-12
+**Status:** Draft · **Version:** 1.4 · **Last updated:** 2026-12-12
 **Depends on:** all specs in `docs/specs/`, [`../02-security.md`](../02-security.md)
 
 > The launcher is a **regular Android app** (normal icon in the phone's app drawer). It does not replace the system home screen. "App grid" below means the grid of installed mini apps **inside** the launcher. See [ADR 0008](../adr/0008-regular-android-app-and-pc-as-registry.md).
@@ -147,8 +147,15 @@ Inputs: paste field in the app grid, QR scanner, `kipkit://install` links, App L
 
 ## Notifications and tasks
 
-- One `NotificationChannel` per app: the user can mute an app from system settings.
-- `host.schedule`: `AlarmManager.setWindow` (inexact) by default; `setExactAndAllowWhileIdle` only when `notifications.exact` is granted by the OS. Persisted in `schedules` and re-registered on `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED`. Repeats are rescheduled when they fire.
+- One `NotificationChannel` per app (id `app:{appId}`, named after the app): the user can mute an app from system settings. Deleted on uninstall.
+- **Notification content:** the app's `title` and `body` as plain text; the launcher's monochrome small icon, the app's icon as large icon and the **app name as sub-text**, so a notification cannot pass itself off as another app (anti-phishing). Tapping opens the app in the launcher (immutable `PendingIntent` to `MiniAppActivity`), which emits `resume`. `notify` with a `tag` replaces the previous notification with the same tag; a scheduled notification replaces the previous one with the same schedule `id`.
+- **Android permission:** on Android 13+ `POST_NOTIFICATIONS` is asked once, right after installing an app that declares `notifications`, and again from a running app's first `notify`/`schedule` call if it was never asked. While the OS permission is off, `notify` and `schedule` reject with `E_PERMISSION_DENIED` ("notifications are off for Kipkit in Android settings") and `__kipkitInit` omits `notify`/`schedule`.
+- **`host.schedule`:** `at` without an offset is local time in the device's zone when called; with an offset or as epoch ms it is that instant. A one-off `at` more than 60 s in the past or more than 366 days ahead → `E_INVALID_ARGUMENT`; a repeating `at` in the past moves to its next occurrence. Repeats keep the local wall-clock time across DST (`daily`: +1 day, `weekly`: +7 days in the device zone).
+- **Alarms:** `AlarmManager.setAndAllowWhileIdle` (inexact, still fires in Doze; Android may delay it by several minutes) by default. `setExactAndAllowWhileIdle` only when the app holds `notifications.exact` **and** `AlarmManager.canScheduleExactAlarms()` is true; the result reports `exact`. Rows live in `schedules`; alarms are re-registered on `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED` and at launcher start.
+- **When an alarm fires** the launcher re-checks that the app is installed, still holds `notifications`, and the row still exists; otherwise nothing is shown. Repeats are rescheduled; one-off rows are deleted. A schedule missed while the phone was off fires once at re-registration if it is less than 24 h late, otherwise it is skipped (repeats move on to the next occurrence).
+- **Known limits (v1):** `schedules.at` stores the next occurrence, so a repeat whose local time falls in a DST gap moves to the first valid time and stays there; a time-zone or manual clock change re-registers alarms only at the next boot, update or launcher start; tapping a notification of an app that is already open opens a second window; Android 14+ users are not yet sent to the exact-alarm settings.
+- **Quotas:** 64 schedules per app (replacing an existing `id` does not count; `E_QUOTA_EXCEEDED`, SEC-STO-02); `notify` 20 per rolling hour per app (`E_RATE_LIMITED`, SEC-BG-04), counted in memory per launcher process.
+- **Clear data** and **uninstall** cancel the app's alarms and remove its shown notifications; uninstall also deletes its channel. Revoking `notifications` cancels its alarms (rows kept, so re-granting restores them).
 - Tasks: one `PeriodicWorkRequest` per task (minimum 15 min). With daily `at`: `OneTimeWorkRequest` with a computed delay, re-enqueued after each run. Network constraint if `requiresNetwork`.
 - Execution: fresh QuickJS context per run, `ctx` API from `sdk-api.md`, `fetch` implemented with OkHttp applying the same network rules (HTTPS only, allowed hosts, 5 MiB, 15 s).
 

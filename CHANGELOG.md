@@ -15,6 +15,8 @@ Each versioned component is tagged with a prefix: `[format]`, `[sdk]`, `[registr
 - `[all]` Project renamed from the working name `wapp` to **Kipkit** (ADR 0010): CLI `kipkit`, scope `@kipkit/*`, extension `.kip`, `kipkit://` links, `dev.kipkit.launcher`.
 
 ### Added
+- `[android]` M7 local notifications: `host.notify`, `host.schedule` (daily/weekly repeats across DST), `host.cancel`, `host.scheduled`; per-app channel, reboot and update re-registration, quotas and rate limit (SEC-STO-02, SEC-BG-04); `resume`/`pause` events (launcher spec 1.4).
+- `[sdk]` `host.on('resume' | 'pause')` in the bridge and the browser polyfill.
 - `[android]` `<input type=file>` opens the system picker when the app holds `files.read` (SEC-RT-18); before it was always denied.
 - `[sdk]` `host.auth.open` and the `@kipkit/sdk/oauth` helper (`signIn`, `OAuthError`): provider-agnostic sign-in through the system browser with PKCE, `state`, OIDC discovery and optional token exchange (ADR 0011, sdk-api 1.2).
 - `[format]` Permission `auth` in `manifest.schema.json`.

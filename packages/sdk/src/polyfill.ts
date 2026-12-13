@@ -1,3 +1,4 @@
+import { createEventHub } from './bridge.ts';
 import { HostError, type AppInfo, type Host, type HostStorage, type JsonValue } from './types.ts';
 
 // docs/specs/sdk-api.md#key-value-storage
@@ -9,7 +10,11 @@ const MAX_TOTAL_BYTES = 10 * 1024 * 1024;
 export interface BrowserEnvironment {
   localStorage: Storage;
   location: { hostname: string };
-  document: { title: string };
+  document: {
+    title: string;
+    visibilityState?: string;
+    addEventListener?(type: 'visibilitychange', listener: () => void): void;
+  };
   Notification?: {
     permission: 'default' | 'granted' | 'denied';
     requestPermission(): Promise<'default' | 'granted' | 'denied'>;
@@ -84,6 +89,11 @@ export function createBrowserHost(environment: BrowserEnvironment): Host {
     name: environment.document.title,
   };
   const NotificationApi = environment.Notification;
+  const events = createEventHub();
+  const { document } = environment;
+  document.addEventListener?.('visibilitychange', () => {
+    events.emit(document.visibilityState === 'hidden' ? 'pause' : 'resume');
+  });
   return {
     apiVersion: 1,
     runtime: 'browser',
@@ -91,6 +101,7 @@ export function createBrowserHost(environment: BrowserEnvironment): Host {
     has: (capability) =>
       capability === 'storage' ||
       (capability === 'notify' && NotificationApi?.permission === 'granted'),
+    on: events.on,
     storage: createLocalStorage(environment.localStorage, app.id),
     notify: async ({ title, body, tag }) => {
       if (NotificationApi === undefined)

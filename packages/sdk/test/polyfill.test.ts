@@ -63,3 +63,29 @@ describe('browser host auth', () => {
     });
   });
 });
+
+describe('browser host events', () => {
+  it('maps page visibility to resume and pause', () => {
+    let listener: (() => void) | undefined;
+    const document = {
+      title: 'App',
+      visibilityState: 'visible',
+      addEventListener: (_type: 'visibilitychange', callback: () => void) => {
+        listener = callback;
+      },
+    };
+    const host = createBrowserHost({
+      localStorage: memoryStorage(),
+      location: { hostname: 'app.test' },
+      document,
+    });
+    const seen: string[] = [];
+    host.on('resume', () => seen.push('resume'));
+    host.on('pause', () => seen.push('pause'));
+    document.visibilityState = 'hidden';
+    listener?.();
+    document.visibilityState = 'visible';
+    listener?.();
+    expect(seen).toEqual(['pause', 'resume']);
+  });
+});

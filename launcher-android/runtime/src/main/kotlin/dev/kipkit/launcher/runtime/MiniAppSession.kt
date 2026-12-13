@@ -15,6 +15,9 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import dev.kipkit.launcher.runtime.auth.AuthRequest
 import dev.kipkit.launcher.runtime.auth.AuthResult
+import dev.kipkit.launcher.runtime.notify.DeviceTime
+import dev.kipkit.launcher.runtime.notify.NotificationPort
+import dev.kipkit.launcher.runtime.notify.NotificationSupport
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -43,7 +46,10 @@ internal class MiniAppSession(
 
             override suspend fun open(request: AuthRequest): AuthResult = host.signIn.open(app.id, request) { events.openAuthPage(it) }
         }
-    private val bridge = BridgeHost(origin, app.id, host.keyValueStore, signInPort) { host.installedApp(app.id)?.grantedPermissions }
+    private val notificationPort = NotificationPort(host.notifications, DeviceTime(), events::requestNotificationPermission)
+    private val bridge =
+        BridgeHost(origin, app.id, host.keyValueStore, signInPort, notificationPort) { host.installedApp(app.id)?.grantedPermissions }
+    private var replyProxy: JavaScriptReplyProxy? = null
 
     /** Configures [webView] and loads the app's entry. The bridge is registered before the first load. */
     fun start(
@@ -74,7 +80,7 @@ internal class MiniAppSession(
         WebViewCompat.addWebMessageListener(webView, BRIDGE_OBJECT_NAME, setOf(origin)) { _, message, sourceOrigin, _, replyProxy ->
             route(inbox, message, sourceOrigin, replyProxy)
         }
-        WebViewCompat.addDocumentStartJavaScript(webView, buildInitScript(app), setOf(origin))
+        WebViewCompat.addDocumentStartJavaScript(webView, buildInitScript(app, notificationSupport()), setOf(origin))
     }
 
     private fun route(
@@ -87,6 +93,7 @@ internal class MiniAppSession(
         if (message.type != WebMessageCompat.TYPE_STRING || data == null) return
         val senderOrigin = sourceOrigin.toString()
         if (!bridge.isTrustedOrigin(senderOrigin)) return
+        this.replyProxy = replyProxy
         if (isTooLarge(data)) {
             bridge.rejectedReply(data, "message too large")?.let(replyProxy::postMessage)
             return
@@ -95,6 +102,14 @@ internal class MiniAppSession(
             bridge.overloadedReply(data)?.let(replyProxy::postMessage)
         }
     }
+
+    /** Sends `resume` or `pause` to the page. Dropped until the page has sent its first message (the reply channel only exists then). */
+    fun emit(event: String) {
+        replyProxy?.postMessage(eventMessage(event))
+    }
+
+    private fun notificationSupport() =
+        NotificationSupport(host.notifications.areNotificationsEnabled(), host.notifications.canScheduleExact())
 
     private fun entryUrl(): String {
         val builder = Uri.Builder().scheme("https").encodedAuthority(appHost(app.label))

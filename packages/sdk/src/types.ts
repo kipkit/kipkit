@@ -92,12 +92,17 @@ export interface HostAuth {
   open(options: AuthOpenOptions): Promise<AuthResult>;
 }
 
+/** Lifecycle events: the app came to the front (`resume`) or left it (`pause`). */
+export type HostEvent = 'resume' | 'pause';
+
 /** The `host` object. docs/specs/sdk-api.md#api */
 export interface Host {
   readonly apiVersion: number;
   readonly runtime: 'android' | 'windows' | 'browser';
   readonly app: AppInfo;
   has(capability: Capability): boolean;
+  /** Subscribes to a lifecycle event; returns the unsubscribe function. */
+  on(event: HostEvent, callback: () => void): () => void;
   readonly storage: HostStorage;
   readonly auth: HostAuth;
   notify(notification: Notification): Promise<void>;

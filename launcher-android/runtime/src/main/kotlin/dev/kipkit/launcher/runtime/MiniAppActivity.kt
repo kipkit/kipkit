@@ -1,5 +1,6 @@
 package dev.kipkit.launcher.runtime
 
+import android.Manifest
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -46,9 +47,11 @@ public class MiniAppActivity :
     private var externalLinkDialog: AlertDialog? = null
     private var appId: String? = null
     private var signIn: SignIn? = null
+    private var session: MiniAppSession? = null
     private var barColor = Color.WHITE
     private var pendingFiles: ValueCallback<Array<Uri>>? = null
     private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult(), ::onFilesPicked)
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -91,7 +94,7 @@ public class MiniAppActivity :
         view.setBackgroundColor(barColor)
         webView = view
         root.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        MiniAppSession(app, host, this).start(view, lifecycleScope)
+        session = MiniAppSession(app, host, this).also { it.start(view, lifecycleScope) }
     }
 
     override fun onExternalLink(uri: Uri) {
@@ -109,6 +112,10 @@ public class MiniAppActivity :
     override fun onPageColor(color: Int?): Unit = applyBarColor(color ?: systemThemeColor(isNight()))
 
     override fun isInForeground(): Boolean = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+
+    override fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
 
     override fun openAuthPage(url: String): Boolean = openInSystemBrowser(this, url)
 
@@ -186,6 +193,7 @@ public class MiniAppActivity :
 
     override fun onPause() {
         appId?.let { signIn?.appPaused(it) }
+        session?.emit("pause")
         webView?.onPause()
         super.onPause()
     }
@@ -193,6 +201,7 @@ public class MiniAppActivity :
     override fun onResume() {
         super.onResume()
         appId?.let { signIn?.appResumed(it) }
+        session?.emit("resume")
         webView?.onResume()
     }
 
@@ -213,6 +222,7 @@ public class MiniAppActivity :
     private fun destroyWebView() {
         val view = webView ?: return
         webView = null
+        session = null
         root.removeView(view)
         view.destroy()
     }

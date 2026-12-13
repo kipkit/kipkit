@@ -1,6 +1,7 @@
 package dev.kipkit.launcher.runtime
 
 import dev.kipkit.launcher.runtime.auth.SignIn
+import dev.kipkit.launcher.runtime.notify.NotificationBackend
 import java.io.File
 
 /**
@@ -15,6 +16,8 @@ public interface RuntimeHost {
 
     /** The launcher-wide sign-in state; one instance, shared with the callback activity. */
     public val signIn: SignIn
+
+    public val notifications: NotificationBackend
 
     /** Developer mode enables WebView remote debugging. */
     public val developerMode: Boolean

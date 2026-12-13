@@ -8,6 +8,9 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.kipkit.launcher.runtime.auth.SignIn
+import dev.kipkit.launcher.runtime.notify.NotificationBackend
+import dev.kipkit.launcher.runtime.notify.ScheduleRequest
+import dev.kipkit.launcher.runtime.notify.ScheduledEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,12 +64,44 @@ class MemoryStore : AppKeyValueStore {
     }
 }
 
+/** Notifications are off: the probe app never calls them. */
+class SilentNotifications : NotificationBackend {
+    override fun areNotificationsEnabled(): Boolean = false
+
+    override fun takePermissionPromptDue(): Boolean = false
+
+    override fun canScheduleExact(): Boolean = false
+
+    override fun tryAcquireNotifySlot(appId: String): Boolean = false
+
+    override suspend fun show(
+        appId: String,
+        title: String,
+        body: String,
+        tag: String?,
+    ) = Unit
+
+    override suspend fun schedule(
+        appId: String,
+        request: ScheduleRequest,
+        allowExact: Boolean,
+    ): Boolean = false
+
+    override suspend fun cancel(
+        appId: String,
+        id: String,
+    ) = Unit
+
+    override suspend fun scheduled(appId: String): List<ScheduledEntry> = emptyList()
+}
+
 class FakeRuntimeHost : RuntimeHost {
     val apps = ConcurrentHashMap<String, InstalledApp>()
 
     override val keyValueStore = MemoryStore()
     override val developerMode = false
     override val signIn = SignIn()
+    override val notifications = SilentNotifications()
 
     override suspend fun installedApp(appId: String): InstalledApp? = apps[appId]
 }
@@ -132,6 +167,8 @@ class RunningApp(
     override fun onPageColor(color: Int?) = Unit
 
     override fun isInForeground(): Boolean = true
+
+    override fun requestNotificationPermission() = Unit
 
     override fun openAuthPage(url: String): Boolean = false
 

@@ -3,6 +3,8 @@ package dev.kipkit.launcher.runtime
 import dev.kipkit.launcher.runtime.auth.AuthRequest
 import dev.kipkit.launcher.runtime.auth.AuthResult
 import dev.kipkit.launcher.runtime.auth.parseAuthParams
+import dev.kipkit.launcher.runtime.notify.NotificationCalls
+import dev.kipkit.launcher.runtime.notify.NotificationPort
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -27,10 +29,12 @@ internal class BridgeHost(
     private val appId: String,
     private val store: AppKeyValueStore,
     private val signIn: SignInPort,
+    notifications: NotificationPort,
     /** `null` when the app is no longer installed. */
     private val grantedPermissions: suspend () -> Set<String>?,
 ) {
     private val trustedOrigin = appOrigin.trimEnd('/')
+    private val notificationCalls = NotificationCalls(appId, notifications)
 
     fun isTrustedOrigin(senderOrigin: String): Boolean = senderOrigin.trimEnd('/') == trustedOrigin
 
@@ -62,7 +66,7 @@ internal class BridgeHost(
         } catch (failure: BridgeException) {
             errorReply(request.id, failure.code, failure.message.orEmpty())
         } catch (_: QuotaExceededException) {
-            errorReply(request.id, HostErrorCode.E_QUOTA_EXCEEDED, "storage quota exceeded")
+            errorReply(request.id, HostErrorCode.E_QUOTA_EXCEEDED, "quota exceeded")
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: Exception) {
@@ -71,15 +75,17 @@ internal class BridgeHost(
 
     private suspend fun execute(request: BridgeRequest): JsonElement? {
         val method = BridgeMethod.fromWireName(request.method) ?: throw BridgeException(HostErrorCode.E_NOT_SUPPORTED, "unknown method")
-        requirePermission(method)
+        val granted = requirePermission(method)
         return when (method) {
             BridgeMethod.StorageGet -> storageGet(request.params)
             BridgeMethod.StorageSet -> storageSet(request.params)
             BridgeMethod.StorageDelete -> storageDelete(request.params)
             BridgeMethod.StorageKeys -> storageKeys(request.params)
             BridgeMethod.AuthOpen -> authOpen(request.params)
-            BridgeMethod.Notify, BridgeMethod.Schedule, BridgeMethod.Cancel, BridgeMethod.Scheduled ->
-                throw BridgeException(HostErrorCode.E_NOT_SUPPORTED, "not supported by this launcher version")
+            BridgeMethod.Notify -> notificationCalls.notify(request.params)
+            BridgeMethod.Schedule -> notificationCalls.schedule(request.params, granted)
+            BridgeMethod.Cancel -> notificationCalls.cancel(request.params)
+            BridgeMethod.Scheduled -> notificationCalls.scheduled()
         }
     }
 
@@ -113,9 +119,10 @@ internal class BridgeHost(
         }
     }
 
-    private suspend fun requirePermission(method: BridgeMethod) {
+    private suspend fun requirePermission(method: BridgeMethod): Set<String> {
         val granted = grantedPermissions() ?: throw BridgeException(HostErrorCode.E_PERMISSION_DENIED, "app is not installed")
-        val required = method.permission ?: return
+        val required = method.permission ?: return granted
         if (required !in granted) throw BridgeException(HostErrorCode.E_PERMISSION_DENIED, "$required not granted")
+        return granted
     }
 }

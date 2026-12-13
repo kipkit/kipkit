@@ -6,6 +6,7 @@ import {
   type Capability,
   type Host,
   type HostErrorCode,
+  type HostEvent,
   type JsonValue,
 } from './types.ts';
 
@@ -70,12 +71,65 @@ export function parseReply(data: unknown): Reply | undefined {
   };
 }
 
-function createCaller(channel: BridgeChannel, newId: () => string) {
+/** Parses a host event (`{ v: 1, ev: "resume" }`); anything else is ignored. */
+export function parseEvent(data: unknown): HostEvent | undefined {
+  if (typeof data !== 'string') return undefined;
+  try {
+    const message: unknown = JSON.parse(data);
+    if (!isRecord(message) || message['v'] !== PROTOCOL_VERSION || 'id' in message)
+      return undefined;
+    const event = message['ev'];
+    return event === 'resume' || event === 'pause' ? event : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Keeps the subscribers of each lifecycle event; a throwing callback does not stop the others. */
+export function createEventHub(): {
+  on: (event: HostEvent, callback: () => void) => () => void;
+  emit: (event: HostEvent) => void;
+} {
+  const listeners = new Map<HostEvent, Set<() => void>>();
+  return {
+    on: (event, callback) => {
+      const set = listeners.get(event) ?? new Set();
+      listeners.set(event, set);
+      const entry = () => {
+        callback();
+      };
+      set.add(entry);
+      return () => set.delete(entry);
+    },
+    emit: (event) => {
+      for (const callback of [...(listeners.get(event) ?? [])]) {
+        try {
+          callback();
+        } catch (error) {
+          queueMicrotask(() => {
+            throw error;
+          });
+        }
+      }
+    },
+  };
+}
+
+function createCaller(
+  channel: BridgeChannel,
+  newId: () => string,
+  onEvent: (event: HostEvent) => void,
+) {
   const pending = new Map<
     string,
     { resolve: (value: unknown) => void; reject: (error: HostError) => void }
   >();
   channel.onmessage = (event) => {
+    const hostEvent = parseEvent(event.data);
+    if (hostEvent) {
+      onEvent(hostEvent);
+      return;
+    }
     const reply = parseReply(event.data);
     const waiter = reply ? pending.get(reply.id) : undefined;
     if (!reply || !waiter) return;
@@ -104,7 +158,8 @@ export function createBridgeHost(
   init: BridgeInit,
   newId: () => string,
 ): Host {
-  const call = createCaller(channel, newId);
+  const events = createEventHub();
+  const call = createCaller(channel, newId, events.emit);
   const send = async (method: string, params: JsonValue): Promise<void> => {
     await call(method, params);
   };
@@ -114,6 +169,7 @@ export function createBridgeHost(
     runtime: init.runtime,
     app: init.app,
     has: (capability) => capabilities.has(capability),
+    on: events.on,
     storage: {
       get: async <T>(key: string) => (await call('storage.get', { key })) as T | undefined,
       set: (key, value) => send('storage.set', { key, value }),

@@ -21,6 +21,9 @@ internal interface MiniAppEvents {
 
     fun isInForeground(): Boolean
 
+    /** Shows the system prompt for the notification permission. */
+    fun requestNotificationPermission()
+
     /** Shows a validated sign-in page in the system browser; `false` when no browser can (SEC-RT-24). */
     fun openAuthPage(url: String): Boolean
 

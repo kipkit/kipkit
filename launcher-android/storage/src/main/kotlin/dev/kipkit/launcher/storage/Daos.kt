@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
 import dev.kipkit.launcher.runtime.QuotaExceededException
+import dev.kipkit.launcher.runtime.notify.isWithinScheduleQuota
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -139,5 +140,45 @@ internal abstract class RegistryDao {
         if (base == null) return
         val existing = find(base)
         upsert(RegistryEntity(base, existing?.name ?: base, isDefault = true, addedAt = existing?.addedAt ?: now))
+    }
+}
+
+@Dao
+internal abstract class ScheduleDao {
+    @Query("SELECT * FROM schedules WHERE appId = :appId ORDER BY `at`, id")
+    abstract suspend fun list(appId: String): List<ScheduleEntity>
+
+    @Query("SELECT * FROM schedules ORDER BY appId, id")
+    abstract suspend fun all(): List<ScheduleEntity>
+
+    @Query("SELECT * FROM schedules WHERE appId = :appId AND id = :id")
+    abstract suspend fun find(
+        appId: String,
+        id: String,
+    ): ScheduleEntity?
+
+    @Query("SELECT COUNT(*) FROM schedules WHERE appId = :appId")
+    abstract suspend fun count(appId: String): Int
+
+    @Upsert
+    abstract suspend fun upsert(schedule: ScheduleEntity)
+
+    @Query("UPDATE schedules SET `at` = :at WHERE appId = :appId AND id = :id")
+    abstract suspend fun updateAt(
+        appId: String,
+        id: String,
+        at: Long,
+    )
+
+    @Query("DELETE FROM schedules WHERE appId = :appId AND id = :id")
+    abstract suspend fun delete(
+        appId: String,
+        id: String,
+    )
+
+    @Transaction
+    open suspend fun put(schedule: ScheduleEntity) {
+        if (!isWithinScheduleQuota(count(schedule.appId), find(schedule.appId, schedule.id) != null)) throw QuotaExceededException()
+        upsert(schedule)
     }
 }
