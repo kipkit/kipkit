@@ -168,6 +168,17 @@ class NotificationBridgeTest {
     }
 
     @Test
+    fun `scheduled reports id, next time, repeat, title and body`() {
+        call("schedule", """{"id":"a","at":${NOW_MILLIS + HOUR},"title":"Tryout","body":"vs Team X","repeat":"weekly"}""")
+        call("schedule", """{"id":"b","at":${NOW_MILLIS + HOUR},"title":"Solo"}""")
+
+        val items = call("scheduled", null).getValue("r").jsonArray.map { it.jsonObject }
+
+        assertEquals("""{"id":"a","at":${NOW_MILLIS + HOUR},"repeat":"weekly","title":"Tryout","body":"vs Team X"}""", items[0].toString())
+        assertEquals("""{"id":"b","at":${NOW_MILLIS + HOUR},"title":"Solo"}""", items[1].toString())
+    }
+
+    @Test
     fun `exact is allowed only with notifications exact granted and the system allowing it`() {
         backend.canExact = true
         val inexact = call("schedule", """{"id":"a","at":${NOW_MILLIS + HOUR},"title":"t"}""")

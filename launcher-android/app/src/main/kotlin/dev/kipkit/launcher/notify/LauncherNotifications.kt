@@ -82,7 +82,7 @@ class LauncherNotifications(
     }
 
     override suspend fun scheduled(appId: String): List<ScheduledEntry> =
-        schedules.list(appId).map { ScheduledEntry(it.id, it.atMillis, it.repeat) }
+        schedules.list(appId).map { ScheduledEntry(it.id, it.atMillis, it.repeat, it.title, it.body) }
 
     /** An alarm went off. Shows the schedule if it is still valid, then reschedules it (repeat) or deletes it (one-off). */
     suspend fun fire(

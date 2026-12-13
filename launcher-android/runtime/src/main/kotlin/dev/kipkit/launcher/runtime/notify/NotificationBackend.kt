@@ -29,6 +29,8 @@ public data class ScheduledEntry(
     val id: String,
     val atMillis: Long,
     val repeat: Repeat?,
+    val title: String,
+    val body: String,
 )
 
 /** Wall clock and zone of the device, read on every use so a zone change is picked up. */

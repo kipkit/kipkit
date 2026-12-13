@@ -44,6 +44,8 @@ internal class NotificationCalls(
                     put("id", entry.id)
                     put("at", entry.atMillis)
                     entry.repeat?.let { put("repeat", it.wireName) }
+                    put("title", entry.title)
+                    if (entry.body.isNotEmpty()) put("body", entry.body)
                 }
             },
         )

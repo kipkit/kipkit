@@ -58,5 +58,5 @@ internal class FakeNotifications : NotificationBackend {
     }
 
     override suspend fun scheduled(appId: String): List<ScheduledEntry> =
-        stored.filterKeys { it.first == appId }.values.map { ScheduledEntry(it.id, it.atMillis, it.repeat) }
+        stored.filterKeys { it.first == appId }.values.map { ScheduledEntry(it.id, it.atMillis, it.repeat, it.title, it.body) }
 }

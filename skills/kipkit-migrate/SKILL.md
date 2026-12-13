@@ -50,7 +50,7 @@ Search the code for each item; fix it or tell the user what stops working.
 | Geolocation, camera, microphone | Not available in v1 | Hide the feature when unavailable; let the user type a location instead |
 | `<input type=file>` (photo or file upload) | Works through the system picker only with the `files.read` permission; `host.files.open/save` are not available yet (`host.has()` is false) | Declare `files.read`; keep the plain `<input type=file>`; for downloads use a link/`Blob` fallback when `host.has('files.save')` is false |
 | `localStorage`, IndexedDB, OPFS | Work, per app | Fine. Prefer `host.storage` for data a background task must read |
-| Web Push, Notification Triggers, Periodic Background Sync | Not available | Replace with `host.notify` / `host.schedule` (and `tasks` later), guarded with `host.has()` |
+| Web Push, Notification Triggers, Periodic Background Sync | Not available | Replace with `host.notify` / `host.schedule` (and `tasks` later), guarded with `host.has()`; for reminders derived from the app's data use the sync pattern in `kipkit-app-builder` → "Reminders from the app's data" |
 | Analytics and trackers (GA, Hotjar, Meta pixel…) | Would need their domains declared and shown to the user at install | Remove them by default; keep only if the user insists, declared in `network.connect` |
 | WASM | Works (`wasm-unsafe-eval` is allowed) | Bundle the `.wasm` file |
 

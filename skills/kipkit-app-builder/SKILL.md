@@ -41,7 +41,7 @@ Reference: `docs/specs/sdk-api.md`, `docs/specs/package-format.md` and `docs/spe
 
 ## Available now (MVP)
 
-`host.has`, `host.app`, `host.storage`, `host.notify`, `host.schedule` (inexact), `host.cancel`, `host.scheduled`, `host.auth` (sign-in). Secrets, files, clipboard and background `tasks` are not available yet: packages declaring them still install, but `host.has()` returns `false`.
+`host.has`, `host.app`, `host.on` (`resume`/`pause`), `host.storage`, `host.notify`, `host.schedule` (inexact; permission `notifications`), `host.cancel`, `host.scheduled`, `host.auth` (sign-in). Secrets, files, clipboard and background `tasks` are not available yet: packages declaring them still install, but `host.has()` returns `false`.
 
 ### Sign in with an account (Google, GitHub, Microsoft, company SSO…)
 
@@ -63,6 +63,35 @@ if (host.has('auth')) {
 - Store tokens with `host.secrets` when `host.has('secrets')`; until secrets exist, tell the user the tokens would sit in app storage on the device (readable by the app only) and keep them short-lived (no refresh token unless needed).
 - A token endpoint without CORS (GitHub's) cannot be called from the app: omit `tokenEndpoint`, take `code`, `codeVerifier` and `redirectUri` from the result and exchange them on the app's own backend.
 - Handle `OAuthError` (`error`, `description`; `access_denied` means the user declined) and `HostError` `E_CANCELLED` (browser closed or timeout).
+
+### Reminders from the app's data (notifications)
+
+Reminders are **local**: the app schedules them on the phone while it is open (no server push, no background tasks yet). For apps with data (events, deadlines), sync them every time the data changes and on `resume`:
+
+```js
+const PREFIX = 'ev-';                                   // one prefix per kind of reminder
+async function syncReminders(events) {                  // events: what the user can see now
+  if (!host.has('schedule')) return;                    // browser or permission off: do nothing
+  const wanted = events
+    .filter((e) => e.start - 3_600_000 > Date.now())
+    .slice(0, 50)                                       // stay under 64 per app
+    .map((e) => ({ id: PREFIX + stableId(e.id), at: e.start - 3_600_000, title: e.name, body: 'Starts in 1 hour' }));
+  const current = new Map((await host.scheduled()).map((s) => [s.id, s]));
+  for (const r of wanted) {
+    const old = current.get(r.id);
+    if (!old || old.at !== r.at || old.title !== r.title || old.body !== r.body) await host.schedule(r);
+  }
+  for (const id of current.keys()) {
+    if (id.startsWith(PREFIX) && !wanted.some((r) => r.id === id)) await host.cancel(id);
+  }
+}
+host.on('resume', () => syncReminders(loadEvents()));   // also call it (debounced) when the data changes
+```
+
+- Ids must match `[a-z0-9-]{1,64}`: derive them from a stable key (e.g. a short hash of the document id), never from array positions.
+- Only touch ids with your own prefixes; cancel the ones whose data disappeared; cancel all on sign-out.
+- Re-scheduling the same id replaces it and is cheap. `repeat: 'daily' | 'weekly'` keeps the local time across DST.
+- Give the user an in-app switch to turn reminders off, besides the system setting.
 
 ## Hard rules
 

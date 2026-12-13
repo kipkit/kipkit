@@ -92,8 +92,10 @@ host.schedule(s: {
 }): Promise<{ exact: boolean }>       // exact=false when the OS only allows an inexact window
 
 host.cancel(id: string): Promise<void>
-host.scheduled(): Promise<Array<{ id: string; at: number; repeat?: string }>>
+host.scheduled(): Promise<Array<{ id: string; at: number; repeat?: string; title: string; body?: string }>>  // at = next time it fires
 ```
+
+Calling `schedule` again with the same `id` replaces it and is cheap, so apps can re-sync their reminders whenever their data changes. `repeat` keeps the local wall-clock time of the first occurrence across DST changes, whether `at` was given as local time, with an offset or as epoch ms.
 
 Limits: `title` ≤ 80 chars, `body` ≤ 240; at most 64 scheduled per app; `notify` at most 20 per hour per app (`E_RATE_LIMITED`). Tapping a notification opens the app and emits `resume`.
 

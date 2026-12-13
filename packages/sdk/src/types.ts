@@ -58,8 +58,11 @@ export interface Schedule {
 
 export interface ScheduledItem {
   id: string;
+  /** Epoch ms of the next time it fires. */
   at: number;
   repeat?: string;
+  title: string;
+  body?: string;
 }
 
 /** Key-value storage shared by the app and its background tasks. */
