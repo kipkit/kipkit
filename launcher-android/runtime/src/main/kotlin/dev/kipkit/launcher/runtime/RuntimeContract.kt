@@ -1,5 +1,6 @@
 package dev.kipkit.launcher.runtime
 
+import dev.kipkit.launcher.runtime.auth.SignIn
 import java.io.File
 
 /**
@@ -11,6 +12,9 @@ public interface RuntimeHost {
     public suspend fun installedApp(appId: String): InstalledApp?
 
     public val keyValueStore: AppKeyValueStore
+
+    /** The launcher-wide sign-in state; one instance, shared with the callback activity. */
+    public val signIn: SignIn
 
     /** Developer mode enables WebView remote debugging. */
     public val developerMode: Boolean

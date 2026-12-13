@@ -2,6 +2,8 @@ package dev.kipkit.launcher.runtime
 
 import android.net.Uri
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -13,6 +15,20 @@ internal interface MiniAppEvents {
     fun onExternalLink(uri: Uri)
 
     fun onRendererGone()
+
+    /** The page finished loading; [color] is what it asks for behind the system bars, or `null` if it asks for none. */
+    fun onPageColor(color: Int?)
+
+    fun isInForeground(): Boolean
+
+    /** Shows a validated sign-in page in the system browser; `false` when no browser can (SEC-RT-24). */
+    fun openAuthPage(url: String): Boolean
+
+    /** Opens the system file picker for `<input type=file>`; `false` if it cannot, and then [callback] is not used. */
+    fun showFileChooser(
+        params: WebChromeClient.FileChooserParams,
+        callback: ValueCallback<Array<Uri>>,
+    ): Boolean
 }
 
 private const val SERVICE_WORKER_HEADER = "Service-Worker"
@@ -60,6 +76,13 @@ internal class MiniAppWebViewClient(
             is NavigationDecision.OpenExternally -> events.onExternalLink(request.url)
         }
         return true
+    }
+
+    override fun onPageFinished(
+        view: WebView,
+        url: String,
+    ) {
+        view.evaluateJavascript(PAGE_COLOR_SCRIPT) { events.onPageColor(pageColorFrom(it)) }
     }
 
     override fun onRenderProcessGone(

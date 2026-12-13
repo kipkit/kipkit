@@ -24,6 +24,7 @@ kotlin {
 
 dependencies {
     implementation(libs.androidx.activity)
+    implementation(libs.androidx.browser)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.webkit)
     implementation(libs.kotlinx.coroutines.android)

@@ -4,4 +4,6 @@ The `host.*` API for mini apps: types (`src/types.ts`), native bridge client (`s
 
 Spec: [`docs/specs/sdk-api.md`](../../docs/specs/sdk-api.md). Apps without a bundler get these files as plain ES modules through `kipkit new`.
 
-Tests: `pnpm test` from the root (bridge message handling, storage limits; the browser run is in `packages/cli/test/new-project.test.ts`).
+Sign-in helper for any OAuth 2.0 / OIDC provider: `src/oauth.ts` (`@kipkit/sdk/oauth`, shipped as `kipkit-sdk/oauth.js`), built on `host.auth` (`src/auth.ts` holds the argument checks).
+
+Tests: `pnpm test` from the root (bridge message handling, sign-in flow, storage limits; the browser run is in `packages/cli/test/new-project.test.ts`).

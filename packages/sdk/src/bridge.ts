@@ -1,5 +1,7 @@
+import { checkAuthOptions } from './auth.ts';
 import {
   HostError,
+  type AuthResult,
   type AppInfo,
   type Capability,
   type Host,
@@ -118,6 +120,12 @@ export function createBridgeHost(
       delete: (key) => send('storage.delete', { key }),
       keys: async (prefix) =>
         (await call('storage.keys', prefix === undefined ? {} : { prefix })) as string[],
+    },
+    auth: {
+      open: async (options) => {
+        checkAuthOptions(options);
+        return (await call('auth.open', { ...options })) as AuthResult;
+      },
     },
     notify: (notification) => send('notify', { ...notification }),
     schedule: async (schedule) => (await call('schedule', { ...schedule })) as { exact: boolean },

@@ -54,6 +54,7 @@ flowchart LR
 | An app uses the bridge without permission or from another origin | Origin-scoped bridge, per-message origin check, permissions from the host registry | `SEC-RT-01..02`, `SEC-RT-13..16` |
 | Data exfiltration | Network denied by default, CSP, interception, no service workers, external navigation behind confirmation | `SEC-RT-04..12` |
 | Resource abuse (spam, battery) | Quotas and rate limits, task limits | `SEC-STO-02`, `SEC-BG-*` |
+| An app steals another app's sign-in, or a login page is shown inside an app | Login only in the system browser; one session owned by the calling app; loopback on `127.0.0.1` for one request; `state` + PKCE in the app (RFC 8252 §8) | `SEC-RT-19..25` |
 | Phishing inside an app | Sheet with author, fingerprint and registry; app name always visible in the launcher | Manual UI review (release checklist) |
 | Prompt injection against the agent | No credentials in MCP, closed targets, scoped paths, no arbitrary execution | `SEC-MCP-*`, `SEC-CLI-02` |
 | Author key theft | Keychain only; encrypted export | `SEC-CLI-01` |
@@ -137,6 +138,13 @@ Each row is a mandatory test. The test name in code MUST start with its ID (`SEC
 | SEC-RT-16 | Parameters outside the schema | `E_INVALID_ARGUMENT` | A W |
 | SEC-RT-17 | Camera or microphone request | Denied | A W |
 | SEC-RT-18 | `<input type=file>` without `files.read` | Denied | A W |
+| SEC-RT-19 | `host.auth.open` without `auth` | `E_PERMISSION_DENIED`, nothing opened | A W |
+| SEC-RT-20 | `host.auth.open` with `http:`, `javascript:`, `intent:`, `data:`, user info or an over-long URL | `E_INVALID_ARGUMENT`, nothing opened | A W |
+| SEC-RT-21 | Callback (loopback or scheme) with no pending session, or after the session ended | Ignored | A W |
+| SEC-RT-22 | Loopback server: request to another path, second request, connection from a non-loopback interface | 404 / closed / not reachable | A W |
+| SEC-RT-23 | Second sign-in while one is pending; session past its timeout | `E_RATE_LIMITED`; `E_CANCELLED` and server closed | A W |
+| SEC-RT-24 | Sign-in URL opened by the host | Custom Tab or system browser, never a WebView | A W |
+| SEC-RT-25 | Callback whose `state` differs from the request (SDK helper) | Rejected, no code returned | SDK |
 
 ### Storage and background (`SEC-STO`, `SEC-BG`)
 

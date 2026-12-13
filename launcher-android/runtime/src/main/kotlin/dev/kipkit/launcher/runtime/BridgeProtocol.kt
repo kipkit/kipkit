@@ -18,6 +18,7 @@ internal enum class HostErrorCode {
     E_INVALID_ARGUMENT,
     E_QUOTA_EXCEEDED,
     E_RATE_LIMITED,
+    E_CANCELLED,
     E_INTERNAL,
 }
 

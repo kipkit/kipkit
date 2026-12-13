@@ -11,12 +11,16 @@ import mockwebserver3.RecordedRequest
 import okio.Buffer
 import java.io.File
 import java.net.InetAddress
+import java.util.concurrent.TimeUnit
 
 const val APP_CODE = "K7Q2XM"
+private const val SLOW_BYTES_PER_PERIOD = 128L
+private const val SLOW_PERIOD_MILLIS = 100L
 
 /** Serves registry files from memory on 127.0.0.1, as `kipkit serve` would. */
 class TestRegistry : AutoCloseable {
     private val files = mutableMapOf<String, ByteArray>()
+    private val slowPaths = mutableSetOf<String>()
     private val server = MockWebServer()
 
     val base: String get() = server.url("/").toString().trimEnd('/')
@@ -29,11 +33,11 @@ class TestRegistry : AutoCloseable {
                     return if (body == null) {
                         MockResponse.Builder().code(404).build()
                     } else {
-                        MockResponse
-                            .Builder()
-                            .code(200)
-                            .body(Buffer().write(body))
-                            .build()
+                        val response = MockResponse.Builder().code(200).body(Buffer().write(body))
+                        if (request.url.encodedPath.removePrefix("/") in slowPaths) {
+                            response.throttleBody(SLOW_BYTES_PER_PERIOD, SLOW_PERIOD_MILLIS, TimeUnit.MILLISECONDS)
+                        }
+                        response.build()
                     }
                 }
             }
@@ -46,7 +50,9 @@ class TestRegistry : AutoCloseable {
         announcedKey: String = app.key.publicKey,
         packageBytes: ByteArray = app.packageBytes,
         metadata: String = app.metadataJson(APP_CODE, announcedKey),
+        isPackageSlow: Boolean = false,
     ) {
+        if (isPackageSlow) slowPaths += app.packagePath
         files["apps/$APP_CODE.json"] = metadata.toByteArray()
         files["apps/$APP_CODE/icon.png"] = fixtureIcon()
         files[app.packagePath] = packageBytes

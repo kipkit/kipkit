@@ -11,6 +11,8 @@ import dev.kipkit.launcher.runtime.AppKeyValueStore
 import dev.kipkit.launcher.runtime.InstalledApp
 import dev.kipkit.launcher.runtime.MiniAppWebData
 import dev.kipkit.launcher.runtime.RuntimeHost
+import dev.kipkit.launcher.runtime.auth.SignIn
+import dev.kipkit.launcher.shortcut.AppShortcuts
 import dev.kipkit.launcher.storage.LauncherStorage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -46,11 +48,15 @@ class AppContainer(
             appsDirectory = directories.appsDirectory,
         )
 
+    val shortcuts = AppShortcuts(application)
+
     val runtimeHost: RuntimeHost =
         object : RuntimeHost {
             override suspend fun installedApp(appId: String): InstalledApp? = storage.apps.installedApp(appId)
 
             override val keyValueStore: AppKeyValueStore = storage.keyValueStore
+
+            override val signIn = SignIn()
 
             override val developerMode: Boolean get() = storage.settings.developerMode.value
         }

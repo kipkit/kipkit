@@ -1,6 +1,6 @@
 # `host.*` SDK and bridge protocol
 
-**Status:** Draft · **Host API:** 1 · **Version:** 1.1 · **Last updated:** 2026-12-12
+**Status:** Draft · **Host API:** 1 · **Version:** 1.2 · **Last updated:** 2026-12-13
 **Depends on:** [`permissions.md`](permissions.md), [`package-format.md`](package-format.md)
 
 ## Usage
@@ -16,7 +16,7 @@ if (host.has("schedule")) {
 - In the launcher, `@kipkit/sdk` talks to the native bridge.
 - In a browser, it uses a **polyfill** that implements what it can with web APIs and returns `E_NOT_SUPPORTED` for the rest.
 - Apps MUST check `host.has()` and keep working without the capability.
-- MVP: the SDK implements `apiVersion`, `runtime`, `app`, `has`, `storage`, `notify`, `schedule`, `cancel` and `scheduled`. The rest of this page is phase 2 (see [`../../MVP.md`](../../MVP.md)).
+- MVP: the SDK implements `apiVersion`, `runtime`, `app`, `has`, `storage`, `notify`, `schedule`, `cancel`, `scheduled` and `auth`. The rest of this page is phase 2 (see [`../../MVP.md`](../../MVP.md)).
 - Apps without a bundler get the SDK as plain ES modules in `kipkit-sdk/` (`kipkit new` copies them); `import { host } from './kipkit-sdk/index.js'`.
 - Browser polyfill details: `host.app` is best effort (`id` = page hostname, `version` `0.0.0`, `name` = document title); storage keys are prefixed `kipkit:{app.id}:`.
 
@@ -35,6 +35,7 @@ if (host.has("schedule")) {
 | `files.open` | `files.read` | Yes | Yes (`<input type=file>`) |
 | `files.save` | `files.write` | Yes | Yes (download) |
 | `clipboard.write` | `clipboard.write` | Yes | Yes (`navigator.clipboard`) |
+| `auth` | `auth` | Yes | No |
 
 ## API
 
@@ -110,6 +111,49 @@ host.files.save(o: { name: string; type: string; data: Blob | ArrayBuffer | stri
 ```ts
 host.clipboard.write(text: string): Promise<void>   // ≤ 64 KiB
 ```
+
+### Sign-in
+
+One provider-agnostic primitive ([ADR 0011](../adr/0011-generic-browser-sign-in.md)): open a URL in the **system browser** and get back the URL it was redirected to. The host never parses OAuth parameters, never sees client secrets and never stores tokens.
+
+```ts
+host.auth.open(o: {
+  url: string;                          // https only, ≤ 8 KiB
+  redirect?: "loopback" | "scheme" | "https";   // default "loopback"
+  timeoutSeconds?: number;              // 30..600, default 300
+}): Promise<{ callbackUrl: string; redirectUri: string }>
+```
+
+- `redirectUri` by kind: `loopback` → `http://127.0.0.1:{port}/` (random free port per call; the root path, which is the form Google documents and other providers accept); `scheme` → `dev.kipkit.launcher:/auth/callback`; `https` → reserved for an App Link on the production domain and rejected with `E_NOT_SUPPORTED` until then.
+- The host replaces every `{redirect_uri}` in `url` (also in its percent-encoded form `%7Bredirect_uri%7D`, any hex case) with the percent-encoded `redirectUri` before opening it.
+- `callbackUrl` is the full URL the browser landed on (≤ 8 KiB). With `loopback` the fragment never reaches the host: use `response_mode=query` (the default for the code flow).
+- Rejections: `E_PERMISSION_DENIED` (no `auth`, or the app is not in the foreground), `E_INVALID_ARGUMENT` (not `https`, user info in the URL, too long, bad timeout), `E_RATE_LIMITED` (another sign-in is in progress anywhere in the launcher), `E_CANCELLED` (the user came back without finishing, the timeout passed, or the app was closed, cleared or uninstalled), `E_NOT_SUPPORTED` (`https` kind, or no browser on the device).
+- Apps MUST check `state` (and use PKCE) themselves: another program on the device can reach the loopback port or fire the scheme (RFC 8252 §8). The helper below does it.
+
+**Helper** (optional, runs in the app, works with any OAuth 2.0 / OIDC provider): `import { signIn } from '@kipkit/sdk/oauth'` (no bundler: `./kipkit-sdk/oauth.js`).
+
+```ts
+signIn(o: {
+  authorizationEndpoint?: string;       // or issuer
+  issuer?: string;                      // OIDC discovery: {issuer}/.well-known/openid-configuration
+  tokenEndpoint?: string;               // if given (or discovered), the helper exchanges the code
+  clientId: string;
+  clientSecret?: string;                // only for providers that demand it from public clients (Google desktop clients); it is not secret
+  scopes?: string[];
+  redirect?: "loopback" | "scheme";
+  params?: Record<string, string>;      // extra authorize parameters (prompt, login_hint, audience…)
+}): Promise<{ code: string; codeVerifier: string; redirectUri: string; tokens?: Record<string, unknown> }>
+```
+
+It generates `state` and a PKCE S256 verifier, builds the authorize URL, calls `host.auth.open`, checks `state`, turns a provider `error` into `OAuthError { error, description }`, and, with a token endpoint, posts the code with `fetch` (the token host and the issuer must be in `network.connect`, and the endpoint must allow CORS; GitHub's does not, so GitHub apps exchange the code on their own backend). Tokens are returned to the app, which stores them (`host.secrets` when available).
+
+Helper rules:
+
+- `state` and the PKCE verifier are 32 random bytes each, base64url. `state` is checked **before** the provider `error`, so a forged error callback is also rejected.
+- `params` cannot override `response_type`, `client_id`, `redirect_uri`, `scope`, `state`, `code_challenge` or `code_challenge_method`.
+- Discovery runs only when `issuer` is given and an endpoint is missing; the document's `issuer` MUST equal the requested one (trailing slash ignored) and every endpoint MUST be `https`.
+- The token request sends `Accept: application/json`.
+- Errors: bad configuration (no endpoint or issuer, non-`https` endpoint, reserved key in `params`) → `HostError` `E_INVALID_ARGUMENT`; errors from `host.auth.open` pass through; `OAuthError.error` is the provider's code (`access_denied`, `invalid_grant`…) or one of the helper's own: `state_mismatch` (missing or different `state`) and `invalid_response` (no code, bad discovery document, non-JSON or failed token response without an OAuth error).
 
 ## Background tasks
 

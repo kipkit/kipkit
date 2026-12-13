@@ -34,7 +34,7 @@ private fun sampleSizeFor(
 }
 
 /** Decodes untrusted PNG bytes at a bounded size so a huge image cannot exhaust memory. */
-private fun decodeIcon(bytes: ByteArray): ImageBitmap? {
+internal fun decodeIcon(bytes: ByteArray): ImageBitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
@@ -69,7 +69,7 @@ fun IconImage(
 }
 
 @Composable
-private fun IconBox(
+internal fun IconBox(
     icon: ImageBitmap?,
     fallbackLetter: String,
     size: Dp,

@@ -68,4 +68,19 @@ describe('kipkit new', () => {
       await browser.close();
     }
   }, 30_000);
+
+  it('ships the sign-in helper as a plain ES module that loads in a browser', async () => {
+    const url = await serveFolder(await newApp());
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      await page.goto(url);
+      const exported = await page.evaluate(
+        `import('./kipkit-sdk/oauth.js').then((module) => [typeof module.signIn, typeof module.OAuthError])`,
+      );
+      expect(exported).toEqual(['function', 'function']);
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
 });

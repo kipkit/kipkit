@@ -35,6 +35,7 @@ Each phase unlocks only when the previous gate is met. If a gate is missed, stop
 - Background tasks with QuickJS.
 - `host.files` (pickers), wildcard network permissions.
 - Automatic updates with re-consent when permissions grow.
+- `https` App Link callback for `host.auth` once the production domain serves `assetlinks.json` ([ADR 0011](adr/0011-generic-browser-sign-in.md)); launcher-mediated token request for providers whose token endpoint lacks CORS, if apps need it.
 - Vite plugin, per-framework templates.
 
 **Gate:** 20 active external users and no security incident.

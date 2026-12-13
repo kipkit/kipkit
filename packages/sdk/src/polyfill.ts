@@ -106,6 +106,7 @@ export function createBrowserHost(environment: BrowserEnvironment): Host {
         ...(tag === undefined ? {} : { tag }),
       });
     },
+    auth: { open: notSupported },
     schedule: notSupported,
     cancel: notSupported,
     scheduled: notSupported,

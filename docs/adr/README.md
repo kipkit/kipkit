@@ -14,5 +14,6 @@ Immutable records of why things are the way they are. To change a decision, writ
 | [0008](0008-regular-android-app-and-pc-as-registry.md) | Regular Android app, and the developer's PC as the MVP registry | Accepted |
 | [0009](0009-own-strict-zip-reader-and-platform-crypto.md) | Own strict ZIP reader and platform crypto in every validator | Accepted |
 | [0010](0010-project-name-kipkit.md) | Name the project Kipkit | Accepted |
+| [0011](0011-generic-browser-sign-in.md) | Sign-in is one generic browser primitive, not per-provider code | Accepted |
 
 Template: [`0000-template.md`](0000-template.md).

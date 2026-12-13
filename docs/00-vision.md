@@ -14,6 +14,22 @@ More and more people build small tools with AI (dashboards, trackers, utilities)
 
 A **launcher** that installs web mini apps from a **link, code or QR**, runs them **isolated** and, through an **SDK with permissions**, gives them controlled native capabilities. An open format plus tools (CLI, MCP, skill) designed so an AI produces and publishes valid apps on the first try.
 
+## Kipkit vs a PWA
+
+The single source for this comparison (the landing page copies from here). Only claims we can show are allowed; performance claims need a published measurement first.
+
+| | PWA | Kipkit app |
+| --- | --- | --- |
+| Install | From a hosted website, through the browser menu | Code, link or QR from any static registry, even your PC |
+| Offline | Only what the service worker cached; the browser may evict it under storage pressure | The whole signed package is on the device; nothing is evicted |
+| Opening | Browser engine plus service worker start; first visit needs the network | Served from local disk, no service worker *(time to first paint: to be measured and published)* |
+| Scheduled notifications | Not available (Notification Triggers was abandoned) | `host.schedule` (M7) |
+| Background work | Periodic Background Sync: Chromium only, engagement-gated, hours apart | Periodic tasks (phase 2) |
+| Code integrity | The server can change the code at any time | Signed; updates only from the same author key |
+| Network | Any site by default | Denied by default; only declared domains |
+| Secrets | Plain web storage | Encrypted with the Android Keystore (phase 2) |
+| Reach | Every browser, including iOS | Needs the launcher (Android first, Windows in phase 3) |
+
 ## Product principles
 
 1. **The web as usual.** Anything that compiles to static HTML, CSS, JS and WASM works (React, Angular, Vue, Svelte, Vite, npm). We do not invent a UI framework.

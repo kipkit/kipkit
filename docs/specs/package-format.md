@@ -138,7 +138,7 @@ Any build that outputs static files works. Limits:
 
 - No SSR or server code (Next.js and Nuxt only with static export).
 - No Node modules (`fs`, `net`…) in app code.
-- Everything bundled: no CDNs unless the domain is in `network.connect`.
+- Scripts, styles and fonts are always bundled: the CSP loads them only from the package, even from a domain in `network.connect`. Declared domains cover `fetch`/WebSocket, images and media.
 - Absolute paths (`/assets/x.js`) work because each app has its own origin.
 - SPA routers work: the resource server returns `entry` for any extension-less path that does not exist.
 - Inline scripts work (single-file HTML apps are fine); `eval` does not (see ADR 0006).

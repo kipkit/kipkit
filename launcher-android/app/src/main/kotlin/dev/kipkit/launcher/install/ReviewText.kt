@@ -12,6 +12,7 @@ private val PERMISSION_TEXT =
         "files.read" to "Open files you choose",
         "files.write" to "Save files where you choose",
         "clipboard.write" to "Copy text to the clipboard",
+        "auth" to "Sign you in to other services through your browser",
     )
 private const val LOCAL_NETWORK_TEXT = "Connect to devices on your local network"
 private const val WILDCARD_PREFIX = "*."

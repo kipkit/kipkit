@@ -1,19 +1,26 @@
 package dev.kipkit.launcher.ui
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kipkit.launcher.LauncherViewModel
 import dev.kipkit.launcher.install.InstallState
+import dev.kipkit.launcher.install.InstallTile
+import dev.kipkit.launcher.install.TilePhase
 import dev.kipkit.launcher.openApp
 import dev.kipkit.launcher.storage.StoredApp
 
@@ -71,17 +78,54 @@ private fun Home(
 ) {
     val context = LocalContext.current
     val apps by viewModel.apps.collectAsStateWithLifecycle()
+    val installTile by viewModel.installTile.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val canPin = remember { viewModel.isPinSupported }
     var pending by rememberSaveable { mutableStateOf<Pair<Confirmation, String>?>(null) }
+    var isCancelOpen by rememberSaveable { mutableStateOf(false) }
+    val addToHomeScreen = { app: StoredApp ->
+        if (!viewModel.addToHomeScreen(app)) Toast.makeText(context, "Could not add the shortcut", Toast.LENGTH_SHORT).show()
+    }
     HomeScreen(
         apps = apps,
-        installState = installState,
+        installTile = installTile,
+        isResolving = installState is InstallState.Resolving,
         iconFileOf = viewModel::iconFile,
-        onAdd = onAdd,
-        onSettings = onSettings,
-        onOpen = { openApp(context, it.id) },
-        onClearData = { pending = Confirmation.ClearData to it.id },
-        onUninstall = { pending = Confirmation.Uninstall to it.id },
+        canPin = canPin,
+        snackbarHostState = snackbarHostState,
+        actions =
+            HomeActions(
+                onAdd = onAdd,
+                onSettings = onSettings,
+                onOpen = { openApp(context, it.id) },
+                onAddToHomeScreen = addToHomeScreen,
+                onClearData = { pending = Confirmation.ClearData to it.id },
+                onUninstall = { pending = Confirmation.Uninstall to it.id },
+                onCancelInstall = { isCancelOpen = true },
+                onTileAnimationEnd = viewModel::finishTileAnimation,
+            ),
     )
+    val installed = installTile?.takeIf { it.phase == TilePhase.Done && !it.isUpdate }
+    var offer by remember { mutableStateOf<InstallTile?>(null) }
+    LaunchedEffect(installed?.appId) { if (installed != null) offer = installed }
+    LaunchedEffect(offer) {
+        val offered = offer ?: return@LaunchedEffect
+        val action = if (canPin) "Add to home screen" else null
+        val result = snackbarHostState.showSnackbar("${offered.name} installed", action, duration = SnackbarDuration.Long)
+        if (result == SnackbarResult.ActionPerformed) apps.orEmpty().firstOrNull { it.id == offered.appId }?.let(addToHomeScreen)
+        offer = null
+    }
+    val downloading = installTile?.takeIf { it.phase == TilePhase.Downloading }
+    if (downloading != null && isCancelOpen) {
+        CancelInstallDialog(
+            name = downloading.name,
+            onConfirm = {
+                isCancelOpen = false
+                viewModel.cancelInstall()
+            },
+            onDismiss = { isCancelOpen = false },
+        )
+    }
     pending?.let { (action, appId) ->
         val app = apps.orEmpty().firstOrNull { it.id == appId }
         if (app == null) {
@@ -101,6 +145,21 @@ private fun Home(
 }
 
 @Composable
+private fun CancelInstallDialog(
+    name: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Cancel installing $name?") },
+        text = { Text("The download stops and nothing is kept on this device.") },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Cancel install") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep installing") } },
+    )
+}
+
+@Composable
 private fun ConfirmDialog(
     action: Confirmation,
     app: StoredApp,
@@ -114,9 +173,9 @@ private fun ConfirmDialog(
         text = {
             Text(
                 if (isUninstall) {
-                    "The app and everything it saved are removed from this device."
+                    "${app.name} and everything it saved will be removed from this device. This cannot be undone."
                 } else {
-                    "Everything the app saved is deleted. The app stays installed."
+                    "Everything ${app.name} saved on this device will be deleted. The app stays installed. This cannot be undone."
                 },
             )
         },

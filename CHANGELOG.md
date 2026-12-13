@@ -7,10 +7,21 @@ Each versioned component is tagged with a prefix: `[format]`, `[sdk]`, `[registr
 ## [Unreleased]
 
 ### Changed
+- `[android]` `[sdk]` Loopback sign-in redirect is now `http://127.0.0.1:{port}/` (root path, the form Google documents) instead of `/callback`.
+- `[format]` Package format: clarified that scripts, styles and fonts must be bundled even from domains in `network.connect` (matches the CSP); `kipkit-app-builder` skill corrected.
+- `[android]` Launcher spec 1.2: install tile that fills, pops and can be cancelled; running app window colours the system bars; home-screen shortcuts.
+- `[android]` Fingerprint, icon check, key rotation and the TOFU decision now live once in `:core-package` (public API); the `:app` and `:core-registry` copies were removed. Rotation signatures now require canonical base64url.
 - `[android]` Launcher spec 1.1: per-app WebView profile required (`deleteOrigin` does not clear `localStorage`), cookies disabled, clear data vs uninstall, install failure and backup rules.
 - `[all]` Project renamed from the working name `wapp` to **Kipkit** (ADR 0010): CLI `kipkit`, scope `@kipkit/*`, extension `.kip`, `kipkit://` links, `dev.kipkit.launcher`.
 
 ### Added
+- `[android]` `<input type=file>` opens the system picker when the app holds `files.read` (SEC-RT-18); before it was always denied.
+- `[sdk]` `host.auth.open` and the `@kipkit/sdk/oauth` helper (`signIn`, `OAuthError`): provider-agnostic sign-in through the system browser with PKCE, `state`, OIDC discovery and optional token exchange (ADR 0011, sdk-api 1.2).
+- `[format]` Permission `auth` in `manifest.schema.json`.
+- `[android]` Sign-in: Custom Tabs or the default browser, loopback (`127.0.0.1`) and `dev.kipkit.launcher:` callbacks, one session at a time with timeout and cancel; SEC-RT-19..24 as JVM tests (launcher spec 1.3).
+- `[docs]` ADR 0011; skills explain sign-in per provider and the Firebase recipe.
+- `[docs]` `kipkit-migrate` skill: turn any existing website, SPA or PWA into a kipkit app (classification, static build, CSP and network fixes, manifest, validation).
+- `[android]` Install tile animation, cancel a running download, *Add to home screen* shortcuts that open the app inside the launcher, close a running app before clearing or uninstalling it, system bars in the app's colour.
 - `[android]` M6: install from code, link or QR with review sheet, TOFU pinning and rollback; mini app runtime with per-app origin and WebView profile, CSP, request interception and an origin-scoped bridge (`host.storage` over Room); SEC-RT and SEC-STO-03 instrumented tests.
 - `[android]` Fixture folders are now inputs of the Gradle test tasks, so fixture changes rerun the contract tests.
 - `[security]` Post-quantum plan: reserved hybrid signature algorithm, hybrid ML-KEM required for future backend E2E data, SEC-SIG-09 contract fixture.

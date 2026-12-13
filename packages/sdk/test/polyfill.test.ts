@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createLocalStorage } from '../src/polyfill.ts';
+import { createBrowserHost, createLocalStorage } from '../src/polyfill.ts';
 
 function memoryStorage(): Storage {
   const values = new Map<string, string>();
@@ -45,6 +45,21 @@ describe('browser storage polyfill', () => {
     for (let index = 0; index < 51; index++) await storage.set(`k${String(index)}`, chunk);
     await expect(storage.set('one-more', chunk)).rejects.toMatchObject({
       code: 'E_QUOTA_EXCEEDED',
+    });
+  });
+});
+
+describe('browser host auth', () => {
+  const host = createBrowserHost({
+    localStorage: memoryStorage(),
+    location: { hostname: 'app.test' },
+    document: { title: 'App' },
+  });
+
+  it('has no auth capability and rejects auth.open with E_NOT_SUPPORTED', async () => {
+    expect(host.has('auth')).toBe(false);
+    await expect(host.auth.open({ url: 'https://accounts.example.com/a' })).rejects.toMatchObject({
+      code: 'E_NOT_SUPPORTED',
     });
   });
 });

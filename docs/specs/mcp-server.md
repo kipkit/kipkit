@@ -49,4 +49,4 @@ From the repository without a global `kipkit`: `"command": "node", "args": ["<re
 
 ## Relation to the skill
 
-The [`kipkit-app-builder`](../../skills/kipkit-app-builder/SKILL.md) skill tells the AI **when** and **in what order** to use these tools. Detailed reference (SDK, limits) is fetched with `kipkit_docs`, so the skill stays short and does not go stale.
+The [`kipkit-app-builder`](../../skills/kipkit-app-builder/SKILL.md) skill tells the AI **when** and **in what order** to use these tools. The [`kipkit-migrate`](../../skills/kipkit-migrate/SKILL.md) skill does the same for turning an existing website into an app. Detailed reference (SDK, limits) is fetched with `kipkit_docs`, so the skill stays short and does not go stale.

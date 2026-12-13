@@ -72,3 +72,49 @@ describe('bridge messages', () => {
     expect([host.has('notify'), host.has('schedule')]).toEqual([true, false]);
   });
 });
+
+describe('host.auth', () => {
+  const authInit = { ...init, capabilities: ['auth' as const] };
+  const url = 'https://accounts.example.com/authorize?redirect_uri={redirect_uri}';
+
+  it('sends auth.open and resolves with the callback', async () => {
+    const { channel, sent, reply } = fakeChannel();
+    const host = createBridgeHost(channel, authInit, () => 'req-3');
+    const pending = host.auth.open({ url, redirect: 'scheme', timeoutSeconds: 60 });
+    expect(sent).toEqual([
+      { v: 1, id: 'req-3', m: 'auth.open', p: { url, redirect: 'scheme', timeoutSeconds: 60 } },
+    ]);
+    const result = {
+      callbackUrl: 'dev.kipkit.launcher:/auth/callback?code=x',
+      redirectUri: 'dev.kipkit.launcher:/auth/callback',
+    };
+    reply({ v: 1, id: 'req-3', ok: true, r: result });
+    await expect(pending).resolves.toEqual(result);
+    expect(host.has('auth')).toBe(true);
+  });
+
+  it.each([
+    ['http', { url: 'http://accounts.example.com/a' }],
+    ['not a URL', { url: 'accounts.example.com' }],
+    ['javascript', { url: 'javascript:alert(1)' }],
+    ['user info', { url: 'https://user:pw@accounts.example.com/a' }],
+    ['over 8 KiB', { url: `https://accounts.example.com/?${'a'.repeat(8192)}` }],
+    ['unknown redirect', { url, redirect: 'custom' as 'scheme' }],
+    ['timeout too short', { url, timeoutSeconds: 29 }],
+    ['timeout too long', { url, timeoutSeconds: 601 }],
+    ['fractional timeout', { url, timeoutSeconds: 60.5 }],
+  ])('rejects %s with E_INVALID_ARGUMENT without calling the host', async (_, options) => {
+    const { channel, sent } = fakeChannel();
+    const host = createBridgeHost(channel, authInit, () => 'id');
+    await expect(host.auth.open(options)).rejects.toMatchObject({ code: 'E_INVALID_ARGUMENT' });
+    expect(sent).toEqual([]);
+  });
+
+  it('passes the host rejection through', async () => {
+    const { channel, reply } = fakeChannel();
+    const host = createBridgeHost(channel, init, () => 'req-4');
+    const pending = host.auth.open({ url });
+    reply({ v: 1, id: 'req-4', ok: false, e: { code: 'E_CANCELLED', message: 'closed' } });
+    await expect(pending).rejects.toMatchObject({ code: 'E_CANCELLED' });
+  });
+});

@@ -1,10 +1,22 @@
 package dev.kipkit.launcher.runtime
 
+import dev.kipkit.launcher.runtime.auth.AuthRequest
+import dev.kipkit.launcher.runtime.auth.AuthResult
+import dev.kipkit.launcher.runtime.auth.parseAuthParams
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/** What `auth.open` needs from the launcher, for one app. */
+internal interface SignInPort {
+    val isAppInForeground: Boolean
+
+    suspend fun open(request: AuthRequest): AuthResult
+}
 
 /**
  * The host side of the bridge protocol for one app (docs/specs/sdk-api.md#bridge-protocol).
@@ -14,6 +26,7 @@ internal class BridgeHost(
     appOrigin: String,
     private val appId: String,
     private val store: AppKeyValueStore,
+    private val signIn: SignInPort,
     /** `null` when the app is no longer installed. */
     private val grantedPermissions: suspend () -> Set<String>?,
 ) {
@@ -64,6 +77,7 @@ internal class BridgeHost(
             BridgeMethod.StorageSet -> storageSet(request.params)
             BridgeMethod.StorageDelete -> storageDelete(request.params)
             BridgeMethod.StorageKeys -> storageKeys(request.params)
+            BridgeMethod.AuthOpen -> authOpen(request.params)
             BridgeMethod.Notify, BridgeMethod.Schedule, BridgeMethod.Cancel, BridgeMethod.Scheduled ->
                 throw BridgeException(HostErrorCode.E_NOT_SUPPORTED, "not supported by this launcher version")
         }
@@ -89,6 +103,15 @@ internal class BridgeHost(
                 JsonPrimitive(it)
             },
         )
+
+    private suspend fun authOpen(params: JsonElement?): JsonElement {
+        if (!signIn.isAppInForeground) throw BridgeException(HostErrorCode.E_PERMISSION_DENIED, "app is not in the foreground")
+        val result = signIn.open(parseAuthParams(params))
+        return buildJsonObject {
+            put("callbackUrl", result.callbackUrl)
+            put("redirectUri", result.redirectUri)
+        }
+    }
 
     private suspend fun requirePermission(method: BridgeMethod) {
         val granted = grantedPermissions() ?: throw BridgeException(HostErrorCode.E_PERMISSION_DENIED, "app is not installed")

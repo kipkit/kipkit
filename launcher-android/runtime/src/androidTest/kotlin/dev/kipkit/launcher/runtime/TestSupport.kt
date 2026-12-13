@@ -7,6 +7,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.kipkit.launcher.runtime.auth.SignIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -65,6 +66,7 @@ class FakeRuntimeHost : RuntimeHost {
 
     override val keyValueStore = MemoryStore()
     override val developerMode = false
+    override val signIn = SignIn()
 
     override suspend fun installedApp(appId: String): InstalledApp? = apps[appId]
 }
@@ -126,6 +128,17 @@ class RunningApp(
     }
 
     override fun onRendererGone() = Unit
+
+    override fun onPageColor(color: Int?) = Unit
+
+    override fun isInForeground(): Boolean = true
+
+    override fun openAuthPage(url: String): Boolean = false
+
+    override fun showFileChooser(
+        params: android.webkit.WebChromeClient.FileChooserParams,
+        callback: android.webkit.ValueCallback<Array<android.net.Uri>>,
+    ): Boolean = false
 
     fun evaluate(script: String): Any? {
         val latch = CountDownLatch(1)

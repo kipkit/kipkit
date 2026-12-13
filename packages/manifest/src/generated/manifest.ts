@@ -27,6 +27,7 @@ export interface Manifest {
     | 'files.read'
     | 'files.write'
     | 'clipboard.write'
+    | 'auth'
   )[];
   network?: {
     /**

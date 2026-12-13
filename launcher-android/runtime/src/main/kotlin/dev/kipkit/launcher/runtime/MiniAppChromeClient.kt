@@ -6,9 +6,18 @@ import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
-/** Denies every capability the web would otherwise ask the user for: v1 grants none of them (SEC-RT-17, SEC-RT-18). */
-internal class MiniAppChromeClient : WebChromeClient() {
+/**
+ * Denies camera, microphone and location (SEC-RT-17). `<input type=file>` opens the system picker only while the app holds
+ * `files.read`, checked against the host registry on every request (SEC-RT-18).
+ */
+internal class MiniAppChromeClient(
+    private val events: MiniAppEvents,
+    private val scope: CoroutineScope,
+    private val mayPickFiles: suspend () -> Boolean,
+) : WebChromeClient() {
     override fun onPermissionRequest(request: PermissionRequest) = request.deny()
 
     override fun onGeolocationPermissionsShowPrompt(
@@ -21,7 +30,17 @@ internal class MiniAppChromeClient : WebChromeClient() {
         filePathCallback: ValueCallback<Array<Uri>>,
         fileChooserParams: FileChooserParams,
     ): Boolean {
-        filePathCallback.onReceiveValue(null)
+        scope.launch {
+            if (!openFileChooser(mayPickFiles) { events.showFileChooser(fileChooserParams, filePathCallback) }) {
+                filePathCallback.onReceiveValue(null)
+            }
+        }
         return true
     }
 }
+
+/** SEC-RT-18: the picker is shown only while `files.read` is granted; `false` means the page gets no files. */
+internal suspend fun openFileChooser(
+    mayPickFiles: suspend () -> Boolean,
+    show: () -> Boolean,
+): Boolean = mayPickFiles() && show()

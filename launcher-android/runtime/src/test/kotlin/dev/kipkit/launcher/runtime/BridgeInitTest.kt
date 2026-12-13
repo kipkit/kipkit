@@ -32,6 +32,13 @@ class BridgeInitTest {
     }
 
     @Test
+    fun `auth is a capability only once the auth permission is granted`() {
+        assertEquals(listOf("storage"), capabilitiesFor(setOf("notifications")))
+        assertEquals(listOf("storage", "auth"), capabilitiesFor(setOf("auth")))
+        assertTrue(buildInitScript(app(grants = setOf("auth"))).contains("\"capabilities\":[\"storage\",\"auth\"]"))
+    }
+
+    @Test
     fun `the init script defines the shape the SDK reads`() {
         val script = buildInitScript(app())
 

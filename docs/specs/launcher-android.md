@@ -1,6 +1,6 @@
 # Android launcher
 
-**Status:** Draft · **Version:** 1.1 · **Last updated:** 2026-12-12
+**Status:** Draft · **Version:** 1.3 · **Last updated:** 2026-12-12
 **Depends on:** all specs in `docs/specs/`, [`../02-security.md`](../02-security.md)
 
 > The launcher is a **regular Android app** (normal icon in the phone's app drawer). It does not replace the system home screen. "App grid" below means the grid of installed mini apps **inside** the launcher. See [ADR 0008](../adr/0008-regular-android-app-and-pc-as-registry.md).
@@ -126,13 +126,17 @@ States: `resolving → reviewing → downloading → verifying → installing �
 | --- | --- |
 | `resolving` | Card with a loading skeleton |
 | `reviewing` | Sheet: icon, name, author and fingerprint, source registry, version, size, permissions and network in plain language. *Install* / *Cancel* |
-| `downloading` | The icon appears in the app grid with a progress ring that fills |
-| `verifying` / `installing` | Short indeterminate ring |
-| `installed` | The icon settles with a scale animation and becomes active |
+| `downloading` | A grey copy of the icon appears in the grid at its final position and fills bottom to top with real progress; a ✕ badge marks it as cancellable |
+| `verifying` / `installing` | Full grey tile with a moving highlight |
+| `installed` | The tile pops (scale 1.15 → 1.0, spring), turns to full colour and becomes active; a snackbar offers *Add to home screen* on a first install |
+| `failed` (animation) | The tile shakes and fades out before the message |
 | `failed` | Plain-language message + expandable technical code |
+
+With the system *remove animations* setting there is no pop, shake or highlight. An update shows the grey tile on the app's existing cell.
 
 Rules the implementation fixes:
 
+- **Cancel:** tapping the downloading tile asks to confirm, then cancels the download. Cancel is honoured during download and verification; placing files is not cancellable and completes or rolls back. Either way nothing is left behind.
 - The package's signing key MUST equal the key in the registry metadata, because the sheet showed that fingerprint (`E_METADATA_MISMATCH`).
 - TOFU pinning, downgrade and rotation follow [`signing.md`](signing.md) → Verification.
 - Disk or database failures while installing fail with `E_INSTALL_FAILED` and leave nothing behind (SEC-PKG-13). Updates write the new version directory, then the database, then delete the old directory; any failure rolls back.
@@ -156,6 +160,26 @@ Enabled from settings, with a warning. It allows:
 - WebView remote debugging (`chrome://inspect`).
 - Console and SDK call viewer per app.
 - Reload button and fast reinstall from `kipkit dev --device`.
+
+## Running app window
+
+- Edge-to-edge window; the WebView is padded by the system bar, display cutout and keyboard insets, so web content never draws under the bars.
+- The area behind the bars takes the app's colour: `<meta name="theme-color">`, else the computed background of `body`, then `html`, else the system theme colour (`#121212` dark, `#FFFFFF` light), which is also used before the page loads. Only `#rgb`, `#rrggbb`, `rgb()` and `rgba()` are parsed (page input is untrusted); bar icons follow the colour's luminance.
+- Clearing data or uninstalling an app first closes its open windows (`MiniAppActivity.close`), so the wipe never races a live WebView.
+
+## Sign-in
+
+Implements `host.auth.open` ([`sdk-api.md`](sdk-api.md) → Sign-in, [ADR 0011](../adr/0011-generic-browser-sign-in.md)).
+
+- Opens the URL with Custom Tabs (`androidx.browser`) when a browser supports them, otherwise `ACTION_VIEW` to the default browser. Never in a WebView. Before opening, the host checks the scheme is `https`, there is no user info, and the length limits.
+- One session at a time in the whole launcher, owned by the calling app; it ends on callback, timeout, the user returning without a callback (after a short grace period, so a callback that arrives with the resume still wins), or the app being closed, cleared or uninstalled.
+- **Loopback:** a server bound to `127.0.0.1` only, on a random free port, alive only during the session. It accepts exactly one `GET /` with its query (request line and headers ≤ 8 KiB, rebuilt callback URL ≤ 8 KiB); other paths get 404 and malformed or oversized requests 400, **without** ending the wait (a stray request cannot kill the sign-in). For the valid callback it replies with a static page that offers to return to the app (link to `dev.kipkit.launcher:/auth/return`), then closes. The host brings the app back to the front when it can.
+- **Scheme:** an exported activity with the `dev.kipkit.launcher` scheme accepts `/auth/callback` (delivered to the pending session; ignored with no session or over 8 KiB, so the session runs to its timeout) and `/auth/return` (only brings the app to the front). It holds no UI and finishes at once.
+- The host never logs callback URLs (they carry codes).
+
+## Home-screen shortcuts
+
+*Add to home screen* (per-app menu, and after a first install) pins a shortcut with `ShortcutManagerCompat.requestPinShortcut`, id `app:{appId}`, using the app's icon as an adaptive icon. It is hidden when the home launcher cannot pin. The shortcut opens a non-exported trampoline activity that checks the app is still installed and opens it **inside the launcher** (never as a separate Android app or PWA); otherwise it shows "This app is no longer installed". Uninstall disables the shortcut.
 
 ## Per-app settings
 

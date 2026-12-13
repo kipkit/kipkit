@@ -8,7 +8,8 @@ export type Capability =
   | 'secrets'
   | 'files.open'
   | 'files.save'
-  | 'clipboard.write';
+  | 'clipboard.write'
+  | 'auth';
 
 export type HostErrorCode =
   | 'E_NOT_SUPPORTED'
@@ -69,6 +70,28 @@ export interface HostStorage {
   keys(prefix?: string): Promise<string[]>;
 }
 
+export type AuthRedirect = 'loopback' | 'scheme' | 'https';
+
+export interface AuthOpenOptions {
+  /** `https` only, at most 8 KiB; every `{redirect_uri}` is replaced with the real redirect URI. */
+  url: string;
+  /** Defaults to `loopback`; `https` is reserved and rejected with `E_NOT_SUPPORTED`. */
+  redirect?: AuthRedirect;
+  /** 30 to 600, default 300. */
+  timeoutSeconds?: number;
+}
+
+export interface AuthResult {
+  /** The full URL the system browser landed on. */
+  callbackUrl: string;
+  redirectUri: string;
+}
+
+/** Sign-in through the system browser. docs/specs/sdk-api.md#sign-in */
+export interface HostAuth {
+  open(options: AuthOpenOptions): Promise<AuthResult>;
+}
+
 /** The `host` object. docs/specs/sdk-api.md#api */
 export interface Host {
   readonly apiVersion: number;
@@ -76,6 +99,7 @@ export interface Host {
   readonly app: AppInfo;
   has(capability: Capability): boolean;
   readonly storage: HostStorage;
+  readonly auth: HostAuth;
   notify(notification: Notification): Promise<void>;
   /** `exact` is false when the OS only allows an inexact window. */
   schedule(schedule: Schedule): Promise<{ exact: boolean }>;

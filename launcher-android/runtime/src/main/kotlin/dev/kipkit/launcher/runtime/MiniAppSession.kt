@@ -13,12 +13,16 @@ import androidx.webkit.ProfileStore
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import dev.kipkit.launcher.runtime.auth.AuthRequest
+import dev.kipkit.launcher.runtime.auth.AuthResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
 private const val BRIDGE_OBJECT_NAME = "__kipkit"
 private const val INBOX_CAPACITY = 64
+
+private const val FILES_READ_PERMISSION = "files.read"
 
 private class InboundMessage(
     val senderOrigin: String,
@@ -33,7 +37,13 @@ internal class MiniAppSession(
     private val events: MiniAppEvents,
 ) {
     private val origin = appOrigin(app.label)
-    private val bridge = BridgeHost(origin, app.id, host.keyValueStore) { host.installedApp(app.id)?.grantedPermissions }
+    private val signInPort =
+        object : SignInPort {
+            override val isAppInForeground: Boolean get() = events.isInForeground()
+
+            override suspend fun open(request: AuthRequest): AuthResult = host.signIn.open(app.id, request) { events.openAuthPage(it) }
+        }
+    private val bridge = BridgeHost(origin, app.id, host.keyValueStore, signInPort) { host.installedApp(app.id)?.grantedPermissions }
 
     /** Configures [webView] and loads the app's entry. The bridge is registered before the first load. */
     fun start(
@@ -44,7 +54,8 @@ internal class MiniAppSession(
         applySettings(webView, profile)
         blockServiceWorkers(profile)
         webView.webViewClient = MiniAppWebViewClient(app, events)
-        webView.webChromeClient = MiniAppChromeClient()
+        webView.webChromeClient =
+            MiniAppChromeClient(events, scope) { host.installedApp(app.id)?.grantedPermissions?.contains(FILES_READ_PERMISSION) == true }
         webView.setDownloadListener { _, _, _, _, _ -> }
         installBridge(webView, scope)
         webView.loadUrl(entryUrl())

@@ -7,6 +7,9 @@
 
 ## Recently done
 
+- 2026-12-13: First real migration (DG Equipo, Firebase) by another session. Fixes from its report: loopback redirect moved to the root path, `<input type=file>` with `files.read` now opens the system picker (`host.files` itself is still phase 2), skill notes for Firebase `initializeAuth` without `popupRedirectResolver`, broken encoding in both skills repaired. **Verified on the owner's phone:** Google sign-in (desktop client, loopback at the root path) → Firebase `signInWithCredential` works first time; Firebase accepts the `*.kipkit.invalid` origin without listing it as an authorized domain. DG Equipo 1.0.0 published to `pc` (code W47-GJ4).
+- 2026-12-13: `host.auth` (ADR 0011), provider-agnostic sign-in through the system browser; TS SDK + `oauth` helper (107 TS tests) and Android (57 new JVM tests, SEC-RT-19..24; SEC-RT-25 in the SDK). `androidx.browser` 1.10.0 added. **Review:** SEC-RT-24 is checked on the pure decision, not on a real `Intent` (no Robolectric); androidTest compiles but was not run (owner on the PC). `kipkit-migrate` skill and global links to both skills in `~/.claude/skills`.
+- **Launcher polish and dedup (2026-12-12).** Install tile (grey fill, pop, cancel), home-screen shortcuts, system bars in the app's colour, close running app before clear/uninstall; trust code unified in `:core-package`. Suggested follow-up: shared `fixtures/packages/valid/key-rotation` (+ invalid variants) so TS and Kotlin share rotation contract tests. Owner is testing on his phone over Tailscale (registry `https://laptop.wampus-dinosaur.ts.net/kipkit`).
 - 2026-12-12: M6 done (two Sonnet subagents + integration). `:storage` (Room), install state machine with TOFU and rollback, Compose UI (grid, paste, ZXing QR, review sheet, progress ring, settings, developer mode), `:runtime` (per-app origin and WebView profile, resource server, CSP, interception, origin-scoped bridge with `host.storage`). Verified: all JVM tests, 17/17 instrumented runtime tests on an API 36 emulator, and by hand `kipkit new` → `publish` → `serve` → deep link → install → open twice (counter persisted). **Review:** okhttp pinned to 5.4.0 (5.5 needs compileSdk 37); `ksp.incremental=false` (KSP cache breaks when `:runtime` changes); per-app WebView profile now required and cookies disabled (`launcher-android.md` 1.1); `E_INSTALL_FAILED`; clear data keeps the package. **Follow-ups:** E2E-01/03 as Maestro flows (verified by hand and JVM tests only); move the fingerprint, icon check and rotation verification into `:core-package` (small copies now in `:app` and `:core-registry`); Room DAO instrumented test; cancel a running download; close a running app when its data is cleared; launcher frame that always shows app name and registry (anti-phishing, before public launch).
 - 2026-12-12: Post-quantum plan: hybrid `ed25519+ml-dsa-65` reserved in `signing.md` 1.2, hybrid X25519 + ML-KEM-768 required for backend E2E data, SEC-SIG-09 (unknown `alg` fails closed as `E_SIG_MISSING`) added to both validators.
 - 2026-12-12: Renamed to **Kipkit** (ADR 0010). **Review:** package extension `.kip`. Reserved: `kipkit.dev` (Cloudflare), GitHub org `kipkit`, npm user `kipkit` (owns the `@kipkit` scope, 2FA on); EUIPO search for "kipkit": no marks. Pending: social handles.
@@ -30,7 +33,13 @@
 - [x] M4 — SDK and browser polyfill
 - [x] M5 — Android core modules (JVM)
 - [x] M6 — Android app: install and run
+- [x] Launcher polish: grey tile that fills and pops on install, cancel download, home-screen shortcuts, close a running app before clearing it, system bars in the app's colour (pending device check by the owner: pop/shake feel, remove-animations, shortcut to an uninstalled app, light pages and `theme-color`, clear data while open, update tile)
+- [x] `host.auth` generic browser sign-in (ADR 0011): loopback + scheme callbacks, `auth` permission, SDK `oauth` helper. Verified on a real phone with Google (Custom Tab + loopback). Still to check: scheme return, cancel by closing the tab, GitHub (needs a backend for the code exchange), Microsoft and Keycloak
 - [ ] M7 — Notifications
+- [ ] Kipkit visual identity for the launcher (own palette, type, icon and components instead of default Material 3); the landing page uses the same identity
+- [ ] Owner tests on his own phone: trivial apps first, then real ones (debug APK in Google Drive → `Kipkit/`)
+- [ ] Landing page on GitHub Pages with the custom domain `kipkit.dev` (static, free, HTTPS; content from `00-vision.md`)
+- [ ] Measure Kipkit vs PWA opening time and publish the method and numbers
 - [x] M8 — Minimal MCP and skill (done ahead of M6–M7: TypeScript only, no dependency on them)
 - [ ] MVP gate: 3 own tools used daily for 2 weeks
 

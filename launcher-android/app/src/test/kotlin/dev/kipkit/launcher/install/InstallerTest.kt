@@ -4,7 +4,11 @@ import dev.kipkit.launcher.corepackage.PackageResult
 import dev.kipkit.launcher.corepackage.validatePackage
 import dev.kipkit.launcher.storage.AppSource
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -15,6 +19,7 @@ import java.io.File
 
 private const val MINIMAL_ID = "dev.kipkit.fixtures.minimal"
 private const val APP_ID = "dev.kipkit.tests.sample"
+private const val DOWNLOAD_TIMEOUT_MILLIS = 10_000L
 
 class InstallerTest {
     @TempDir
@@ -149,6 +154,23 @@ class InstallerTest {
         assertEquals("E_INSTALL_FAILED", failureCode(install()))
         assertTrue(store.rows.isEmpty())
         assertEquals(emptyList<File>(), cacheDirectory.listFiles().orEmpty().toList())
+    }
+
+    @Test
+    fun `cancelling a download in progress leaves nothing behind and returns to idle`() {
+        registry.publish(app("1.0.0"), isPackageSlow = true)
+        cacheDirectory.mkdirs()
+        val installer = Installer(store, settings, InstallDirectories(appsDirectory, cacheDirectory))
+
+        runBlocking {
+            installer.resolve("${registry.base}/i/$APP_CODE")
+            val install = launch(Dispatchers.Default) { installer.confirm() }
+            withTimeout(DOWNLOAD_TIMEOUT_MILLIS) { installer.state.first { it is InstallState.Downloading && it.progress > 0f } }
+            install.cancelAndJoin()
+        }
+
+        assertEquals(InstallState.Idle, installer.state.value)
+        assertNothingInstalled()
     }
 
     @Test

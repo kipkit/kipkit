@@ -15,9 +15,13 @@ import dev.kipkit.launcher.storage.StoredApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
@@ -93,13 +97,24 @@ class Installer(
         }
     }
 
-    /** `downloading → verifying → installing → installed`, or `failed`. Only valid while reviewing. */
+    /**
+     * `downloading → verifying → installing → installed`, or `failed`. Only valid while reviewing.
+     * Cancelling the caller during download or verification stops the work, leaves nothing behind and returns to idle;
+     * once files are being placed the install runs to its end.
+     */
     suspend fun confirm() {
         val current = pending
         if (current == null || mutableState.value !is InstallState.Reviewing) return
         pending = null
+        val step =
+            try {
+                withContext(io) { guarded { install(current) } }
+            } catch (cancelled: CancellationException) {
+                mutableState.value = InstallState.Idle
+                throw cancelled
+            }
         mutableState.value =
-            when (val step = withContext(io) { guarded { install(current) } }) {
+            when (step) {
                 is Step.Stopped -> InstallState.Failed(step.failure)
                 is Step.Done -> InstallState.Installed(step.value)
             }
@@ -172,14 +187,17 @@ class Installer(
         mutableState.value = InstallState.Verifying(review)
         val installed = store.find(valid.manifest.id)
         val pinnedKey = verify(pending, valid, installed).getOrReturn { return it }
+        currentCoroutineContext().ensureActive()
         mutableState.value = InstallState.Installing(review)
-        return place(pending, valid, pinnedKey, installed)
+        return withContext(NonCancellable) { place(pending, valid, pinnedKey, installed) }
     }
 
-    private fun download(pending: Pending): Step<PackageResult.Valid> {
+    private suspend fun download(pending: Pending): Step<PackageResult.Valid> {
         val size = pending.app.size.toFloat()
+        val job = currentCoroutineContext().job
         val download =
             pending.client.downloadPackage(pending.reference.base, pending.app) { bytes ->
+                job.ensureActive()
                 mutableState.value = InstallState.Downloading(pending.review, (bytes / size).coerceIn(0f, 1f))
             }
         return when (download) {
@@ -217,9 +235,6 @@ class Installer(
             writePackageFiles(staging, valid.files)
             moveIntoPlace(staging, target)
             store.save(record(pending, valid, label, pinnedKey, installed))
-        } catch (error: CancellationException) {
-            deleteWithEmptyParent(target)
-            throw error
         } catch (_: Exception) {
             deleteWithEmptyParent(target)
             return stop(INSTALL_FAILED, "Could not save the app on this device")

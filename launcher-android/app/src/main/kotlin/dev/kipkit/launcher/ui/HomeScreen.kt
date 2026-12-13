@@ -22,93 +22,70 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.kipkit.launcher.install.InstallReview
-import dev.kipkit.launcher.install.InstallState
+import dev.kipkit.launcher.install.InstallTile
+import dev.kipkit.launcher.install.gridEntries
 import dev.kipkit.launcher.storage.StoredApp
 import java.io.File
 
 private val SKELETON_ICON = 56.dp
 
-/** What the grid shows for an install in progress, if anything. */
-private class InstallProgress(
-    val appId: String,
-    val name: String,
-    val icon: ByteArray?,
-    val ring: TileProgress,
+/** Everything the home screen can ask for. */
+class HomeActions(
+    val onAdd: () -> Unit,
+    val onSettings: () -> Unit,
+    val onOpen: (StoredApp) -> Unit,
+    val onAddToHomeScreen: (StoredApp) -> Unit,
+    val onClearData: (StoredApp) -> Unit,
+    val onUninstall: (StoredApp) -> Unit,
+    val onCancelInstall: () -> Unit,
+    val onTileAnimationEnd: () -> Unit,
 )
-
-private fun progressOf(state: InstallState): InstallProgress? =
-    when (state) {
-        is InstallState.Downloading -> installProgress(state.review, TileProgress.Determinate(state.progress))
-        is InstallState.Verifying -> installProgress(state.review, TileProgress.Indeterminate)
-        is InstallState.Installing -> installProgress(state.review, TileProgress.Indeterminate)
-        else -> null
-    }
-
-private fun installProgress(
-    review: InstallReview,
-    ring: TileProgress,
-): InstallProgress = InstallProgress(review.appId, review.name, review.icon, ring)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     apps: List<StoredApp>?,
-    installState: InstallState,
+    installTile: InstallTile?,
+    isResolving: Boolean,
     iconFileOf: (StoredApp) -> File,
-    onAdd: () -> Unit,
-    onSettings: () -> Unit,
-    onOpen: (StoredApp) -> Unit,
-    onClearData: (StoredApp) -> Unit,
-    onUninstall: (StoredApp) -> Unit,
+    canPin: Boolean,
+    snackbarHostState: SnackbarHostState,
+    actions: HomeActions,
 ) {
-    val installing = progressOf(installState)
-    val settlingId = installing?.appId
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("kipkit") },
-                actions = { TextButton(onClick = onSettings) { Text("Settings") } },
+                actions = { TextButton(onClick = actions.onSettings) { Text("Settings") } },
             )
         },
-        floatingActionButton = { ExtendedFloatingActionButton(onClick = onAdd, text = { Text("Add app") }, icon = {}) },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = { ExtendedFloatingActionButton(onClick = actions.onAdd, text = { Text("Add app") }, icon = {}) },
     ) { contentPadding ->
-        val isEmpty = apps != null && apps.isEmpty() && installing == null && installState !is InstallState.Resolving
+        val entries = gridEntries(apps.orEmpty(), installTile)
         Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
-            if (isEmpty) {
+            if (apps != null && entries.isEmpty() && !isResolving) {
                 Text("No apps yet", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.align(Alignment.Center))
             }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(96.dp),
-                contentPadding =
-                    androidx.compose.foundation.layout
-                        .PaddingValues(16.dp),
+                contentPadding = PaddingValues(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                if (installState is InstallState.Resolving) {
+                if (isResolving) {
                     item(span = { GridItemSpan(maxLineSpan) }) { ResolvingCard() }
                 }
-                val isNewApp = installing != null && apps.orEmpty().none { it.id == installing.appId }
-                if (installing != null && isNewApp) {
-                    item(key = "installing") { InstallingTile(installing.name, installing.icon, installing.ring) }
-                }
-                items(apps.orEmpty(), key = { it.id }) { app ->
-                    AppTile(
-                        app = app,
-                        iconFile = iconFileOf(app),
-                        progress = installing?.takeIf { it.appId == app.id }?.ring,
-                        isSettling = app.id == settlingId,
-                        onOpen = { onOpen(app) },
-                        onClearData = { onClearData(app) },
-                        onUninstall = { onUninstall(app) },
-                    )
+                items(entries, key = { it.appId }) { entry ->
+                    AppTile(entry, entry.app?.let(iconFileOf), canPin, actions)
                 }
             }
         }

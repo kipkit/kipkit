@@ -13,7 +13,7 @@ private class CapabilitySpec(
 )
 
 // Only what this launcher version implements; `notify`, `schedule` and the rest arrive with their milestones.
-private val IMPLEMENTED_CAPABILITIES = listOf(CapabilitySpec("storage", null))
+private val IMPLEMENTED_CAPABILITIES = listOf(CapabilitySpec("storage", null), CapabilitySpec("auth", "auth"))
 
 /** `host.has()` is true only for what the runtime supports and the user has granted (docs/specs/sdk-api.md#capabilities). */
 internal fun capabilitiesFor(grantedPermissions: Set<String>): List<String> =

@@ -42,7 +42,7 @@ private fun keyOf(fields: JsonObject): String {
     return key
 }
 
-private fun objectOf(
+internal fun objectOf(
     params: JsonElement?,
     allowedFields: Set<String>,
 ): JsonObject {
@@ -51,4 +51,4 @@ private fun objectOf(
     return fields
 }
 
-private fun invalid(message: String) = BridgeException(HostErrorCode.E_INVALID_ARGUMENT, message)
+internal fun invalid(message: String) = BridgeException(HostErrorCode.E_INVALID_ARGUMENT, message)

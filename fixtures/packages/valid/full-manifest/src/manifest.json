@@ -19,7 +19,8 @@
     "secrets",
     "files.read",
     "files.write",
-    "clipboard.write"
+    "clipboard.write",
+    "auth"
   ],
   "network": {
     "connect": [

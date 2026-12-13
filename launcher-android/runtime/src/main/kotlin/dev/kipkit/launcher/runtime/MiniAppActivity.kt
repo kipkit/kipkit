@@ -4,19 +4,33 @@ import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import dev.kipkit.launcher.runtime.auth.SignIn
+import dev.kipkit.launcher.runtime.auth.openInSystemBrowser
 import kotlinx.coroutines.launch
 
 private const val EXTRA_APP_ID = "dev.kipkit.launcher.runtime.APP_ID"
@@ -30,11 +44,21 @@ public class MiniAppActivity :
     private lateinit var root: FrameLayout
     private var webView: WebView? = null
     private var externalLinkDialog: AlertDialog? = null
+    private var appId: String? = null
+    private var signIn: SignIn? = null
+    private var barColor = Color.WHITE
+    private var pendingFiles: ValueCallback<Array<Uri>>? = null
+    private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult(), ::onFilesPicked)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
+        appId = intent.getStringExtra(EXTRA_APP_ID)
+        running += this
+        enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
+        root = FrameLayout(this)
         setContentView(root)
+        applyBarColor(systemThemeColor(isNight()))
         ViewCompat.setOnApplyWindowInsetsListener(root, ::applyInsets)
         onBackPressedDispatcher.addCallback(
             this,
@@ -51,9 +75,10 @@ public class MiniAppActivity :
         }
         val host = (application as RuntimeHostProvider).runtimeHost
         WebView.setWebContentsDebuggingEnabled(host.developerMode)
-        val appId = intent.getStringExtra(EXTRA_APP_ID)
+        signIn = host.signIn
+        val requestedId = appId
         lifecycleScope.launch {
-            val app = appId?.let { host.installedApp(it) }
+            val app = requestedId?.let { host.installedApp(it) }
             if (app == null) showMessage(R.string.kipkit_app_not_found) else open(app, host)
         }
     }
@@ -63,6 +88,7 @@ public class MiniAppActivity :
         host: RuntimeHost,
     ) {
         val view = WebView(this)
+        view.setBackgroundColor(barColor)
         webView = view
         root.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         MiniAppSession(app, host, this).start(view, lifecycleScope)
@@ -78,6 +104,47 @@ public class MiniAppActivity :
                 .setPositiveButton(R.string.kipkit_open_link_confirm) { _, _ -> openInBrowser(uri) }
                 .setNegativeButton(R.string.kipkit_open_link_cancel, null)
                 .show()
+    }
+
+    override fun onPageColor(color: Int?): Unit = applyBarColor(color ?: systemThemeColor(isNight()))
+
+    override fun isInForeground(): Boolean = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+
+    override fun openAuthPage(url: String): Boolean = openInSystemBrowser(this, url)
+
+    override fun showFileChooser(
+        params: WebChromeClient.FileChooserParams,
+        callback: ValueCallback<Array<Uri>>,
+    ): Boolean {
+        if (!isInForeground()) return false
+        pendingFiles?.onReceiveValue(null)
+        pendingFiles = callback
+        return try {
+            pickFiles.launch(params.createIntent())
+            true
+        } catch (_: ActivityNotFoundException) {
+            pendingFiles = null
+            false
+        }
+    }
+
+    private fun onFilesPicked(result: ActivityResult) {
+        val callback = pendingFiles ?: return
+        pendingFiles = null
+        callback.onReceiveValue(pickedUris(result.resultCode, result.data))
+    }
+
+    private fun isNight(): Boolean = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+    /** Paints what shows behind the system bars (the web content itself stays inside their insets) and picks icons that contrast. */
+    private fun applyBarColor(color: Int) {
+        barColor = color
+        root.setBackgroundColor(color)
+        window.setBackgroundDrawable(ColorDrawable(color))
+        webView?.setBackgroundColor(color)
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = isLightColor(color)
+        controller.isAppearanceLightNavigationBars = isLightColor(color)
     }
 
     override fun onRendererGone() {
@@ -98,7 +165,7 @@ public class MiniAppActivity :
         val message =
             TextView(this).apply {
                 setText(messageId)
-                setTextColor(Color.BLACK)
+                setTextColor(if (isLightColor(barColor)) Color.BLACK else Color.WHITE)
                 gravity = Gravity.CENTER
                 setPadding(padding, padding, padding, padding)
             }
@@ -118,19 +185,29 @@ public class MiniAppActivity :
     }
 
     override fun onPause() {
+        appId?.let { signIn?.appPaused(it) }
         webView?.onPause()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        appId?.let { signIn?.appResumed(it) }
         webView?.onResume()
     }
 
     override fun onDestroy() {
+        running -= this
+        appId?.let { signIn?.cancel(it) }
         externalLinkDialog?.dismiss()
         destroyWebView()
         super.onDestroy()
+    }
+
+    private fun closeNow() {
+        appId?.let { signIn?.cancel(it) }
+        destroyWebView()
+        finishAndRemoveTask()
     }
 
     private fun destroyWebView() {
@@ -145,5 +222,27 @@ public class MiniAppActivity :
             context: Context,
             appId: String,
         ): Intent = Intent(context, MiniAppActivity::class.java).putExtra(EXTRA_APP_ID, appId)
+
+        private val running = mutableSetOf<MiniAppActivity>()
+
+        /** Destroys the WebView and closes every open [MiniAppActivity] of [appId], before its data is cleared or removed. Main thread only. */
+        public fun close(appId: String) {
+            running.filter { it.appId == appId }.forEach(MiniAppActivity::closeNow)
+        }
+
+        /**
+         * Best effort: puts the newest open window of [appId] back on top, closing the Custom Tab above it. Android may refuse
+         * this while the app is in the background; the sign-in page then offers a link back. Any thread.
+         */
+        internal fun bringToFront(appId: String) {
+            Handler(Looper.getMainLooper()).post {
+                val owner = running.lastOrNull { it.appId == appId } ?: return@post
+                val intent =
+                    Intent(owner, MiniAppActivity::class.java).addFlags(
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                    )
+                owner.startActivity(intent.putExtra(EXTRA_APP_ID, appId))
+            }
+        }
     }
 }

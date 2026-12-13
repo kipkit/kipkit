@@ -1,6 +1,7 @@
 package dev.kipkit.launcher.runtime
 
 private const val PERMISSION_NOTIFICATIONS = "notifications"
+private const val PERMISSION_AUTH = "auth"
 
 /** Every `m` of docs/specs/sdk-api.md; [permission] comes from docs/specs/permissions.md. */
 internal enum class BridgeMethod(
@@ -15,6 +16,7 @@ internal enum class BridgeMethod(
     Schedule("schedule", PERMISSION_NOTIFICATIONS),
     Cancel("cancel", PERMISSION_NOTIFICATIONS),
     Scheduled("scheduled", PERMISSION_NOTIFICATIONS),
+    AuthOpen("auth.open", PERMISSION_AUTH),
     ;
 
     companion object {

@@ -22,6 +22,7 @@
 | `files.read` | `host.files.open` (system picker) | "Open files you choose" | Medium | Only files picked by the user on each call |
 | `files.write` | `host.files.save` (save dialog) | "Save files where you choose" | Medium | Always user-mediated |
 | `clipboard.write` | `host.clipboard.write` | "Copy text to the clipboard" | Low | No clipboard read in v1 |
+| `auth` | `host.auth.open` | "Sign you in to other services through your browser" | Medium | The login page opens in the system browser, never inside the app; the app only gets the address the browser returns to. See [`sdk-api.md`](sdk-api.md) → Sign-in |
 
 ## Network
 

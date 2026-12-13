@@ -30,6 +30,7 @@ Each fact lives in **one** document. Others link to it. This file says where eve
 | [`schemas/`](schemas/) | JSON Schemas for manifest and registry metadata | Normative | Together with the spec that defines them |
 | [`adr/`](adr/) | Architecture decisions (immutable once accepted) | Historical | New decision → new ADR |
 | [`../skills/kipkit-app-builder/SKILL.md`](../skills/kipkit-app-builder/SKILL.md) | How an AI should build and publish apps | Normative | SDK, CLI, MCP or format change |
+| [`../skills/kipkit-migrate/SKILL.md`](../skills/kipkit-migrate/SKILL.md) | How an AI turns an existing website into a kipkit app | Normative | Format, CSP, network or SDK change |
 | `README.md` in each package | What the package does, how to run and test it | Living | When commands or structure change |
 
 ## If you change X → update Y
