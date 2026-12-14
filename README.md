@@ -1,3 +1,5 @@
+<p align="center"><img src="brand/kipkit-icon.svg" alt="Kipkit logo" width="112"></p>
+
 # Kipkit
 
 **The new way to make simple apps with AI.** Describe the app to your AI, publish it with one command, and open it on your phone with a six-character code, a link or a QR. No app store, no review queue, no server to run.
