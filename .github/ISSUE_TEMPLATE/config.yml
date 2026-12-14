@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/kipkit/kipkit/security/advisories/new
+    about: Privately, never in a public issue.
+  - name: Problem with an app you installed
+    url: https://github.com/kipkit/kipkit/blob/main/SECURITY.md#scope
+    about: Apps are made by their authors; contact the app's author.

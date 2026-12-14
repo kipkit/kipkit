@@ -209,4 +209,4 @@ Before every release that reaches external users:
 
 ## Reporting vulnerabilities
 
-Create `SECURITY.md` at the root before the first public release, with a private contact channel.
+[`SECURITY.md`](../SECURITY.md) at the repository root is the public policy: private reports through GitHub private vulnerability reporting or contact@kipkit.dev, acknowledgement within 7 days, only the latest release supported during the alpha.

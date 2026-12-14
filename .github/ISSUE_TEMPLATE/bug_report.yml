@@ -1,0 +1,56 @@
+name: Bug report
+description: Something in Kipkit does not work as it should.
+labels: [bug]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Where
+      options:
+        - Android launcher
+        - CLI (kipkit)
+        - MCP server
+        - SDK (host.*)
+        - Registry / kipkit serve
+        - Website (kipkit.dev)
+        - Documentation
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Install the app with code …
+        2. Open …
+        3. See …
+  - type: input
+    id: version
+    attributes:
+      label: Kipkit version
+      description: 'Android: Settings → Apps → Kipkit shows the version. CLI or MCP: the commit you run from (`git log -1 --oneline`).'
+  - type: input
+    id: environment
+    attributes:
+      label: Device and system
+      placeholder: Pixel 8, Android 16 / Windows 11, Node 24
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Remove tokens, keys and personal data before pasting.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before sending
+      options:
+        - label: This is not a security vulnerability (those go to SECURITY.md).
+          required: true

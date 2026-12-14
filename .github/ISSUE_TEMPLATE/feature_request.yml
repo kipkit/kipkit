@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest something Kipkit should do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Your idea
+      description: How you imagine it working. Optional.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Area
+      options:
+        - Android launcher
+        - App capabilities (SDK)
+        - CLI / MCP / skill
+        - Registry and sharing
+        - Website and docs
+        - Other
