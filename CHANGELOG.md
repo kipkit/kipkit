@@ -15,6 +15,7 @@ Each versioned component is tagged with a prefix: `[format]`, `[sdk]`, `[registr
 - `[all]` Project renamed from the working name `wapp` to **Kipkit** (ADR 0010): CLI `kipkit`, scope `@kipkit/*`, extension `.kip`, `kipkit://` links, `dev.kipkit.launcher`.
 
 ### Added
+- `[docs]` Public repository at https://github.com/kipkit/kipkit with issue forms, a security policy (private vulnerability reports) and a contributing guide; kipkit.dev links to the source code and to bug reports.
 - `[web]` Website for kipkit.dev in `web/`, positioned as the new way to make simple apps with AI (Android named only as today's platform), in six languages (English, Spanish, Brazilian Portuguese, French, German, Italian) with a language menu: home with how it works, Kipkit vs a web app, security, developer section and download, plus a GDPR privacy policy (controller, legal bases, retention, recipients, transfers to the US, rights and the AEPD; no cookies or analytics). Static, self-hosted fonts, strict CSP, hreflang, sitemap, `llms.txt`, Open Graph images. Live at https://kipkit.dev; www redirects to it.
 - `[registry]` Optional `apps.json` catalog (`registry-catalog` schema); `kipkit publish --unlisted`/`--listed`, MCP `listed`; `kipkit serve` writes the catalog of older registries.
 - `[android]` Library screen: reinstall apps removed from this phone, browse the apps of the registries you use (Room v2).
