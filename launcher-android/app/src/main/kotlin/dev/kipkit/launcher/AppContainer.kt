@@ -90,7 +90,10 @@ class AppContainer(
 
     /** Completes once leftovers of an interrupted install are gone; no install starts before that. */
     val startup: Deferred<Unit> =
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).async { sweepOrphans(directories, storage.apps.all()) }
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).async {
+            storage.settings.seedDefaultRegistry(BuildConfig.DEFAULT_REGISTRY)
+            sweepOrphans(directories, storage.apps.all())
+        }
 
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

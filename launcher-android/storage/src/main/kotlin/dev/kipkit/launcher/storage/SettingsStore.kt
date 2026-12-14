@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 private const val PREFERENCES_NAME = "kipkit_settings"
 private const val DEVELOPER_MODE_KEY = "developer_mode"
+private const val DEFAULT_REGISTRY_SEEDED_KEY = "default_registry_seeded"
 
 /** Launcher settings: the default registry (a `registries` row) and developer mode (read synchronously by the runtime). */
 public class SettingsStore internal constructor(
@@ -31,4 +32,14 @@ public class SettingsStore internal constructor(
 
     /** [base] must already be a validated registry base URL; `null` clears the default. */
     public suspend fun setDefaultRegistry(base: String?): Unit = registries.setDefault(base, now())
+
+    /**
+     * Makes [base] the default registry the first time only, and only when the user has none: a registry saved by the user,
+     * or cleared on purpose later, always wins. `null` or blank (debug builds) does nothing and leaves the choice open.
+     */
+    public suspend fun seedDefaultRegistry(base: String?) {
+        if (base.isNullOrBlank() || preferences.getBoolean(DEFAULT_REGISTRY_SEEDED_KEY, false)) return
+        if (registries.defaultBase() == null) registries.setDefault(base, now())
+        preferences.edit().putBoolean(DEFAULT_REGISTRY_SEEDED_KEY, true).apply()
+    }
 }

@@ -19,6 +19,9 @@ val launcherVersion =
 // Release repository for launcher self-updates (docs/specs/launcher-android.md#launcher-updates). Empty = updater off.
 val updateRepo: String = providers.gradleProperty("kipkit.updateRepo").getOrElse("")
 
+// Registry that release builds use as the default one until the user saves another (docs/specs/launcher-android.md). Empty = none.
+val defaultRegistry: String = providers.gradleProperty("kipkit.defaultRegistry").getOrElse("")
+
 // Release key, outside the repository; `pnpm android-release` passes these from the OS keychain.
 val releaseKeystore: String? = providers.environmentVariable("KIPKIT_RELEASE_KEYSTORE").orNull
 val releaseKeystorePassword: String? = providers.environmentVariable("KIPKIT_RELEASE_KEYSTORE_PASSWORD").orNull
@@ -34,6 +37,7 @@ android {
         versionCode = launcherVersion.getProperty("versionCode").toInt()
         versionName = launcherVersion.getProperty("versionName")
         buildConfigField("String", "UPDATE_REPO", "\"\"")
+        buildConfigField("String", "DEFAULT_REGISTRY", "\"\"")
     }
 
     signingConfigs {
@@ -52,6 +56,7 @@ android {
         release {
             signingConfig = signingConfigs.findByName("release")
             buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+            buildConfigField("String", "DEFAULT_REGISTRY", "\"$defaultRegistry\"")
         }
     }
 

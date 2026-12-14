@@ -1,6 +1,6 @@
 # Android launcher
 
-**Status:** Draft · **Version:** 1.7 · **Last updated:** 2026-12-14
+**Status:** Draft · **Version:** 1.8 · **Last updated:** 2026-12-15
 **Depends on:** all specs in `docs/specs/`, [`../02-security.md`](../02-security.md)
 
 > The launcher is a **regular Android app** (normal icon in the phone's app drawer). It does not replace the system home screen. "App grid" below means the grid of installed mini apps **inside** the launcher. See [ADR 0008](../adr/0008-regular-android-app-and-pc-as-registry.md).
@@ -196,6 +196,7 @@ Implements `host.auth.open` ([`sdk-api.md`](sdk-api.md) → Sign-in, [ADR 0011](
 *Library* (home top bar) has two parts:
 
 - **Removed from this phone.** Uninstalling an app that came from a registry keeps its name, registry, code and a copy of its icon in `library` (icon in `filesDir/library/{appId}`); nothing the app stored survives (SEC-STO-03). *Install* opens the review sheet as the link `{registryBase}/i/{code}` would; *Forget* deletes the row and icon. Installing the app again by any route removes it from the library. Apps installed from a `.kip` file are not kept: there is nowhere to install them from.
+- **Default registry of release builds:** the build setting `kipkit.defaultRegistry` (Gradle property, `BuildConfig.DEFAULT_REGISTRY`) names a registry that the launcher saves as the default registry **once**, the first time it runs with none saved (release builds set `https://apps.kipkit.dev`, the public registry; debug builds leave it empty and have no default). After that the user's choice wins: a registry saved in Settings replaces it and clearing it stays cleared. Bare codes and the first section of the Library use the default registry.
 - **One section per registry:** the default registry first, then each registry an installed or removed app came from. Each shows the registry's `apps.json` catalog ([registry protocol](registry-protocol.md#appsjson-catalog)) with the registry host, using the same transport rules as installing (https, or `http://127.0.0.1` in developer mode). Installed apps say *Installed*; the others have *Install*, which opens the review sheet. A registry without a catalog says its apps install by code, link or QR. An invalid or oversized catalog is not shown (SEC-REG-09).
 
 The catalog is for browsing only: every install still reads `apps/{code}.json` and goes through the review sheet.
