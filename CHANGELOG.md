@@ -15,6 +15,12 @@ Each versioned component is tagged with a prefix: `[format]`, `[sdk]`, `[registr
 - `[all]` Project renamed from the working name `wapp` to **Kipkit** (ADR 0010): CLI `kipkit`, scope `@kipkit/*`, extension `.kip`, `kipkit://` links, `dev.kipkit.launcher`.
 
 ### Added
+- `[web]` Website for kipkit.dev in `web/`, positioned as the new way to make simple apps with AI (Android named only as today's platform), in six languages (English, Spanish, Brazilian Portuguese, French, German, Italian) with a language menu: home with how it works, Kipkit vs a web app, security, developer section and download, plus a GDPR privacy policy (controller, legal bases, retention, recipients, transfers to the US, rights and the AEPD; no cookies or analytics). Static, self-hosted fonts, strict CSP, hreflang, sitemap, `llms.txt`, Open Graph images. Live at https://kipkit.dev; www redirects to it.
+- `[registry]` Optional `apps.json` catalog (`registry-catalog` schema); `kipkit publish --unlisted`/`--listed`, MCP `listed`; `kipkit serve` writes the catalog of older registries.
+- `[android]` Library screen: reinstall apps removed from this phone, browse the apps of the registries you use (Room v2).
+- `[all]` Licensed under Apache-2.0 (`LICENSE`, `NOTICE`); business model in ADR 0014.
+- `[android]` The launcher can update itself from GitHub Releases, by channel (`stable`, `beta`, `alpha`, `nightly`): it downloads the newest release of its channel, checks it, offers *Install* on the home screen and deletes the file afterwards (ADR 0013, `SEC-UPD-*`). Off until a release repository is configured.
+- `[android]` Signed release builds: `pnpm android-release key | build | publish`; first version `0.1.0-alpha.1`.
 - `[android]` Kipkit logo: adaptive launcher icon with themed (monochrome) variant, notification icon, Android 12 splash on the brand blue. Generated from `brand/generate.ts`.
 - `[android]` Automatic updates: the launcher checks each registry app when the home screen or the app opens (at most hourly), installs updates that ask for nothing new silently, and marks the ones with new permissions or hosts for review (SEC-PKG-14, registry protocol 1.2, launcher spec 1.5). An open app keeps its old files until it closes.
 - `[android]` M7 local notifications: `host.notify`, `host.schedule` (daily/weekly repeats across DST), `host.cancel`, `host.scheduled`; per-app channel, reboot and update re-registration, quotas and rate limit (SEC-STO-02, SEC-BG-04); `resume`/`pause` events (launcher spec 1.4).

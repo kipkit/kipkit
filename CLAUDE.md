@@ -66,12 +66,14 @@ packages/
 launcher-android/  Android app (Kotlin)
 launcher-windows/  Windows app (C#, phase 3)
 server/            Hosted backend (future, see docs/specs/backend.md)
+web/               Website kipkit.dev (static, built by web/build.ts, served by Cloudflare)
 fixtures/
   packages/valid/    Packages EVERY implementation must accept
   packages/invalid/  Packages EVERY implementation must reject (with expected error code)
   registry/          Fake registry tree for client tests
 skills/kipkit-app-builder/  Skill for AIs that build apps
 brand/             Logo geometry and generator (master SVG + Android icons)
+scripts/           Repo tooling (Android release build)
 docs/              Documentation (see docs/README.md)
 ```
 
@@ -90,6 +92,9 @@ docs/              Documentation (see docs/README.md)
 | Rebuild contract fixtures | `pnpm fixtures` |
 | Run the CLI from the repo | `pnpm kipkit <command>` |
 | Regenerate logo and app icons | `pnpm brand` (edit `brand/generate.ts`, never the generated files) |
+| Website: build / share images / deploy | `pnpm --filter @kipkit/web build` · `… og` · `… run deploy` (deploy needs `wrangler login`) |
+| Android release key (once) | `pnpm android-release key` |
+| Signed Android release APK | `pnpm android-release build <version> [--repo owner/name]` (`publish` uploads it to GitHub Releases) |
 | Android tests + lint | `cd launcher-android && ./gradlew test ktlintCheck lintDebug` |
 | Android debug APK | `cd launcher-android && ./gradlew assembleDebug` |
 | Android instrumented (emulator running) | `cd launcher-android && ./gradlew :runtime:connectedDebugAndroidTest` |

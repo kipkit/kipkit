@@ -32,6 +32,7 @@ Each fact lives in **one** document. Others link to it. This file says where eve
 | [`../skills/kipkit-app-builder/SKILL.md`](../skills/kipkit-app-builder/SKILL.md) | How an AI should build and publish apps | Normative | SDK, CLI, MCP or format change |
 | [`../skills/kipkit-migrate/SKILL.md`](../skills/kipkit-migrate/SKILL.md) | How an AI turns an existing website into a kipkit app | Normative | Format, CSP, network or SDK change |
 | [`../brand/generate.ts`](../brand/generate.ts) | Logo geometry, palette and the generator of every logo file (master SVG, Android icons, brand colours) | Living | When the logo or brand colours change; run `pnpm brand` |
+| [`../web/src/i18n/`](../web/src/i18n/) | Every text of kipkit.dev, one file per language (en, es, pt-BR, fr, de, it; the list is in `../web/src/content.ts`), including the privacy policy (GDPR Art. 13 information; the controller's name is in `../web/src/legal.ts`) | Living | When a product claim, the launcher's data or network behaviour, or the download changes: change every language file, then `pnpm --filter @kipkit/web build` (and `… og` if the hero title changes) |
 | `README.md` in each package | What the package does, how to run and test it | Living | When commands or structure change |
 
 ## If you change X → update Y
@@ -41,7 +42,7 @@ Each fact lives in **one** document. Others link to it. This file says where eve
 | A manifest field | `schemas/manifest.schema.json`, `specs/package-format.md`, fixtures in `fixtures/packages/`, skill, CHANGELOG, ADR if it breaks compatibility |
 | The SDK API (`host.*`) | `specs/sdk-api.md`, `packages/sdk/host.d.ts`, browser polyfill, skill, CHANGELOG |
 | A permission | `specs/permissions.md`, `02-security.md` (threats and `SEC-*`), consent sheet, skill |
-| A registry endpoint or format | `specs/registry-protocol.md`, `schemas/registry-app.schema.json`, CLI, launcher, fixtures in `fixtures/registry/`, CHANGELOG |
+| A registry endpoint or format | `specs/registry-protocol.md`, `schemas/registry-app.schema.json`, `schemas/registry-catalog.schema.json`, CLI, launcher, fixtures in `fixtures/registry/`, CHANGELOG |
 | Anything about signing or keys | `specs/signing.md`, `02-security.md`, ADR |
 | Anything about auth or tokens | `specs/auth.md`, `specs/mcp-server.md`, `specs/cli.md`, `02-security.md`, ADR |
 | A CLI command | `specs/cli.md`, skill (if an AI uses it), `CLAUDE.md` → Commands if it is a dev command |
@@ -49,6 +50,10 @@ Each fact lives in **one** document. Others link to it. This file says where eve
 | A component or flow | `01-architecture.md` (diagram included) |
 | Test tools or a critical flow | `03-testing.md` |
 | A phase's scope | `05-roadmap.md`, `STATUS.md`, `MVP.md` while the MVP is open |
+| What the launcher sends over the network or stores | Privacy policy in every file of `../web/src/i18n/` |
+| Website host, contact mailbox, cookies, analytics or any third-party script on kipkit.dev | Privacy policy in every file of `../web/src/i18n/` (recipients, transfers outside the EU, retention) |
+| Positioning in `00-vision.md` | Hero, page titles and descriptions in every file of `../web/src/i18n/`, then `pnpm --filter @kipkit/web og` |
+| The Kipkit vs PWA table in `00-vision.md` | Comparison table in every file of `../web/src/i18n/` |
 | Anything | `STATUS.md` when closing the session |
 
 ## Prior study

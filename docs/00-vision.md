@@ -1,6 +1,6 @@
 # Vision and scope
 
-**Status:** Normative · **Version:** 1 · **Last updated:** 2026-12-12
+**Status:** Normative · **Version:** 2 · **Last updated:** 2026-12-14
 
 ## Problem
 
@@ -13,6 +13,10 @@ More and more people build small tools with AI (dashboards, trackers, utilities)
 ## Proposal
 
 A **launcher** that installs web mini apps from a **link, code or QR**, runs them **isolated** and, through an **SDK with permissions**, gives them controlled native capabilities. An open format plus tools (CLI, MCP, skill) designed so an AI produces and publishes valid apps on the first try.
+
+## Positioning
+
+Kipkit is presented as **the new way to make simple, fast apps with AI**: describe the app, publish it with one command, open it with a code. The launcher is the means, not the product, so public copy (website, stores, posts) leads with that idea and names platforms only as a fact ("Android today; Windows will follow"), never in the headline. Decided by the owner on 2026-12-14.
 
 ## Kipkit vs a PWA
 
@@ -48,11 +52,19 @@ The single source for this comparison (the landing page copies from here). Only 
 | CLI, local MCP server, skill | Public store with discovery and ratings |
 | Local notifications and background tasks | Remote push (needs the backend) |
 
+## Business model
+
+Open core ([ADR 0014](adr/0014-open-core-license-and-business-model.md)):
+
+- **Free and Apache-2.0:** launchers, SDK, CLI, MCP server, skills, format, self-hosted registry; personal accounts and sign-in, private apps.
+- **Paid:** enterprise features companies need to roll Kipkit out (enterprise SSO, audit log, admin console, app approval), and Kipkit Cloud (hosted registry, push, backup and sync, AI app builder with credits).
+- **Who it is for:** developers and company teams that build internal tools with any AI and need a private, cross-device home for them. Not a consumer "make a mini app" product, where large players already compete.
+
 ## Non-goals
 
 - Not a general browser: an app cannot navigate outside its origin.
 - Not a replacement for heavy native apps (3D games, apps needing specific hardware).
-- Does not run server backends (Node, Python, .NET) inside the package. Those live elsewhere and are declared as network access, or are rewritten for the browser (WASM, SQLite in WASM).
+- On Android, does not run server backends (Node, Python, .NET) inside the package; on desktop they come with phase 3 ([ADR 0012](adr/0012-app-backends-on-desktop-android-alpha-first.md)). Those live elsewhere and are declared as network access, or are rewritten for the browser (WASM, SQLite in WASM).
 
 ## Glossary
 
