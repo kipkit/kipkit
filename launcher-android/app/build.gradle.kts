@@ -1,9 +1,27 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
 
 val repositoryRoot: Directory = rootProject.layout.projectDirectory.dir("..")
+
+val launcherVersion =
+    Properties().apply {
+        layout.projectDirectory
+            .file("version.properties")
+            .asFile
+            .inputStream()
+            .use(::load)
+    }
+
+// Release repository for launcher self-updates (docs/specs/launcher-android.md#launcher-updates). Empty = updater off.
+val updateRepo: String = providers.gradleProperty("kipkit.updateRepo").getOrElse("")
+
+// Release key, outside the repository; `pnpm android-release` passes these from the OS keychain.
+val releaseKeystore: String? = providers.environmentVariable("KIPKIT_RELEASE_KEYSTORE").orNull
+val releaseKeystorePassword: String? = providers.environmentVariable("KIPKIT_RELEASE_KEYSTORE_PASSWORD").orNull
 
 android {
     namespace = "dev.kipkit.launcher"
@@ -13,12 +31,34 @@ android {
         applicationId = "dev.kipkit.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = launcherVersion.getProperty("versionCode").toInt()
+        versionName = launcherVersion.getProperty("versionName")
+        buildConfigField("String", "UPDATE_REPO", "\"\"")
+        buildConfigField("String", "UPDATE_CHANNEL", "\"alpha\"")
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null && releaseKeystorePassword != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storeType = "pkcs12"
+                storePassword = releaseKeystorePassword
+                keyAlias = "kipkit"
+                keyPassword = releaseKeystorePassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release")
+            buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+        }
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {
@@ -49,6 +89,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    implementation(platform(libs.okhttp.bom))
+    implementation(libs.okhttp)
     implementation(libs.tink.android)
     implementation(libs.zxing.core)
     implementation(libs.zxing.embedded)
@@ -57,6 +99,7 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(platform(libs.okhttp.bom))
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.okhttp.tls)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

@@ -1,6 +1,7 @@
 package dev.kipkit.launcher
 
 import android.app.Application
+import dev.kipkit.launcher.coreregistry.RegistryClient
 import dev.kipkit.launcher.install.AppCleaner
 import dev.kipkit.launcher.install.AppUpdates
 import dev.kipkit.launcher.install.InstallDirectories
@@ -9,6 +10,7 @@ import dev.kipkit.launcher.install.Installer
 import dev.kipkit.launcher.install.NotificationWiper
 import dev.kipkit.launcher.install.WebDataWiper
 import dev.kipkit.launcher.install.sweepOrphans
+import dev.kipkit.launcher.library.LibraryCatalogs
 import dev.kipkit.launcher.notify.LauncherNotifications
 import dev.kipkit.launcher.runtime.AppKeyValueStore
 import dev.kipkit.launcher.runtime.InstalledApp
@@ -16,6 +18,11 @@ import dev.kipkit.launcher.runtime.MiniAppActivity
 import dev.kipkit.launcher.runtime.MiniAppWebData
 import dev.kipkit.launcher.runtime.RuntimeHost
 import dev.kipkit.launcher.runtime.auth.SignIn
+import dev.kipkit.launcher.selfupdate.LauncherUpdater
+import dev.kipkit.launcher.selfupdate.ReleaseChannel
+import dev.kipkit.launcher.selfupdate.SelfInstaller
+import dev.kipkit.launcher.selfupdate.SharedUpdatePreferences
+import dev.kipkit.launcher.selfupdate.UpdateDownload
 import dev.kipkit.launcher.shortcut.AppShortcuts
 import dev.kipkit.launcher.storage.LauncherStorage
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +32,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import java.io.File
 
 /** Wires `:storage`, the install flow and the runtime together. One per process. */
 class AppContainer(
@@ -61,6 +70,8 @@ class AppContainer(
 
     val shortcuts = AppShortcuts(application)
 
+    val catalogs = LibraryCatalogs({ RegistryClient(developerMode = it) }, { storage.settings.developerMode.value })
+
     val runtimeHost: RuntimeHost =
         object : RuntimeHost {
             override suspend fun installedApp(appId: String): InstalledApp? = storage.apps.installedApp(appId)
@@ -82,8 +93,50 @@ class AppContainer(
 
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    private val selfInstaller = SelfInstaller(application)
+
+    /** Updates the launcher itself; off when the build has no release repository (debug builds). */
+    val launcherUpdater =
+        LauncherUpdater(
+            repo = BuildConfig.UPDATE_REPO,
+            directory = File(application.cacheDir, "launcher-update"),
+            download = UpdateDownload(OkHttpClient()),
+            installed = selfInstaller::installedFacts,
+            inspect = selfInstaller::inspect,
+            preferences =
+                SharedUpdatePreferences(
+                    application,
+                    ReleaseChannel.fromId(BuildConfig.UPDATE_CHANNEL) ?: ReleaseChannel.STABLE,
+                ),
+        )
+
+    private val launcherRestored: Deferred<Unit> = background.async { launcherUpdater.restore() }
+
     init {
         background.launch { notifications.reregisterAll() }
+    }
+
+    fun checkLauncherUpdate() {
+        background.launch {
+            launcherRestored.await()
+            launcherUpdater.checkDue()
+        }
+    }
+
+    /**
+     * Installs the downloaded launcher update. Not [interactive]: only when Android will not ask the user and no app
+     * window exists, because installing restarts the launcher.
+     */
+    fun installLauncherUpdate(interactive: Boolean) {
+        if (!interactive && (!selfInstaller.canInstallSilently() || MiniAppActivity.anyOpen())) return
+        val apk = launcherUpdater.takeReady() ?: return
+        background.launch {
+            try {
+                selfInstaller.install(apk, interactive)
+            } catch (error: Exception) {
+                launcherUpdater.installFailed(error.message ?: "Could not start the update")
+            }
+        }
     }
 
     /** Looks for updates of the apps that are due (only [appId] when given), after the startup sweep. */

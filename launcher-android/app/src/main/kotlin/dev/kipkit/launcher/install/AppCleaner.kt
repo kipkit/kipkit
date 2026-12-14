@@ -28,10 +28,16 @@ class AppCleaner(
     /** Web storage, key-value, schedules and notifications. The app and its files stay. */
     suspend fun clearData(appId: String) = wipe(appId, deleteChannel = false)
 
-    /** Everything [clearData] removes, plus the app's rows, its notification channel and its directory. */
+    /**
+     * Everything [clearData] removes, plus the app's rows, its notification channel and its directory.
+     * An app from a registry stays in the library (name, registry, code and icon only) so it can be installed again.
+     */
     suspend fun uninstall(appId: String) {
         val app = store.find(appId) ?: return
         wipe(appId, deleteChannel = true)
+        if (app.registryBase != null && app.code != null) {
+            store.keepInLibrary(app, File(appsDirectory, "${app.label}/${app.version}/${app.icon}"))
+        }
         store.remove(appId)
         File(appsDirectory, app.label).deleteRecursively()
     }

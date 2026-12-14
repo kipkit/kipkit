@@ -57,6 +57,15 @@ internal abstract class AppDao {
     @Query("DELETE FROM schedules WHERE appId = :appId")
     abstract suspend fun deleteSchedules(appId: String)
 
+    @Query("SELECT * FROM library ORDER BY removedAt DESC")
+    abstract fun observeLibrary(): Flow<List<LibraryEntity>>
+
+    @Upsert
+    abstract suspend fun upsertLibrary(entry: LibraryEntity)
+
+    @Query("DELETE FROM library WHERE appId = :appId")
+    abstract suspend fun deleteLibrary(appId: String)
+
     @Transaction
     open suspend fun save(
         app: AppEntity,
@@ -65,6 +74,7 @@ internal abstract class AppDao {
         registry: RegistryEntity?,
     ) {
         val grantsBefore = grants(app.id).associate { it.permission to it.granted }
+        deleteLibrary(app.id)
         upsertApp(app)
         deleteGrants(app.id)
         insertGrants(mergeGrants(declaredPermissions, grantsBefore).map { GrantEntity(app.id, it.first, it.second) })

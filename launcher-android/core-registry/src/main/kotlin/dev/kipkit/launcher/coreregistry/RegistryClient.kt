@@ -41,13 +41,30 @@ public class RegistryClient(
             .andThen { parseRegistryApp(it, normalizedCode) }
     }
 
+    /**
+     * The apps the registry lists for browsing (`{base}/apps.json`). A registry without a catalog
+     * answers `E_REGISTRY_NOT_FOUND`; an invalid one `E_REGISTRY_INVALID`.
+     */
+    public fun fetchCatalog(base: String): RegistryResult<List<CatalogEntry>> =
+        parseBase(base, developerMode)
+            .andThen { baseUrl -> fetch(baseUrl, CATALOG_FILE, Limits(MAX_CATALOG_BYTES, JSON_TIMEOUT_SECONDS)) }
+            .andThen(::parseCatalog)
+
     /** The review sheet icon: [RegistryApp.iconUrl] or `apps/{code}/icon.png`, at most 512 KiB and a valid PNG. */
     public fun fetchIcon(
         base: String,
         app: RegistryApp,
+    ): RegistryResult<ByteArray> = fetchIcon(base, app.code, app.iconUrl)
+
+    /** Same as the other overload, for a [CatalogEntry]. */
+    public fun fetchIcon(
+        base: String,
+        code: String,
+        iconUrl: String?,
     ): RegistryResult<ByteArray> {
         val baseUrl = parseBase(base, developerMode).getOrReturn { return it }
-        val path = app.iconUrl ?: "apps/${app.code}/icon.png"
+        val normalizedCode = parseCode(code).getOrReturn { return it }
+        val path = iconUrl ?: "apps/$normalizedCode/icon.png"
         val bytes = fetch(baseUrl, path, Limits(MAX_ICON_BYTES, JSON_TIMEOUT_SECONDS)).getOrReturn { return it }
         if (validateIcon(bytes) != null) return failure(RegistryErrorCode.E_REGISTRY_INVALID, "Icon is not a valid PNG")
         return RegistryResult.Success(bytes)

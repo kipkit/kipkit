@@ -20,7 +20,9 @@ class SupportTest {
     private fun stored(
         id: String,
         version: String,
-    ) = StoredApp(id, appLabel(id), "App", version, null, null, "key", "index.html", "icon.png", 1, 1, AppSource.REGISTRY, false)
+        registryBase: String? = null,
+        code: String? = null,
+    ) = StoredApp(id, appLabel(id), "App", version, registryBase, code, "key", "index.html", "icon.png", 1, 1, AppSource.REGISTRY, false)
 
     private val appsDirectory get() = File(temp, "files/apps")
     private val cacheDirectory get() = File(temp, "cache")
@@ -78,6 +80,26 @@ class SupportTest {
         assertEquals(listOf("a.b" to true), notificationsCleared)
         assertTrue(store.rows.isEmpty())
         assertEquals(emptyList<File>(), appsDirectory.listFiles().orEmpty().toList())
+    }
+
+    @Test
+    fun `uninstalling keeps a registry app in the library with its icon, and not an app from a file`() {
+        val fromRegistry = stored("a.b", "1.0.0", "https://apps.test", "K7Q2XM")
+        val fromFile = stored("c.d", "1.0.0")
+        val store =
+            FakeAppStore().apply {
+                rows["a.b"] = AppInstall(fromRegistry, emptyList(), emptyList(), null)
+                rows["c.d"] = AppInstall(fromFile, emptyList(), emptyList(), null)
+            }
+        File(appsDirectory, "${appLabel("a.b")}/1.0.0/icon.png").apply { parentFile.mkdirs() }.writeText("png")
+        val cleaner = AppCleaner(store, FakeKeyValueStore(), {}, { _, _ -> }, appsDirectory)
+
+        runBlocking {
+            cleaner.uninstall("a.b")
+            cleaner.uninstall("c.d")
+        }
+
+        assertEquals(mapOf("a.b" to "png"), store.library)
     }
 
     @Test

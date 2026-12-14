@@ -241,6 +241,9 @@ public class MiniAppActivity :
         /** Whether a window of [appId] is open: its files must stay in place until it closes. Any thread. */
         public fun isOpen(appId: String): Boolean = running.any { it.appId == appId }
 
+        /** Whether any app window exists, even in the background: replacing the launcher would kill it. Any thread. */
+        public fun anyOpen(): Boolean = running.isNotEmpty()
+
         /** Destroys the WebView and closes every open [MiniAppActivity] of [appId], before its data is cleared or removed. Main thread only. */
         public fun close(appId: String) {
             running.filter { it.appId == appId }.forEach(MiniAppActivity::closeNow)

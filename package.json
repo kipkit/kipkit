@@ -1,6 +1,7 @@
 {
   "name": "kipkit-monorepo",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "packageManager": "pnpm@12.29.0",
   "engines": {
@@ -14,7 +15,8 @@
     "build": "pnpm -r --if-present build",
     "fixtures": "node fixtures/packages/build.ts",
     "kipkit": "node packages/cli/src/main.ts",
-    "brand": "node brand/generate.ts"
+    "brand": "node brand/generate.ts",
+    "android-release": "node scripts/android-release.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

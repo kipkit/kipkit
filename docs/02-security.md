@@ -55,6 +55,7 @@ flowchart LR
 | Data exfiltration | Network denied by default, CSP, interception, no service workers, external navigation behind confirmation | `SEC-RT-04..12` |
 | Resource abuse (spam, battery) | Quotas and rate limits, task limits | `SEC-STO-02`, `SEC-BG-*` |
 | An app steals another app's sign-in, or a login page is shown inside an app | Login only in the system browser; one session owned by the calling app; loopback on `127.0.0.1` for one request; `state` + PKCE in the app (RFC 8252 §8) | `SEC-RT-19..25` |
+| Tampered launcher update | https feed and download, asset size and SHA-256 from the feed, package name, version and signing certificate checked before install; Android rejects another key | `SEC-UPD-*` |
 | Phishing inside an app | Sheet with author, fingerprint and registry; app name always visible in the launcher | Manual UI review (release checklist) |
 | Prompt injection against the agent | No credentials in MCP, closed targets, scoped paths, no arbitrary execution | `SEC-MCP-*`, `SEC-CLI-02` |
 | Author key theft | Keychain only; encrypted export | `SEC-CLI-01` |
@@ -116,6 +117,18 @@ Each row is a mandatory test. The test name in code MUST start with its ID (`SEC
 | SEC-REG-06 | Package manifest differs from the metadata copy | `E_METADATA_MISMATCH` | A |
 | SEC-REG-07 | Code without registry | Resolved only against the default registry | A |
 | SEC-REG-08 | Update with new permissions | Waits for consent | A |
+| SEC-REG-09 | Catalog (`apps.json`) larger than 256 KiB or failing its schema | Not shown; installing still goes through the review sheet | A |
+
+### Launcher update (`SEC-UPD`)
+
+| ID | Case | Expected | Where |
+| --- | --- | --- | --- |
+| SEC-UPD-01 | Feed or APK on `http://`, or a redirect to `http://` | Rejected, nothing downloaded | A |
+| SEC-UPD-02 | Feed over 1 MiB | Cut, error | A |
+| SEC-UPD-03 | APK larger than the asset size, or SHA-256 differs from the `digest` | Download aborted, file deleted | A |
+| SEC-UPD-04 | Release with no `digest`, an unknown channel label, a draft, or a less stable channel than the launcher's | Not offered | A |
+| SEC-UPD-05 | APK with another package name, another signing certificate, a `versionName` other than the tag or a `versionCode` not higher | Not installed, file deleted | A |
+| SEC-UPD-06 | Install failed, or the launcher starts after an update | No APK left in `cacheDir/launcher-update/` (a cancelled install keeps it for the banner) | A |
 
 ### Runtime (`SEC-RT`) — E2E or instrumented
 

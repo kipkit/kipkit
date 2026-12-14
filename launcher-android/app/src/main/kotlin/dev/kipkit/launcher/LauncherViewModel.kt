@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.kipkit.launcher.coreregistry.CatalogEntry
 import dev.kipkit.launcher.coreregistry.RegistryResult
 import dev.kipkit.launcher.coreregistry.parseRegistryBase
 import dev.kipkit.launcher.install.InstallReview
@@ -13,6 +14,11 @@ import dev.kipkit.launcher.install.InstallTile
 import dev.kipkit.launcher.install.TilePhase
 import dev.kipkit.launcher.install.describeFailure
 import dev.kipkit.launcher.install.nextTile
+import dev.kipkit.launcher.library.CatalogState
+import dev.kipkit.launcher.library.RegistryShelf
+import dev.kipkit.launcher.library.registriesToBrowse
+import dev.kipkit.launcher.selfupdate.LauncherUpdateState
+import dev.kipkit.launcher.storage.RemovedApp
 import dev.kipkit.launcher.storage.StoredApp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -21,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -73,7 +80,18 @@ class LauncherViewModel(
     val updatesAwaitingConsent: StateFlow<Map<String, String>> = container.updates.awaitingConsent
 
     /** The launcher home is visible: look for updates of the apps that are due. */
-    fun checkUpdates() = container.checkUpdates()
+    fun checkUpdates() {
+        container.checkUpdates()
+        container.checkLauncherUpdate()
+    }
+
+    val launcherUpdate: StateFlow<LauncherUpdateState?> = container.launcherUpdater.state
+
+    fun installLauncherUpdate() = container.installLauncherUpdate(interactive = true)
+
+    fun installLauncherUpdateInBackground() = container.installLauncherUpdate(interactive = false)
+
+    fun dismissLauncherUpdateFailure() = container.launcherUpdater.dismissFailure()
 
     /** Shows the review sheet of the newer version, which lists what it asks for. */
     fun reviewUpdate(app: StoredApp) {
@@ -126,6 +144,58 @@ class LauncherViewModel(
     fun clearData(appId: String) {
         closeApp(appId)
         viewModelScope.launch { container.cleaner.clearData(appId) }
+    }
+
+    /** Apps removed from this device that their registry can install again; `null` until the first read. */
+    val removedApps: StateFlow<List<RemovedApp>?> =
+        container.storage.apps
+            .observeLibrary()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MILLIS), null)
+
+    private val mutableShelves = MutableStateFlow<List<RegistryShelf>>(emptyList())
+
+    /** The catalog of every registry the user has used, loaded by [loadLibrary]. */
+    val shelves: StateFlow<List<RegistryShelf>> = mutableShelves.asStateFlow()
+
+    private var libraryJob: Job? = null
+
+    fun loadLibrary() {
+        libraryJob?.cancel()
+        libraryJob =
+            viewModelScope.launch {
+                val bases =
+                    registriesToBrowse(
+                        settings.defaultRegistry(),
+                        container.storage.apps.all(),
+                        container.storage.apps
+                            .observeLibrary()
+                            .first(),
+                    )
+                mutableShelves.value = bases.map { RegistryShelf(it, CatalogState.Loading) }
+                bases.forEach { base ->
+                    launch {
+                        val state = container.catalogs.load(base)
+                        mutableShelves.update { shelves -> shelves.map { if (it.base == base) it.copy(state = state) else it } }
+                    }
+                }
+            }
+    }
+
+    suspend fun catalogIcon(
+        base: String,
+        entry: CatalogEntry,
+    ): ByteArray? = container.catalogs.icon(base, entry)
+
+    fun removedIcon(appId: String): File = container.storage.apps.libraryIcon(appId)
+
+    /** Opens the review sheet, as a pasted link would. */
+    fun installFromLibrary(
+        base: String,
+        code: String,
+    ) = submit("$base/i/$code")
+
+    fun forget(appId: String) {
+        viewModelScope.launch { container.storage.apps.forget(appId) }
     }
 
     fun addToHomeScreen(app: StoredApp): Boolean = container.shortcuts.requestPin(app, iconFile(app))

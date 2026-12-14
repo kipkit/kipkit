@@ -22,11 +22,13 @@ import dev.kipkit.launcher.install.InstallState
 import dev.kipkit.launcher.install.InstallTile
 import dev.kipkit.launcher.install.TilePhase
 import dev.kipkit.launcher.openApp
+import dev.kipkit.launcher.selfupdate.LauncherUpdateState
 import dev.kipkit.launcher.storage.StoredApp
 
 private enum class Screen {
     Home,
     Settings,
+    Library,
     Scan,
 }
 
@@ -42,7 +44,15 @@ fun LauncherApp(viewModel: LauncherViewModel) {
     val installState by viewModel.installState.collectAsStateWithLifecycle()
     BackHandler(enabled = screen != Screen.Home) { screen = Screen.Home }
     when (screen) {
-        Screen.Home -> Home(viewModel, installState, onSettings = { screen = Screen.Settings }, onAdd = { isAddOpen = true })
+        Screen.Home ->
+            Home(
+                viewModel,
+                installState,
+                onSettings = { screen = Screen.Settings },
+                onLibrary = { screen = Screen.Library },
+                onAdd = { isAddOpen = true },
+            )
+        Screen.Library -> Library(viewModel, onBack = { screen = Screen.Home })
         Screen.Settings -> Settings(viewModel, onBack = { screen = Screen.Home })
         Screen.Scan ->
             QrScannerScreen(
@@ -74,12 +84,14 @@ private fun Home(
     viewModel: LauncherViewModel,
     installState: InstallState,
     onSettings: () -> Unit,
+    onLibrary: () -> Unit,
     onAdd: () -> Unit,
 ) {
     val context = LocalContext.current
     val apps by viewModel.apps.collectAsStateWithLifecycle()
     val installTile by viewModel.installTile.collectAsStateWithLifecycle()
     val updates by viewModel.updatesAwaitingConsent.collectAsStateWithLifecycle()
+    val launcherUpdate by viewModel.launcherUpdate.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val canPin = remember { viewModel.isPinSupported }
     var pending by rememberSaveable { mutableStateOf<Pair<Confirmation, String>?>(null) }
@@ -90,6 +102,7 @@ private fun Home(
     HomeScreen(
         apps = apps,
         updates = updates,
+        launcherUpdate = launcherUpdate,
         installTile = installTile,
         isResolving = installState is InstallState.Resolving,
         iconFileOf = viewModel::iconFile,
@@ -99,6 +112,7 @@ private fun Home(
             HomeActions(
                 onAdd = onAdd,
                 onSettings = onSettings,
+                onLibrary = onLibrary,
                 onOpen = { openApp(context, it.id) },
                 onAddToHomeScreen = addToHomeScreen,
                 onClearData = { pending = Confirmation.ClearData to it.id },
@@ -106,8 +120,15 @@ private fun Home(
                 onUpdate = viewModel::reviewUpdate,
                 onCancelInstall = { isCancelOpen = true },
                 onTileAnimationEnd = viewModel::finishTileAnimation,
+                onInstallLauncherUpdate = viewModel::installLauncherUpdate,
             ),
     )
+    val launcherFailure = (launcherUpdate as? LauncherUpdateState.Failed)?.message
+    LaunchedEffect(launcherFailure) {
+        if (launcherFailure == null) return@LaunchedEffect
+        snackbarHostState.showSnackbar("Kipkit was not updated: $launcherFailure", duration = SnackbarDuration.Long)
+        viewModel.dismissLauncherUpdateFailure()
+    }
     val installed = installTile?.takeIf { it.phase == TilePhase.Done && !it.isUpdate }
     var offer by remember { mutableStateOf<InstallTile?>(null) }
     LaunchedEffect(installed?.appId) { if (installed != null) offer = installed }
@@ -184,6 +205,31 @@ private fun ConfirmDialog(
         },
         confirmButton = { TextButton(onClick = onConfirm) { Text(if (isUninstall) "Uninstall" else "Clear data") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun Library(
+    viewModel: LauncherViewModel,
+    onBack: () -> Unit,
+) {
+    val removed by viewModel.removedApps.collectAsStateWithLifecycle()
+    val shelves by viewModel.shelves.collectAsStateWithLifecycle()
+    val apps by viewModel.apps.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.loadLibrary() }
+    LibraryScreen(
+        removed = removed,
+        shelves = shelves,
+        installedIds = apps.orEmpty().map { it.id }.toSet(),
+        removedIcon = viewModel::removedIcon,
+        catalogIcon = viewModel::catalogIcon,
+        actions =
+            LibraryActions(
+                onInstall = viewModel::installFromLibrary,
+                onForget = viewModel::forget,
+                onRetry = viewModel::loadLibrary,
+                onBack = onBack,
+            ),
     )
 }
 

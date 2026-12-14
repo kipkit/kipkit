@@ -45,6 +45,12 @@ class MainActivity : ComponentActivity() {
         viewModel.checkUpdates()
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Leaving the launcher is the moment a silent self-update disturbs nobody.
+        if (!isChangingConfigurations) viewModel.installLauncherUpdateInBackground()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)

@@ -99,14 +99,34 @@ public interface AppStore {
     /** Removes the app rows; grants, network rules, key-value and schedules go with them (foreign keys). */
     public suspend fun remove(appId: String)
 
+    /** Keeps [app], which came from a registry, in the library with a copy of its [icon], so it can be installed again. */
+    public suspend fun keepInLibrary(
+        app: StoredApp,
+        icon: File,
+    )
+
     /** Schedule rows. Secrets join them when they exist. Key-value has its own store. */
     public suspend fun clearSchedules(appId: String)
 }
 
-/** Installed apps, their permissions and network rules. [appsDirectory] is `filesDir/apps`. */
+/** An app removed from this device that its registry can install again. */
+public data class RemovedApp(
+    val id: String,
+    val name: String,
+    val registryBase: String,
+    val code: String,
+    val removedAt: Long,
+)
+
+/**
+ * Installed apps, their permissions and network rules, and the library of removed ones.
+ * [appsDirectory] is `filesDir/apps`; [libraryDirectory] holds the icons of removed apps.
+ */
 public class AppRepository internal constructor(
     private val dao: AppDao,
     public val appsDirectory: File,
+    private val libraryDirectory: File,
+    private val now: () -> Long,
 ) : AppStore {
     public fun observeAll(): Flow<List<StoredApp>> = dao.observeAll().map { rows -> rows.map(AppEntity::toStored) }
 
@@ -123,6 +143,7 @@ public class AppRepository internal constructor(
 
     override suspend fun save(install: AppInstall) {
         val id = install.app.id
+        libraryIcon(id).delete()
         dao.save(
             app = install.app.toEntity(),
             declaredPermissions = install.permissions,
@@ -132,6 +153,29 @@ public class AppRepository internal constructor(
     }
 
     override suspend fun remove(appId: String): Unit = dao.deleteApp(appId)
+
+    override suspend fun keepInLibrary(
+        app: StoredApp,
+        icon: File,
+    ) {
+        val base = app.registryBase ?: return
+        val code = app.code ?: return
+        libraryDirectory.mkdirs()
+        if (icon.isFile) icon.copyTo(libraryIcon(app.id), overwrite = true)
+        dao.upsertLibrary(LibraryEntity(app.id, app.name, base, code, now()))
+    }
+
+    public fun observeLibrary(): Flow<List<RemovedApp>> =
+        dao.observeLibrary().map { rows -> rows.map { RemovedApp(it.appId, it.name, it.registryBase, it.code, it.removedAt) } }
+
+    /** App ids are reverse-DNS names checked by the manifest schema, so they are safe file names. */
+    public fun libraryIcon(appId: String): File = File(libraryDirectory, appId)
+
+    /** Takes [appId] out of the library; installing it again does the same. */
+    public suspend fun forget(appId: String) {
+        dao.deleteLibrary(appId)
+        libraryIcon(appId).delete()
+    }
 
     override suspend fun clearSchedules(appId: String): Unit = dao.deleteSchedules(appId)
 

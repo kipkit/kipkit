@@ -1,6 +1,6 @@
 # Android launcher
 
-**Status:** Draft · **Version:** 1.5 · **Last updated:** 2026-12-13
+**Status:** Draft · **Version:** 1.7 · **Last updated:** 2026-12-14
 **Depends on:** all specs in `docs/specs/`, [`../02-security.md`](../02-security.md)
 
 > The launcher is a **regular Android app** (normal icon in the phone's app drawer). It does not replace the system home screen. "App grid" below means the grid of installed mini apps **inside** the launcher. See [ADR 0008](../adr/0008-regular-android-app-and-pc-as-registry.md).
@@ -47,6 +47,7 @@ Main Room tables:
 - `tasks`: `appId`, `taskId`, `every`, `at`, `lastRun`, `failures`, `enabled`.
 - `registries`: `base`, `name`, `isDefault`, `addedAt`.
 - `pending_updates`: `appId`, `version`, `addedPermissions`, `path`.
+- `library`: `appId`, `name`, `registryBase`, `code`, `removedAt` (database version 2, automatic migration from 1).
 
 Files: `filesDir/apps/{label}/{version}/`. Extraction goes to `cacheDir/install-{uuid}/` and is moved with an atomic `rename` when complete.
 
@@ -190,9 +191,32 @@ Implements `host.auth.open` ([`sdk-api.md`](sdk-api.md) → Sign-in, [ADR 0011](
 
 *Add to home screen* (per-app menu, and after a first install) pins a shortcut with `ShortcutManagerCompat.requestPinShortcut`, id `app:{appId}`, using the app's icon as an adaptive icon. It is hidden when the home launcher cannot pin. The shortcut opens a non-exported trampoline activity that checks the app is still installed and opens it **inside the launcher** (never as a separate Android app or PWA); otherwise it shows "This app is no longer installed". Uninstall disables the shortcut.
 
+## Library
+
+*Library* (home top bar) has two parts:
+
+- **Removed from this phone.** Uninstalling an app that came from a registry keeps its name, registry, code and a copy of its icon in `library` (icon in `filesDir/library/{appId}`); nothing the app stored survives (SEC-STO-03). *Install* opens the review sheet as the link `{registryBase}/i/{code}` would; *Forget* deletes the row and icon. Installing the app again by any route removes it from the library. Apps installed from a `.kip` file are not kept: there is nowhere to install them from.
+- **One section per registry:** the default registry first, then each registry an installed or removed app came from. Each shows the registry's `apps.json` catalog ([registry protocol](registry-protocol.md#appsjson-catalog)) with the registry host, using the same transport rules as installing (https, or `http://127.0.0.1` in developer mode). Installed apps say *Installed*; the others have *Install*, which opens the review sheet. A registry without a catalog says its apps install by code, link or QR. An invalid or oversized catalog is not shown (SEC-REG-09).
+
+The catalog is for browsing only: every install still reads `apps/{code}.json` and goes through the review sheet.
+
 ## Per-app settings
 
 Permissions (grant/revoke), notifications (link to the channel), storage (usage and clear data), automatic updates, info (registry, code, author fingerprint, version), uninstall.
+
+## Launcher updates
+
+The launcher updates itself from a release feed ([ADR 0013](../adr/0013-launcher-self-update-with-channels.md)). This is separate from mini app updates ([Installation](#installation)).
+
+- **Feed:** `GET https://api.github.com/repos/{repo}/releases?per_page=30`, where `{repo}` is the build setting `kipkit.updateRepo` (Gradle property, release builds only). Empty `{repo}` → the updater is off and shows nothing. The response is capped at 1 MiB; drafts are skipped.
+- **Release shape:** tag `v{version}` (SemVer); exactly one asset whose name ends in `.apk`, at most 200 MiB, with a `digest` of the form `sha256:{hex}`. Anything else is skipped.
+- **Channels:** the tag's pre-release label sets the channel: none → `stable`, `beta.N` → `beta`, `alpha.N` → `alpha`, `nightly.N` → `nightly`; other labels are skipped. Order: `stable` > `beta` > `alpha` > `nightly`. The launcher accepts releases of its channel or a more stable one and picks the highest version newer than its own `versionName`. The channel is stored in the launcher settings; the default comes from the build (`alpha` now). There is no channel picker yet.
+- **When:** when the home screen starts, at most every 6 hours, and only when no update is already downloaded.
+- **Download:** https only, every redirect included; at most the asset's declared size; SHA-256 must equal the `digest`. The file goes to `cacheDir/launcher-update/` and is deleted on any failure.
+- **Checks before install:** the APK's package name is `dev.kipkit.launcher`, its `versionName` equals the tag version, its `versionCode` is higher than the installed one, and its signing certificates equal the installed app's when Android exposes them for an APK file (Android rejects another key at install time in any case). Otherwise the file is deleted and the release is skipped until the next check.
+- **Install:** the home screen shows *Kipkit {version} is ready · Install*. Tapping it writes the APK into a `PackageInstaller` session and commits; Android shows its confirmation (the first time it also asks to allow Kipkit to install apps). On Android 12+, when Kipkit is its own installer of record, the session asks for no user action and is also committed when the user leaves the home screen with no app window (even a background one) open; if Android still wants confirmation there, the session is abandoned and the banner stays.
+- **Deleting the file:** a failed install deletes the APK and shows *Kipkit was not updated: {reason}*; a cancelled one keeps it and the banner. After a successful install Android restarts the launcher, and the new version deletes the file at startup, together with partial downloads and any APK that is not newer or fails the checks.
+- **Signing:** release builds are signed with the release key (outside the repository, password in the OS keychain); see `pnpm android-release`.
 
 ## Google Play compliance
 
@@ -200,3 +224,4 @@ Permissions (grant/revoke), notifications (link to the channel), storage (usage 
 - Origin-scoped bridge and sensitive features behind visible consent.
 - The sheet and animation make clear the app is installed **inside** the launcher, not as an Android app.
 - Privacy policy: in static mode the launcher sends no data to our servers.
+- A Play build MUST set `kipkit.updateRepo` empty: Play forbids apps that update themselves.

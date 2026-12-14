@@ -95,6 +95,16 @@ class FakeAppStore : AppStore {
         rows.remove(appId)
     }
 
+    /** App id to the icon file it pointed at, read while the app directory still existed. */
+    val library = mutableMapOf<String, String?>()
+
+    override suspend fun keepInLibrary(
+        app: StoredApp,
+        icon: File,
+    ) {
+        library[app.id] = icon.takeIf { it.isFile }?.readText()
+    }
+
     override suspend fun clearSchedules(appId: String) {
         schedulesCleared += appId
     }

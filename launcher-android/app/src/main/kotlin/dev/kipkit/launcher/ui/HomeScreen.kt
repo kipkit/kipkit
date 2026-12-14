@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import dev.kipkit.launcher.corepackage.isNewerVersion
 import dev.kipkit.launcher.install.InstallTile
 import dev.kipkit.launcher.install.gridEntries
+import dev.kipkit.launcher.selfupdate.LauncherUpdateState
 import dev.kipkit.launcher.storage.StoredApp
 import java.io.File
 
@@ -42,6 +44,7 @@ private val SKELETON_ICON = 56.dp
 class HomeActions(
     val onAdd: () -> Unit,
     val onSettings: () -> Unit,
+    val onLibrary: () -> Unit,
     val onOpen: (StoredApp) -> Unit,
     val onAddToHomeScreen: (StoredApp) -> Unit,
     val onClearData: (StoredApp) -> Unit,
@@ -49,6 +52,7 @@ class HomeActions(
     val onUpdate: (StoredApp) -> Unit,
     val onCancelInstall: () -> Unit,
     val onTileAnimationEnd: () -> Unit,
+    val onInstallLauncherUpdate: () -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,6 +61,7 @@ fun HomeScreen(
     apps: List<StoredApp>?,
     /** App id to a newer version that waits for consent. */
     updates: Map<String, String>,
+    launcherUpdate: LauncherUpdateState?,
     installTile: InstallTile?,
     isResolving: Boolean,
     iconFileOf: (StoredApp) -> File,
@@ -68,6 +73,7 @@ fun HomeScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("kipkit") },
+                navigationIcon = { TextButton(onClick = actions.onLibrary) { Text("Library") } },
                 actions = { TextButton(onClick = actions.onSettings) { Text("Settings") } },
             )
         },
@@ -85,6 +91,9 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
+                if (launcherUpdate is LauncherUpdateState.Ready || launcherUpdate is LauncherUpdateState.Installing) {
+                    item(span = { GridItemSpan(maxLineSpan) }) { LauncherUpdateCard(launcherUpdate, actions.onInstallLauncherUpdate) }
+                }
                 if (isResolving) {
                     item(span = { GridItemSpan(maxLineSpan) }) { ResolvingCard() }
                 }
@@ -105,6 +114,30 @@ private fun ResolvingCard() {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
                 SkeletonBlock(Modifier.fillMaxWidth(0.5f).height(16.dp))
                 SkeletonBlock(Modifier.fillMaxWidth(0.8f).height(12.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LauncherUpdateCard(
+    update: LauncherUpdateState,
+    onInstall: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            when (update) {
+                is LauncherUpdateState.Ready -> {
+                    Text("Kipkit ${update.version} is ready", modifier = Modifier.weight(1f))
+                    Button(onClick = onInstall) { Text("Install") }
+                }
+                is LauncherUpdateState.Installing ->
+                    Text("Installing Kipkit ${update.version}…", modifier = Modifier.padding(vertical = 12.dp))
+                is LauncherUpdateState.Failed -> Unit
             }
         }
     }

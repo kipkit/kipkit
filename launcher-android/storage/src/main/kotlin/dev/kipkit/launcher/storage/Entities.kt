@@ -77,3 +77,13 @@ internal data class RegistryEntity(
     val isDefault: Boolean,
     val addedAt: Long,
 )
+
+/** An app removed from this device that can be installed again from its registry (docs/specs/launcher-android.md#library). */
+@Entity(tableName = "library")
+internal data class LibraryEntity(
+    @PrimaryKey val appId: String,
+    val name: String,
+    val registryBase: String,
+    val code: String,
+    val removedAt: Long,
+)

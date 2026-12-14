@@ -16,5 +16,7 @@ Immutable records of why things are the way they are. To change a decision, writ
 | [0010](0010-project-name-kipkit.md) | Name the project Kipkit | Accepted |
 | [0011](0011-generic-browser-sign-in.md) | Sign-in is one generic browser primitive, not per-provider code | Accepted |
 | [0012](0012-app-backends-on-desktop-android-alpha-first.md) | App backends run on the desktop launcher; Android ships a frontend-only alpha first | Accepted |
+| [0013](0013-launcher-self-update-with-channels.md) | The Android launcher updates itself from release channels | Accepted |
+| [0014](0014-open-core-license-and-business-model.md) | Open core: Apache-2.0 in public, paid enterprise features and cloud | Accepted |
 
 Template: [`0000-template.md`](0000-template.md).
