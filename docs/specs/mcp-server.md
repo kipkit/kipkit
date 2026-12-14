@@ -1,6 +1,6 @@
 # MCP server
 
-**Status:** Draft · **Version:** 1.1 · **Last updated:** 2026-12-12
+**Status:** Draft · **Version:** 1.2 · **Last updated:** 2026-12-14
 **Depends on:** [`cli.md`](cli.md), [`auth.md`](auth.md), [`../02-security.md`](../02-security.md)
 
 ## Summary
@@ -18,7 +18,7 @@ MVP: `kipkit_status`, `kipkit_validate`, `kipkit_pack`, `kipkit_publish` (implem
 | `kipkit_scaffold` | `dir`, `template`, `id`, `name` | Files created | Writes to disk; fails if `dir` is not empty |
 | `kipkit_validate` | `path` | `{ ok, errors[] }` with code, path and explanation | `readOnlyHint` |
 | `kipkit_pack` | `dir`, `out?` | `{ file, id, version, size, sha256, fingerprint }` | Writes to disk |
-| `kipkit_publish` | `path`, `target` (configured target name), `web?` | `{ code, url, reference, qr }` | `openWorldHint`; publishes: the client MUST ask the user for approval |
+| `kipkit_publish` | `path`, `target` (configured target name), `listed?` (false keeps it out of the registry catalog), `web?` | `{ code, url, reference, qr }` | `openWorldHint`; publishes: the client MUST ask the user for approval |
 | `kipkit_serve` | `action`: `start` \| `stop`, `registryDir?`, `port?` | Local URL and QR | Opens a port on `127.0.0.1` |
 | `kipkit_open_on_device` | `reference` | `adb` result | Needs `adb` and developer mode |
 

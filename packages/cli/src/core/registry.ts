@@ -1,12 +1,18 @@
 import { randomInt } from 'node:crypto';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { validateRegistryApp, type RegistryApp } from '@kipkit/manifest';
+import {
+  validateRegistryApp,
+  validateRegistryCatalog,
+  type RegistryApp,
+  type RegistryCatalog,
+} from '@kipkit/manifest';
 import { writeFileAtomic } from './atomic-file.ts';
 import { CoreError } from './errors.ts';
 
 // docs/specs/registry-protocol.md
 export const REGISTRY_FILE = 'kipkit-registry.json';
+export const CATALOG_FILE = 'apps.json';
 const PROTOCOL = 1;
 const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const CODE_LENGTH = 6;
@@ -44,6 +50,27 @@ export async function readRegistryApps(folder: string): Promise<RegistryApp[]> {
     apps.push(app.value);
   }
   return apps;
+}
+
+/** Rewrites `apps.json` from the listed apps (docs/specs/registry-protocol.md#appsjson-catalog). */
+export async function writeCatalog(folder: string): Promise<RegistryCatalog> {
+  const listed = (await readRegistryApps(folder))
+    .filter((app) => app.listed !== false)
+    .sort((a, b) => a.manifest.name.localeCompare(b.manifest.name));
+  const catalog = validateRegistryCatalog({
+    protocol: PROTOCOL,
+    apps: listed.map((app) => ({
+      code: app.code,
+      id: app.manifest.id,
+      name: app.manifest.name,
+      version: app.manifest.version,
+      ...(app.manifest.description ? { description: app.manifest.description } : {}),
+      ...(app.iconUrl ? { iconUrl: app.iconUrl } : {}),
+    })),
+  });
+  if (!catalog.ok) throw new CoreError('E_INTERNAL', `Catalog failed its schema: ${catalog.error}`);
+  await writeFileAtomic(join(folder, CATALOG_FILE), `${JSON.stringify(catalog.value, null, 2)}\n`);
+  return catalog.value;
 }
 
 /** A new random Crockford Base32 code not used in the registry. */

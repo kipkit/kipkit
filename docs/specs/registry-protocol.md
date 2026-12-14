@@ -1,7 +1,7 @@
 # Registry protocol
 
-**Status:** Draft · **Protocol:** 1 · **Version:** 1.2 · **Last updated:** 2026-12-13
-**Depends on:** [`package-format.md`](package-format.md), [`signing.md`](signing.md) · **Schema:** [`../schemas/registry-app.schema.json`](../schemas/registry-app.schema.json)
+**Status:** Draft · **Protocol:** 1 · **Version:** 1.3 · **Last updated:** 2026-12-14
+**Depends on:** [`package-format.md`](package-format.md), [`signing.md`](signing.md) · **Schemas:** [`../schemas/registry-app.schema.json`](../schemas/registry-app.schema.json), [`../schemas/registry-catalog.schema.json`](../schemas/registry-catalog.schema.json)
 
 ## Summary
 
@@ -16,6 +16,7 @@ A registry is a set of **static files** under an HTTPS base URL. Anything can se
 | Resource | Type | Content |
 | --- | --- | --- |
 | `{base}/kipkit-registry.json` | JSON ≤ 16 KiB | Registry description |
+| `{base}/apps.json` | JSON ≤ 256 KiB, optional | Catalog: the apps the registry lists for browsing (`registry-catalog` schema) |
 | `{base}/apps/{code}.json` | JSON ≤ 64 KiB | Metadata of the **latest** version of the app (`registry-app` schema) |
 | `{base}/apps/{code}/icon.png` | PNG ≤ 512 KiB | Icon for the review sheet |
 | `{base}/packages/{id}/{version}.kip` | ZIP ≤ 50 MiB | The package |
@@ -38,6 +39,21 @@ A registry is a set of **static files** under an HTTPS base URL. Anything can se
 ### `apps/{code}.json`
 
 See the schema for fields. It includes a **copy of the manifest**, the size, the SHA-256 of the `.kip` file, the signature and the package URL. The manifest copy lets the launcher show the review sheet (name, permissions, network) without downloading the package.
+
+### `apps.json` (catalog)
+
+```json
+{
+  "protocol": 1,
+  "apps": [
+    { "code": "WA9TH8", "id": "dev.salex.tiempo", "name": "Tiempo", "version": "0.1.0", "description": "El tiempo de hoy", "iconUrl": "apps/WA9TH8/icon.png" }
+  ]
+}
+```
+
+- Lists every app whose `apps/{code}.json` does not say `"listed": false`, sorted by name. An unlisted app still installs by code, link or QR: listing only controls browsing, it is not access control.
+- The publisher rewrites it after every publish; `kipkit serve` also rewrites it when it starts, so older registries get one. A registry without it simply has no catalog.
+- It is a convenience for browsing only: installing still reads `apps/{code}.json` and shows the review sheet. Clients MUST validate it against the schema and ignore it when invalid.
 
 ## Codes
 

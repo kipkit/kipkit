@@ -79,10 +79,14 @@ export async function pack(
 
 export async function publishApp(
   environment: ToolEnvironment,
-  args: { path: string; target: string },
+  args: { path: string; target: string; listed?: boolean | undefined },
 ) {
   const source = await resolveInWorkspace(await environment.roots(), args.path);
-  const result = await publish(environment.context, { source, targetName: args.target });
+  const result = await publish(environment.context, {
+    source,
+    targetName: args.target,
+    ...(args.listed === undefined ? {} : { listed: args.listed }),
+  });
   return {
     code: displayCode(result.code),
     id: result.id,

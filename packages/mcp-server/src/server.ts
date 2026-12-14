@@ -71,7 +71,16 @@ export function createKipkitMcpServer(context: CoreContext, workingDirectory: st
     {
       description:
         'Publish an app folder or .kip to a target the user configured (see kipkit_status). Ask the user first.',
-      inputSchema: { path: z.string(), target: z.string().describe('A configured target name') },
+      inputSchema: {
+        path: z.string(),
+        target: z.string().describe('A configured target name'),
+        listed: z
+          .boolean()
+          .optional()
+          .describe(
+            'false hides the app from the registry catalog; omit to keep the current choice',
+          ),
+      },
       annotations: { openWorldHint: true, destructiveHint: false },
     },
     (args) => respond(() => publishApp(environment, args)),

@@ -12,6 +12,10 @@ export interface RegistryApp {
   sha256: string;
   packageUrl: string;
   iconUrl?: string;
+  /**
+   * false keeps the app out of {base}/apps.json; absent means listed
+   */
+  listed?: boolean;
   signature: {
     v: 1;
     alg: 'ed25519';

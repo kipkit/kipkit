@@ -3,7 +3,7 @@ import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { validateRegistryApp } from '@kipkit/manifest';
+import { validateRegistryApp, validateRegistryCatalog } from '@kipkit/manifest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CoreContext } from '../src/core/context.ts';
 import { createAuthorKey } from '../src/core/keys.ts';
@@ -81,6 +81,28 @@ describe('publish to a folder target', () => {
     const second = await publish(context, { source: appDir, targetName: 'local' });
     expect(second.code).toBe(first.code);
     expect(second.isNewApp).toBe(false);
+  });
+
+  it('lists published apps in apps.json; unlisted stays installable and keeps its choice', async () => {
+    const appDir = await copyApp();
+    const { code } = await publish(context, { source: appDir, targetName: 'local' });
+    const base = await startServer();
+    const listed = validateRegistryCatalog(await (await fetch(`${base}/apps.json`)).json());
+    if (!listed.ok) throw new Error(listed.error);
+    expect(listed.value.apps.map((app) => app.code)).toEqual([code]);
+
+    const manifestPath = join(appDir, 'manifest.json');
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as Record<string, unknown>;
+    await writeFile(manifestPath, JSON.stringify({ ...manifest, version: '1.0.1' }));
+    await publish(context, { source: appDir, targetName: 'local', listed: false });
+    await writeFile(manifestPath, JSON.stringify({ ...manifest, version: '1.0.2' }));
+    const third = await publish(context, { source: appDir, targetName: 'local' });
+    expect(third.listed).toBe(false);
+    const catalog = JSON.parse(await readFile(join(registryDir, 'apps.json'), 'utf8')) as {
+      apps: unknown[];
+    };
+    expect(catalog.apps).toEqual([]);
+    expect((await fetch(`${base}/apps/${code}.json`)).status).toBe(200);
   });
 });
 

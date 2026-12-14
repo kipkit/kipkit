@@ -2,8 +2,10 @@ import { Ajv2020, type ErrorObject } from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
 import manifestSchema from '../../../docs/schemas/manifest.schema.json' with { type: 'json' };
 import registryAppSchema from '../../../docs/schemas/registry-app.schema.json' with { type: 'json' };
+import registryCatalogSchema from '../../../docs/schemas/registry-catalog.schema.json' with { type: 'json' };
 import type { Manifest } from './generated/manifest.ts';
 import type { RegistryApp } from './generated/registry-app.ts';
+import type { RegistryCatalog } from './generated/registry-catalog.ts';
 import { fail, ok, type Result } from './result.ts';
 
 // ajv-formats is CommonJS: its default export arrives as the module namespace under NodeNext
@@ -13,6 +15,7 @@ const ajv = addFormats(new Ajv2020({ allErrors: true, strict: true }));
 ajv.addSchema(manifestSchema);
 const validateManifestSchema = ajv.compile<Manifest>(manifestSchema);
 const validateRegistryAppSchema = ajv.compile<RegistryApp>(registryAppSchema);
+const validateRegistryCatalogSchema = ajv.compile<RegistryCatalog>(registryCatalogSchema);
 
 // docs/specs/package-format.md#semantic-rules-beyond-the-schema
 const DEFAULT_ENTRY = 'index.html';
@@ -68,6 +71,12 @@ export function validateManifest(value: unknown): Result<Manifest> {
 export function validateRegistryApp(value: unknown): Result<RegistryApp, string> {
   if (validateRegistryAppSchema(value)) return { ok: true, value };
   const [firstError] = validateRegistryAppSchema.errors ?? [];
+  return { ok: false, error: firstError ? describe(firstError) : 'is invalid' };
+}
+
+export function validateRegistryCatalog(value: unknown): Result<RegistryCatalog, string> {
+  if (validateRegistryCatalogSchema(value)) return { ok: true, value };
+  const [firstError] = validateRegistryCatalogSchema.errors ?? [];
   return { ok: false, error: firstError ? describe(firstError) : 'is invalid' };
 }
 

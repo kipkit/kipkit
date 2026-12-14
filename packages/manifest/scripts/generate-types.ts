@@ -15,6 +15,12 @@ const targets = [
     typeName: 'RegistryApp',
     imports: "import type { Manifest } from './manifest.ts';",
   },
+  {
+    schema: 'registry-catalog.schema.json',
+    output: 'registry-catalog.ts',
+    typeName: 'RegistryCatalog',
+    imports: '',
+  },
 ] as const;
 
 async function generate(target: (typeof targets)[number]): Promise<string> {

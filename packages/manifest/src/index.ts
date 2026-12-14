@@ -1,8 +1,14 @@
 export type { Manifest } from './generated/manifest.ts';
 export type { RegistryApp } from './generated/registry-app.ts';
+export type { RegistryCatalog } from './generated/registry-catalog.ts';
 export { MAX_PACKAGE_BYTES, MAX_UNCOMPRESSED_BYTES } from './container.ts';
 export { listFileErrors } from './files.ts';
-export { listManifestErrors, validateManifest, validateRegistryApp } from './manifest.ts';
+export {
+  listManifestErrors,
+  validateManifest,
+  validateRegistryApp,
+  validateRegistryCatalog,
+} from './manifest.ts';
 export { validatePackage, type ValidatedPackage } from './package.ts';
 export type { PackageError, PackageErrorCode, Result } from './result.ts';
 export {

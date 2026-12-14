@@ -143,6 +143,15 @@ for (const entry of cases) {
   await writeTreeFile(directory, 'expected.json', `${JSON.stringify(entry.expected)}\n`);
   if (entry.isComplete) {
     await writeTreeFile(directory, `apps/${APP_CODE}/icon.png`, published.icon);
+    const catalogEntry = {
+      code: APP_CODE,
+      id: published.manifest.id,
+      name: published.manifest.name,
+      version: published.manifest.version,
+      ...(published.manifest.description ? { description: published.manifest.description } : {}),
+      iconUrl: `apps/${APP_CODE}/icon.png`,
+    };
+    await writeTreeFile(directory, 'apps.json', json({ protocol: 1, apps: [catalogEntry] }));
     const page = renderInstallPage({ manifest: published.manifest, code: APP_CODE });
     await writeTreeFile(directory, `i/${APP_CODE}/index.html`, page);
   }

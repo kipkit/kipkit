@@ -1,0 +1,12 @@
+{
+  "protocol": 1,
+  "apps": [
+    {
+      "code": "K7Q2XM",
+      "id": "dev.kipkit.fixtures.minimal",
+      "name": "Fixture",
+      "version": "1.0.0",
+      "iconUrl": "apps/K7Q2XM/icon.png"
+    }
+  ]
+}

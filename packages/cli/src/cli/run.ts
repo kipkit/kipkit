@@ -23,6 +23,7 @@ Commands:
   targets add <name> <folder> [--url <https>] Allow publishing to a registry folder
   targets list | remove <name>
   publish <dir|file.kip> --to <target>       Pack if needed and publish
+    [--unlisted | --listed]                   Hide from or show in the registry catalog
   serve <folder> | --target <name> [--port]   Serve a registry on 127.0.0.1 (default 8787)
   doctor                                      Check the environment
   mcp                                         Start the MCP server over stdio
@@ -41,6 +42,8 @@ const OPTIONS = {
   target: { type: 'string' },
   template: { type: 'string' },
   id: { type: 'string' },
+  listed: { type: 'boolean' },
+  unlisted: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
 } as const;
 
@@ -66,6 +69,7 @@ async function dispatch(context: CoreContext, output: Output, argv: string[]): P
     port: values.port,
     target: values.target,
     key: values.key,
+    listed: values.unlisted ? false : values.listed ? true : undefined,
   };
   switch (values.help ? 'help' : command) {
     case 'new':

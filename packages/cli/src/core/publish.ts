@@ -14,7 +14,7 @@ import type { CoreContext } from './context.ts';
 import { CoreError } from './errors.ts';
 import { renderInstallPage } from './install-page.ts';
 import { packDirectory } from './pack.ts';
-import { newCode, readRegistryApps } from './registry.ts';
+import { newCode, readRegistryApps, writeCatalog } from './registry.ts';
 import { resolveTarget, type NamedTarget } from './targets.ts';
 
 export interface PublishResult {
@@ -24,6 +24,7 @@ export interface PublishResult {
   target: string;
   link?: string;
   isNewApp: boolean;
+  listed: boolean;
 }
 
 async function loadPackage(context: CoreContext, source: string, key?: string): Promise<Buffer> {
@@ -63,7 +64,8 @@ async function installPageQr(target: NamedTarget, code: string): Promise<string 
  */
 export async function publish(
   context: CoreContext,
-  options: { source: string; targetName: string; key?: string },
+  /** [listed] false keeps the app out of the catalog; undefined keeps what the registry had (listed for a new app). */
+  options: { source: string; targetName: string; key?: string; listed?: boolean },
 ): Promise<PublishResult> {
   const target = await resolveTarget(context, options.targetName);
   const bytes = await loadPackage(context, options.source, options.key);
@@ -75,6 +77,7 @@ export async function publish(
   if (published) checkAgainstPublished(published, validated.value);
   const code = published?.code ?? newCode(new Set(apps.map((app) => app.code)));
   const packageUrl = `packages/${manifest.id}/${manifest.version}.kip`;
+  const listed = options.listed ?? published?.listed ?? true;
   const metadata = validateRegistryApp({
     protocol: 1,
     code,
@@ -83,6 +86,7 @@ export async function publish(
     sha256: sha256Hex(bytes),
     packageUrl,
     iconUrl: `apps/${code}/icon.png`,
+    ...(listed ? {} : { listed: false }),
     signature,
     publishedAt: new Date().toISOString(),
   });
@@ -100,12 +104,14 @@ export async function publish(
     join(target.path, 'apps', `${code}.json`),
     `${JSON.stringify(metadata.value, null, 2)}\n`,
   );
+  await writeCatalog(target.path);
   return {
     code,
     id: manifest.id,
     version: manifest.version,
     target: target.name,
     isNewApp: published === undefined,
+    listed,
     ...(target.baseUrl ? { link: `${target.baseUrl}/i/${code}` } : {}),
   };
 }

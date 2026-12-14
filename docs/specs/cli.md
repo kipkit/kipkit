@@ -1,6 +1,6 @@
 # `kipkit` CLI
 
-**Status:** Draft · **Version:** 1.1 · **Last updated:** 2026-12-12
+**Status:** Draft · **Version:** 1.2 · **Last updated:** 2026-12-14
 **Depends on:** [`package-format.md`](package-format.md), [`signing.md`](signing.md), [`registry-protocol.md`](registry-protocol.md), [`auth.md`](auth.md)
 
 ## Principles
@@ -20,7 +20,7 @@
 | `kipkit keys new\|list\|export <file>\|import <file>\|rotate` | Author key management (see `signing.md`). `list` shows fingerprints only. The passphrase is asked without echo, or read as one line from stdin when it is piped. `rotate` is phase 2 | 0 |
 | `kipkit dev <dir> [--port 5173] [--device]` | Serves the folder on `127.0.0.1` with the SDK polyfill, **the same CSP as the launcher** and a panel that emulates permissions. With `--device`, runs `adb reverse` and opens the app in the launcher's developer mode | 0 / 1 |
 | `kipkit registry init <folder> --name <name>` | Creates an empty static registry (`kipkit-registry.json`). Fails if one exists | 0 |
-| `kipkit publish <dir\|file.kip> --to <target> [--key <fingerprint>] [--web]` | Packs if needed, assigns a code the first time, writes package, icon, `/i/{code}` page and, last, metadata. Refuses a version not greater than the published one (`E_DOWNGRADE`) and a different author key (`E_KEY_MISMATCH`). Prints code, and link + QR when the target has a public URL. `--web` is phase 2 | 0 |
+| `kipkit publish <dir\|file.kip> --to <target> [--key <fingerprint>] [--unlisted\|--listed] [--web]` | Packs if needed, assigns a code the first time, writes package, icon, `/i/{code}` page and, last, metadata, then rewrites the `apps.json` catalog. `--unlisted` keeps the app out of the catalog (it still installs by code, link or QR); the choice is kept for later versions until `--listed`. Refuses a version not greater than the published one (`E_DOWNGRADE`) and a different author key (`E_KEY_MISMATCH`). Prints code, and link + QR when the target has a public URL. `--web` is phase 2 | 0 |
 | `kipkit serve <registry-folder> \| --target <name> [--port 8787]` | Serves a registry on `127.0.0.1` only (GET/HEAD, no directory listing, no paths outside the folder, `no-cache` + `ETag` for JSON, `immutable` for packages) with a QR for the phone. To reach it from the phone: `adb reverse` or `tailscale serve` (HTTPS) | 0 |
 | `kipkit open <reference>` | Opens a reference in the launcher on the `adb`-connected device | 1 |
 | `kipkit targets add <name> <folder> [--url <https-base>]\|list\|remove <name>` | Manages allowed publish targets (below). `--url` is the base the phone uses (e.g. `https://pc.tailnet.ts.net`); it enables links and QR on publish | 0 |

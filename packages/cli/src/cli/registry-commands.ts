@@ -16,6 +16,7 @@ export interface RegistryArguments {
   port: string | undefined;
   target: string | undefined;
   key: string | undefined;
+  listed: boolean | undefined;
 }
 
 function terminalQr(text: string): Promise<string> {
@@ -78,10 +79,14 @@ export async function runPublish(
     source,
     targetName: args.to,
     ...(args.key ? { key: args.key } : {}),
+    ...(args.listed === undefined ? {} : { listed: args.listed }),
   });
   const lines = [
     `Published ${result.id} ${result.version} to ${result.target}`,
     `  code ${displayCode(result.code)}`,
+    result.listed
+      ? '  listed in the registry catalog'
+      : '  unlisted: installs only by code, link or QR',
   ];
   if (result.link) lines.push(`  link ${result.link}`, await terminalQr(result.link));
   output.result(result, lines.join('\n'));

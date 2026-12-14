@@ -18,6 +18,7 @@
       "pattern": "^(https://|packages/)"
     },
     "iconUrl": { "type": "string", "maxLength": 2048 },
+    "listed": { "type": "boolean", "description": "false keeps the app out of {base}/apps.json; absent means listed" },
     "signature": {
       "type": "object",
       "additionalProperties": false,

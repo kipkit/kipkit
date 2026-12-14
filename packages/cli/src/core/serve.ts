@@ -3,7 +3,7 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, sep } from 'node:path';
 import { CoreError } from './errors.ts';
-import { isRegistry } from './registry.ts';
+import { isRegistry, writeCatalog } from './registry.ts';
 
 export const DEFAULT_PORT = 8787;
 const LOOPBACK = '127.0.0.1';
@@ -83,6 +83,8 @@ export async function serveRegistry(
   if (!(await isRegistry(folder)))
     throw new CoreError('E_INVALID_ARGUMENT', `${folder} is not a registry`);
   const root = await realpath(folder);
+  // Older registries have no catalog yet (docs/specs/registry-protocol.md#appsjson-catalog)
+  await writeCatalog(root);
   const server = createServer((request, response) => {
     handle(root, request, response).catch(() => {
       respond(response, 400, 'Bad request');
