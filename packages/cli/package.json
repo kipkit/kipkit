@@ -2,6 +2,7 @@
   "name": "@kipkit/cli",
   "version": "0.0.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "dependencies": {
     "@napi-rs/keyring": "2.1.2",

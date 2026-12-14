@@ -1,0 +1,5 @@
+Kipkit
+Copyright 2026 The Kipkit Authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+Code under any ee/ folder, when one exists, is not covered by this license and needs a commercial license (docs/adr/0014-open-core-license-and-business-model.md).
