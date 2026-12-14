@@ -17,6 +17,7 @@ private const val EXTRA_INTERACTIVE = "dev.kipkit.launcher.selfupdate.INTERACTIV
 private const val PREFERENCES_NAME = "kipkit_launcher_update"
 private const val LAST_CHECK_KEY = "last_check"
 private const val CHANNEL_KEY = "channel"
+private const val LAST_RUN_VERSION_KEY = "last_run_version"
 
 /** Hands a checked APK to Android's `PackageInstaller` (docs/specs/launcher-android.md#launcher-updates). */
 class SelfInstaller(
@@ -108,9 +109,9 @@ class LauncherUpdateReceiver : BroadcastReceiver() {
         }
 }
 
+/** Update settings in SharedPreferences; a channel this build does not know (old `alpha`, `nightly`) reads as stable. */
 class SharedUpdatePreferences(
     context: Context,
-    private val defaultChannel: ReleaseChannel,
 ) : UpdatePreferences {
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
@@ -119,8 +120,12 @@ class SharedUpdatePreferences(
         set(value) = preferences.edit().putLong(LAST_CHECK_KEY, value).apply()
 
     override var channel: ReleaseChannel
-        get() = ReleaseChannel.fromId(preferences.getString(CHANNEL_KEY, null)) ?: defaultChannel
+        get() = ReleaseChannel.fromId(preferences.getString(CHANNEL_KEY, null)) ?: ReleaseChannel.STABLE
         set(value) = preferences.edit().putString(CHANNEL_KEY, value.id).apply()
+
+    override var lastRunVersion: String?
+        get() = preferences.getString(LAST_RUN_VERSION_KEY, null)
+        set(value) = preferences.edit().putString(LAST_RUN_VERSION_KEY, value).apply()
 }
 
 @Suppress("DEPRECATION")

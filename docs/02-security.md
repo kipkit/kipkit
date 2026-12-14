@@ -126,7 +126,7 @@ Each row is a mandatory test. The test name in code MUST start with its ID (`SEC
 | SEC-UPD-01 | Feed or APK on `http://`, or a redirect to `http://` | Rejected, nothing downloaded | A |
 | SEC-UPD-02 | Feed over 1 MiB | Cut, error | A |
 | SEC-UPD-03 | APK larger than the asset size, or SHA-256 differs from the `digest` | Download aborted, file deleted | A |
-| SEC-UPD-04 | Release with no `digest`, an unknown channel label, a draft, or a less stable channel than the launcher's | Not offered | A |
+| SEC-UPD-04 | Release with no `digest`, a labelled tag, no `prerelease` field, an asset not named `kipkit.apk`, a draft, or a pre-release on a stable launcher; switching away from beta | Not offered; a downloaded beta is deleted | A |
 | SEC-UPD-05 | APK with another package name, another signing certificate, a `versionName` other than the tag or a `versionCode` not higher | Not installed, file deleted | A |
 | SEC-UPD-06 | Install failed, or the launcher starts after an update | No APK left in `cacheDir/launcher-update/` (a cancelled install keeps it for the banner) | A |
 

@@ -18,5 +18,6 @@ Immutable records of why things are the way they are. To change a decision, writ
 | [0012](0012-app-backends-on-desktop-android-alpha-first.md) | App backends run on the desktop launcher; Android ships a frontend-only alpha first | Accepted |
 | [0013](0013-launcher-self-update-with-channels.md) | The Android launcher updates itself from release channels | Accepted |
 | [0014](0014-open-core-license-and-business-model.md) | Open core: Apache-2.0 in public, paid enterprise features and cloud | Accepted |
+| [0015](0015-stable-and-beta-from-github-pre-release-flag.md) | Stable and beta channels from the GitHub pre-release flag (amends 0013) | Accepted |
 
 Template: [`0000-template.md`](0000-template.md).

@@ -34,7 +34,6 @@ android {
         versionCode = launcherVersion.getProperty("versionCode").toInt()
         versionName = launcherVersion.getProperty("versionName")
         buildConfigField("String", "UPDATE_REPO", "\"\"")
-        buildConfigField("String", "UPDATE_CHANNEL", "\"alpha\"")
     }
 
     signingConfigs {

@@ -53,6 +53,7 @@ class HomeActions(
     val onCancelInstall: () -> Unit,
     val onTileAnimationEnd: () -> Unit,
     val onInstallLauncherUpdate: () -> Unit,
+    val onDismissLauncherNotice: () -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,8 +92,8 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                if (launcherUpdate is LauncherUpdateState.Ready || launcherUpdate is LauncherUpdateState.Installing) {
-                    item(span = { GridItemSpan(maxLineSpan) }) { LauncherUpdateCard(launcherUpdate, actions.onInstallLauncherUpdate) }
+                if (launcherUpdate != null && launcherUpdate !is LauncherUpdateState.Failed) {
+                    item(span = { GridItemSpan(maxLineSpan) }) { LauncherUpdateCard(launcherUpdate, actions) }
                 }
                 if (isResolving) {
                     item(span = { GridItemSpan(maxLineSpan) }) { ResolvingCard() }
@@ -122,7 +123,7 @@ private fun ResolvingCard() {
 @Composable
 private fun LauncherUpdateCard(
     update: LauncherUpdateState,
-    onInstall: () -> Unit,
+    actions: HomeActions,
 ) {
     Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         Row(
@@ -133,10 +134,14 @@ private fun LauncherUpdateCard(
             when (update) {
                 is LauncherUpdateState.Ready -> {
                     Text("Kipkit ${update.version} is ready", modifier = Modifier.weight(1f))
-                    Button(onClick = onInstall) { Text("Install") }
+                    Button(onClick = actions.onInstallLauncherUpdate) { Text("Install") }
                 }
                 is LauncherUpdateState.Installing ->
                     Text("Installing Kipkit ${update.version}…", modifier = Modifier.padding(vertical = 12.dp))
+                is LauncherUpdateState.Updated -> {
+                    Text("Kipkit was updated to ${update.version}", modifier = Modifier.weight(1f))
+                    TextButton(onClick = actions.onDismissLauncherNotice) { Text("OK") }
+                }
                 is LauncherUpdateState.Failed -> Unit
             }
         }

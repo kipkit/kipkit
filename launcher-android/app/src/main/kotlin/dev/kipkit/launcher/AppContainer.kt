@@ -22,6 +22,7 @@ import dev.kipkit.launcher.selfupdate.LauncherUpdater
 import dev.kipkit.launcher.selfupdate.ReleaseChannel
 import dev.kipkit.launcher.selfupdate.SelfInstaller
 import dev.kipkit.launcher.selfupdate.SharedUpdatePreferences
+import dev.kipkit.launcher.selfupdate.UpdateCheck
 import dev.kipkit.launcher.selfupdate.UpdateDownload
 import dev.kipkit.launcher.shortcut.AppShortcuts
 import dev.kipkit.launcher.storage.LauncherStorage
@@ -103,11 +104,7 @@ class AppContainer(
             download = UpdateDownload(OkHttpClient()),
             installed = selfInstaller::installedFacts,
             inspect = selfInstaller::inspect,
-            preferences =
-                SharedUpdatePreferences(
-                    application,
-                    ReleaseChannel.fromId(BuildConfig.UPDATE_CHANNEL) ?: ReleaseChannel.STABLE,
-                ),
+            preferences = SharedUpdatePreferences(application),
         )
 
     private val launcherRestored: Deferred<Unit> = background.async { launcherUpdater.restore() }
@@ -115,6 +112,21 @@ class AppContainer(
     init {
         background.launch { notifications.reregisterAll() }
     }
+
+    /** Checks for a launcher update now, for the Settings button. */
+    suspend fun checkLauncherNow(): UpdateCheck =
+        withContext(Dispatchers.IO) {
+            launcherRestored.await()
+            launcherUpdater.checkNow()
+        }
+
+    /** Switches the launcher's release channel and checks it at once. */
+    suspend fun setLauncherChannel(channel: ReleaseChannel): UpdateCheck =
+        withContext(Dispatchers.IO) {
+            launcherRestored.await()
+            launcherUpdater.setChannel(channel)
+            launcherUpdater.checkNow()
+        }
 
     fun checkLauncherUpdate() {
         background.launch {

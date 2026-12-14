@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kipkit.launcher.BuildConfig
 import dev.kipkit.launcher.LauncherViewModel
 import dev.kipkit.launcher.install.InstallState
 import dev.kipkit.launcher.install.InstallTile
@@ -121,13 +122,14 @@ private fun Home(
                 onCancelInstall = { isCancelOpen = true },
                 onTileAnimationEnd = viewModel::finishTileAnimation,
                 onInstallLauncherUpdate = viewModel::installLauncherUpdate,
+                onDismissLauncherNotice = viewModel::dismissLauncherNotice,
             ),
     )
     val launcherFailure = (launcherUpdate as? LauncherUpdateState.Failed)?.message
     LaunchedEffect(launcherFailure) {
         if (launcherFailure == null) return@LaunchedEffect
         snackbarHostState.showSnackbar("Kipkit was not updated: $launcherFailure", duration = SnackbarDuration.Long)
-        viewModel.dismissLauncherUpdateFailure()
+        viewModel.dismissLauncherNotice()
     }
     val installed = installTile?.takeIf { it.phase == TilePhase.Done && !it.isUpdate }
     var offer by remember { mutableStateOf<InstallTile?>(null) }
@@ -240,9 +242,18 @@ private fun Settings(
 ) {
     val defaultRegistry by viewModel.defaultRegistry.collectAsStateWithLifecycle()
     val developerMode by viewModel.developerMode.collectAsStateWithLifecycle()
+    val channel by viewModel.launcherChannel.collectAsStateWithLifecycle()
     SettingsScreen(
         defaultRegistry = defaultRegistry,
         developerMode = developerMode,
+        updates =
+            LauncherUpdateSettings(
+                version = BuildConfig.VERSION_NAME,
+                isOn = viewModel.isLauncherUpdaterOn,
+                channel = channel,
+                onChannel = viewModel::setLauncherChannel,
+                onCheck = viewModel::checkLauncherNow,
+            ),
         onSaveRegistry = viewModel::saveDefaultRegistry,
         onDeveloperMode = viewModel::setDeveloperMode,
         onBack = onBack,

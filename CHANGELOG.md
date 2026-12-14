@@ -8,6 +8,7 @@ Each versioned component is tagged with a prefix: `[format]`, `[sdk]`, `[registr
 
 ### Changed
 
+- `[android]` Launcher updates: channels are Stable and Beta (GitHub pre-release flag), chosen in Settings with a *Check for updates* button; versions are plain `x.y.z`; a notice says when Kipkit was updated.
 - `[docs]` The kipkit.dev website moved to its own private repository; `web/` is no longer part of this one.
 - `[android]` `[sdk]` Loopback sign-in redirect is now `http://127.0.0.1:{port}/` (root path, the form Google documents) instead of `/callback`.
 - `[format]` Package format: clarified that scripts, styles and fonts must be bundled even from domains in `network.connect` (matches the CSP); `kipkit-app-builder` skill corrected.

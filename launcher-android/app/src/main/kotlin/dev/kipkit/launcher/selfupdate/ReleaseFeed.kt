@@ -13,12 +13,15 @@ import kotlinx.serialization.json.longOrNull
 internal const val MAX_FEED_BYTES = 1L shl 20
 internal const val MAX_APK_BYTES = 200L shl 20
 private val SHA256_DIGEST = Regex("^sha256:([0-9a-f]{64})$")
-private val PRE_RELEASE = Regex("^(alpha|beta|nightly)\\.[0-9]+$")
+
+// Release versions are plain x.y.z; the channel comes from the GitHub "pre-release" flag, not from the version.
+private val RELEASE_VERSION = Regex("^[0-9]+\\.[0-9]+\\.[0-9]+$")
+
+/** The one asset a release must carry; kipkit.dev links to `releases/latest/download/kipkit.apk`. */
+internal const val APK_ASSET_NAME = "kipkit.apk"
 
 /** Release channels, from least to most stable: a launcher accepts its own channel or a more stable one. */
 enum class ReleaseChannel {
-    NIGHTLY,
-    ALPHA,
     BETA,
     STABLE,
     ;
@@ -28,15 +31,6 @@ enum class ReleaseChannel {
     companion object {
         fun fromId(id: String?): ReleaseChannel? = entries.firstOrNull { it.id == id }
     }
-}
-
-/** The channel a version belongs to, from its pre-release label; null for labels no channel uses. */
-fun channelOf(version: String): ReleaseChannel? {
-    val withoutBuild = version.substringBefore('+')
-    if ('-' !in withoutBuild) return ReleaseChannel.STABLE
-    val label = withoutBuild.substringAfter('-')
-    if (!PRE_RELEASE.matches(label)) return null
-    return ReleaseChannel.fromId(label.substringBefore('.'))
 }
 
 data class LauncherRelease(
@@ -57,14 +51,14 @@ private fun parseRelease(release: JsonObject): LauncherRelease? {
     if (release.boolean("draft") != false) return null
     val tag = release.string("tag_name") ?: return null
     if (!tag.startsWith("v")) return null
-    val version = tag.removePrefix("v")
-    val channel = channelOf(version) ?: return null
+    val version = tag.removePrefix("v").takeIf(RELEASE_VERSION::matches) ?: return null
+    val channel = if (release.boolean("prerelease") ?: return null) ReleaseChannel.BETA else ReleaseChannel.STABLE
     val apks =
         (release["assets"] as? JsonArray)
             .orEmpty()
             .mapNotNull { it as? JsonObject }
             .filter { it.string("name")?.endsWith(".apk") == true }
-    val apk = apks.singleOrNull() ?: return null
+    val apk = apks.singleOrNull()?.takeIf { it.string("name") == APK_ASSET_NAME } ?: return null
     val url = apk.string("browser_download_url")?.takeIf { it.startsWith("https://") } ?: return null
     val size = apk.long("size")?.takeIf { it in 1..MAX_APK_BYTES } ?: return null
     val sha256 =

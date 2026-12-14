@@ -92,7 +92,7 @@ docs/              Documentation (see docs/README.md)
 | Run the CLI from the repo | `pnpm kipkit <command>` |
 | Regenerate logo and app icons | `pnpm brand` (edit `brand/generate.ts`, never the generated files) |
 | Android release key (once) | `pnpm android-release key` |
-| Signed Android release APK | `pnpm android-release build <version> [--repo owner/name]` (`publish` uploads it to GitHub Releases) |
+| Signed Android release APK | `pnpm android-release build <x.y.z>` · `… publish <x.y.z> [--beta]` (GitHub Release `kipkit.apk`) · `… promote <x.y.z>` (beta → stable) |
 | Android tests + lint | `cd launcher-android && ./gradlew test ktlintCheck lintDebug` |
 | Android debug APK | `cd launcher-android && ./gradlew assembleDebug` |
 | Android instrumented (emulator running) | `cd launcher-android && ./gradlew :runtime:connectedDebugAndroidTest` |

@@ -57,7 +57,7 @@ class UpdateDownloadTest {
         bytes: ByteArray,
         size: Long = bytes.size.toLong(),
         sha256: String = sha256(bytes),
-    ) = LauncherRelease("0.1.0-alpha.2", ReleaseChannel.ALPHA, url("/k.apk"), size, sha256)
+    ) = LauncherRelease("0.1.1", ReleaseChannel.BETA, url("/k.apk"), size, sha256)
 
     private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 

@@ -18,6 +18,8 @@ import dev.kipkit.launcher.library.CatalogState
 import dev.kipkit.launcher.library.RegistryShelf
 import dev.kipkit.launcher.library.registriesToBrowse
 import dev.kipkit.launcher.selfupdate.LauncherUpdateState
+import dev.kipkit.launcher.selfupdate.ReleaseChannel
+import dev.kipkit.launcher.selfupdate.UpdateCheck
 import dev.kipkit.launcher.storage.RemovedApp
 import dev.kipkit.launcher.storage.StoredApp
 import kotlinx.coroutines.Job
@@ -91,7 +93,15 @@ class LauncherViewModel(
 
     fun installLauncherUpdateInBackground() = container.installLauncherUpdate(interactive = false)
 
-    fun dismissLauncherUpdateFailure() = container.launcherUpdater.dismissFailure()
+    fun dismissLauncherNotice() = container.launcherUpdater.dismissNotice()
+
+    val launcherChannel: StateFlow<ReleaseChannel> = container.launcherUpdater.channel
+
+    val isLauncherUpdaterOn: Boolean get() = container.launcherUpdater.isEnabled
+
+    suspend fun checkLauncherNow(): UpdateCheck = container.checkLauncherNow()
+
+    suspend fun setLauncherChannel(channel: ReleaseChannel): UpdateCheck = container.setLauncherChannel(channel)
 
     /** Shows the review sheet of the newer version, which lists what it asks for. */
     fun reviewUpdate(app: StoredApp) {
