@@ -9,6 +9,7 @@ export default defineConfig(
       '**/node_modules/',
       'launcher-android/',
       'coverage/',
+      '**/.wrangler/',
       'fixtures/packages/**/src/',
       'packages/cli/templates/',
     ],

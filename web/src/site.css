@@ -1,0 +1,813 @@
+/* kipkit.dev. Palette from brand/generate.ts; type: Unbounded (display, its
+   rounded strokes echo the logo) and Instrument Sans (text). */
+
+@font-face {
+  font-family: 'Unbounded';
+  src: url('/fonts/unbounded-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/instrument-sans-latin-wght-normal.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --blue: #2e3cff;
+  --blue-deep: #1a23b8;
+  --ink: #10154a;
+  --muted: #474c78;
+  --paper: #f4f5ff;
+  --spark: #ffc93c;
+  --line: #d5d9f5;
+  --tint: #e6e8ff;
+  --display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+  --text: 'Instrument Sans', system-ui, sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, monospace;
+  --gutter: clamp(1.25rem, 0.5rem + 4vw, 4rem);
+  /* Side padding that also centres content on very wide screens. */
+  --edge: max(var(--gutter), (100% - 84rem) / 2);
+  --measure: 62ch;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  font-size-adjust: from-font;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  line-height: 1.12;
+  text-wrap: balance;
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2rem, 1.1rem + 3.4vw, 4rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.4rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 0.08em;
+}
+
+:where(a:any-link, button, [tabindex='0']):focus-visible {
+  outline: 3px solid var(--spark);
+  outline-offset: 3px;
+  border-radius: 0.25rem;
+}
+
+code,
+pre {
+  font-family: var(--mono);
+  font-size: 0.9375rem;
+}
+
+/* Skip link: hidden until focused. */
+.skip {
+  position: absolute;
+  inset-inline-start: 1rem;
+  inset-block-start: -10rem;
+  z-index: 10;
+  background: var(--spark);
+  color: var(--ink);
+  padding: 0.6rem 1rem;
+  border-radius: 0.5rem;
+  &:focus-visible {
+    inset-block-start: 1rem;
+  }
+}
+
+/* Header ------------------------------------------------------------------ */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding: 1.25rem var(--edge);
+  &.on-blue {
+    background: var(--blue);
+    color: var(--paper);
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  nav a {
+    display: inline-block;
+    padding-block: 0.4rem;
+    text-decoration: none;
+    font-weight: 550;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+  font-family: var(--display);
+  font-weight: 650;
+  font-size: 1.375rem;
+  letter-spacing: -0.02em;
+  .mark {
+    inline-size: 2.1rem;
+    block-size: 2.1rem;
+  }
+}
+
+/* Buttons ----------------------------------------------------------------- */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 2rem 0;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 3rem;
+  padding: 0.7rem 1.4rem;
+  border-radius: 999px;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+  &.spark {
+    background: var(--spark);
+    color: var(--ink);
+    box-shadow: 0 0.2rem 0 var(--ink);
+    &:hover {
+      background: #ffd766;
+    }
+  }
+  &.ghost {
+    color: inherit;
+    box-shadow: inset 0 0 0 2px currentColor;
+    &:hover {
+      background: rgb(255 255 255 / 0.12);
+    }
+  }
+}
+
+/* Hero: the install code is the one loud thing on the page. ---------------- */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: 3rem var(--gutter);
+  padding: clamp(2rem, 1rem + 5vw, 5.5rem) var(--edge) clamp(3rem, 2rem + 5vw, 6rem);
+  background: var(--blue);
+  color: var(--paper);
+  @media (width < 56rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lead {
+    max-inline-size: 46ch;
+    margin-block: 1.5rem 0;
+    font-size: 1.1875rem;
+    color: #dfe2ff;
+  }
+}
+
+.install {
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  figcaption {
+    font-size: 0.875rem;
+    color: #c9ceff;
+  }
+}
+
+.code {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(0.3rem, 0.2rem + 0.5vw, 0.6rem);
+  inline-size: min(100%, 26rem);
+}
+
+.key {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  border-radius: 0.8rem;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 0.35rem 0 var(--blue-deep);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(1.35rem, 0.9rem + 2vw, 2.4rem);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  inline-size: min(100%, 26rem);
+  margin: 2rem 0 0;
+  padding: 1.25rem;
+  border-radius: 1.75rem;
+  background: var(--blue-deep);
+  list-style: none;
+}
+
+.tile {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  color: #dfe2ff;
+  min-inline-size: 0;
+  span:last-child {
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.tile-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  border-radius: 28%;
+  background: rgb(255 255 255 / 0.14);
+  font-family: var(--display);
+  font-weight: 650;
+  font-size: 1.25rem;
+  color: var(--paper);
+}
+
+.tile.new .tile-icon {
+  background: var(--spark);
+  color: var(--ink);
+}
+
+/* One orchestrated moment: the keys arrive one by one, then the new tile
+   fills and pops, like the launcher's own install animation. Without motion
+   everything simply shows in its final state. */
+@media (prefers-reduced-motion: no-preference) {
+  .key {
+    animation: key-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards;
+  }
+  .key:nth-child(1) {
+    animation-delay: 0.25s;
+  }
+  .key:nth-child(2) {
+    animation-delay: 0.4s;
+  }
+  .key:nth-child(3) {
+    animation-delay: 0.55s;
+  }
+  .key:nth-child(4) {
+    animation-delay: 0.7s;
+  }
+  .key:nth-child(5) {
+    animation-delay: 0.85s;
+  }
+  .key:nth-child(6) {
+    animation-delay: 1s;
+  }
+
+  .tile.new .tile-icon {
+    animation:
+      tile-fill 0.7s ease-out 1.45s backwards,
+      tile-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) 2.15s;
+  }
+  .tile.new span:last-child {
+    animation: fade-in 0.3s ease-out 2.15s backwards;
+  }
+}
+
+@keyframes key-in {
+  from {
+    opacity: 0;
+    translate: 0 0.6rem;
+  }
+}
+
+@keyframes tile-fill {
+  from {
+    background: rgb(255 255 255 / 0.14);
+    color: transparent;
+  }
+}
+
+@keyframes tile-pop {
+  40% {
+    scale: 1.14;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Sections ---------------------------------------------------------------- */
+
+.band {
+  padding: clamp(3rem, 2rem + 4vw, 6rem) var(--edge);
+  border-block-start: 1px solid var(--line);
+}
+
+.hero + .band {
+  border-block-start: 0;
+}
+
+.section-lead {
+  max-inline-size: var(--measure);
+  margin-block: 1rem 0;
+  font-size: 1.1875rem;
+  color: var(--muted);
+}
+
+.steps ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 2.5rem var(--gutter);
+  margin: 2.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  li {
+    counter-increment: step;
+    max-inline-size: 38ch;
+  }
+  li::before {
+    content: counter(step);
+    display: block;
+    margin-block-end: 0.75rem;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 3.25rem;
+    line-height: 1;
+    color: var(--blue);
+  }
+  p {
+    margin-block: 0.6rem 0;
+    color: var(--muted);
+  }
+  code {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 0.4rem;
+    background: var(--ink);
+    color: var(--paper);
+  }
+}
+
+/* Comparison table: plain hairlines; the Kipkit column carries the tint. */
+.table-wrap {
+  margin-block-start: 2.5rem;
+  overflow: auto;
+  container-type: inline-size;
+}
+
+.compare table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: start;
+  caption {
+    text-align: start;
+    font-size: 0.875rem;
+    color: var(--muted);
+    padding-block-end: 0.75rem;
+  }
+  th,
+  td {
+    padding: 0.9rem 1rem;
+    border-block-end: 1px solid var(--line);
+    vertical-align: top;
+    text-align: start;
+  }
+  thead th {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    text-wrap: balance;
+  }
+  tbody th {
+    font-weight: 650;
+    inline-size: 22%;
+  }
+  td:last-child,
+  thead th:last-child {
+    background: var(--tint);
+  }
+  td:nth-child(2) {
+    color: var(--muted);
+  }
+}
+
+@container (width < 40rem) {
+  .compare table,
+  .compare thead,
+  .compare tbody,
+  .compare tr,
+  .compare th,
+  .compare td {
+    display: block;
+  }
+  .compare thead {
+    display: none;
+  }
+  .compare tbody tr {
+    padding-block: 1rem;
+    border-block-end: 1px solid var(--line);
+  }
+  .compare table tbody th,
+  .compare table td {
+    inline-size: auto;
+    padding: 0.35rem 0;
+    border: 0;
+  }
+  .compare table td:last-child {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.6rem;
+  }
+  .compare td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 650;
+    color: var(--muted);
+  }
+}
+
+.safety dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 2rem var(--gutter);
+  margin: 2.5rem 0 0;
+  div {
+    padding-inline-start: 1.1rem;
+    border-inline-start: 4px solid var(--blue);
+  }
+  dt {
+    font-weight: 700;
+    font-size: 1.125rem;
+  }
+  dd {
+    margin: 0.35rem 0 0;
+    max-inline-size: 44ch;
+    color: var(--muted);
+  }
+}
+
+.build {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2.5rem var(--gutter);
+  align-items: start;
+  @media (width < 56rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  ul {
+    margin: 1.5rem 0 0;
+    padding-inline-start: 1.2rem;
+    max-inline-size: var(--measure);
+  }
+  li + li {
+    margin-block-start: 0.6rem;
+  }
+}
+
+.snippet {
+  margin: 0;
+  figcaption {
+    margin-block-end: 0.6rem;
+    font-weight: 650;
+  }
+  pre {
+    margin: 0;
+    padding: 1.4rem 3.5rem 1.4rem 1.4rem;
+    overflow: auto;
+    border-radius: 1rem;
+    background: var(--ink);
+    color: var(--paper);
+    line-height: 1.6;
+  }
+}
+
+/* Copy buttons (Modern Web Guidance copy-button pattern). */
+.copyable {
+  position: relative;
+}
+
+.copy {
+  position: absolute;
+  inset-block-start: 0.6rem;
+  inset-inline-end: 0.6rem;
+}
+
+.checksum .copy {
+  position: relative;
+  inset: auto;
+}
+
+.copy-button {
+  display: grid;
+  place-items: center;
+  min-inline-size: 2.25rem;
+  min-block-size: 2.25rem;
+  border: 1px solid rgb(244 245 255 / 0.35);
+  border-radius: 0.5rem;
+  background: rgb(16 21 74 / 0.85);
+  color: var(--paper);
+  cursor: pointer;
+  &:hover {
+    background: var(--blue-deep);
+  }
+}
+
+.copy-icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: currentColor;
+  mask: url('/icons/copy.svg') center / contain no-repeat;
+}
+
+.copy-button[data-copied] .copy-icon {
+  mask-image: url('/icons/check.svg');
+}
+
+.tip {
+  position: absolute;
+  inset-block-start: calc(100% + 0.4rem);
+  inset-inline-end: 0;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.4rem;
+  background: var(--spark);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+  &:not(:empty) {
+    opacity: 1;
+  }
+}
+
+/* Download: the blue comes back to close the page. */
+.download {
+  padding: clamp(3rem, 2rem + 4vw, 6rem) var(--edge);
+  background: var(--blue);
+  color: var(--paper);
+  p {
+    max-inline-size: var(--measure);
+  }
+  .actions {
+    margin-block: 1.5rem;
+  }
+  .note {
+    font-size: 0.9rem;
+    opacity: 0.9;
+    a {
+      color: inherit;
+    }
+  }
+}
+
+.checksum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  code {
+    overflow-wrap: anywhere;
+    font-size: 0.8125rem;
+  }
+}
+
+/* Footer ------------------------------------------------------------------ */
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 2rem var(--edge);
+  font-size: 0.9375rem;
+  color: var(--muted);
+  p {
+    margin: 0;
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+/* Text pages (privacy, 404) ----------------------------------------------- */
+
+.page .site-header {
+  border-block-end: 1px solid var(--line);
+  .brand {
+    color: var(--blue);
+  }
+}
+
+.prose {
+  max-inline-size: calc(var(--measure) + 2 * var(--gutter));
+  padding: clamp(2rem, 1rem + 4vw, 4.5rem) var(--gutter);
+  h1 {
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+  }
+  h2 {
+    font-size: 1.375rem;
+    margin-block: 2.5rem 0.5rem;
+  }
+  p {
+    margin-block: 0.75rem;
+  }
+  .updated {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .key,
+  .tile-icon,
+  .button {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Language menu: a native popover of links (site navigation, not an app
+   menu). Without popover support the button is hidden and the footer list
+   of languages remains. */
+.lang {
+  position: relative;
+}
+
+.lang-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.5rem;
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  color: inherit;
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+  &:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+}
+
+.page .lang-button:hover {
+  background: var(--tint);
+}
+
+.globe {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  background: currentColor;
+  mask: url('/icons/globe.svg') center / contain no-repeat;
+}
+
+.site-header .lang-menu {
+  position: fixed;
+  display: none;
+  flex-direction: column;
+  gap: 0.1rem;
+  inset: auto;
+  /* Fallback without anchor positioning: under the header, at the end. */
+  inset-block-start: 4.5rem;
+  inset-inline-end: 1rem;
+  margin: 0;
+  min-inline-size: 11rem;
+  padding: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 0.6rem 1.6rem rgb(16 21 74 / 0.18);
+  list-style: none;
+  a {
+    display: block;
+    padding: 0.55rem 0.8rem;
+    border-radius: 0.6rem;
+    text-decoration: none;
+    &:hover {
+      background: var(--tint);
+    }
+    &[aria-current='page'] {
+      font-weight: 700;
+      box-shadow: inset 3px 0 0 var(--blue);
+    }
+  }
+}
+
+@supports (position-area: block-end) {
+  .site-header .lang-menu {
+    position: absolute;
+    inset: auto;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline;
+    margin-block-start: 0.5rem;
+  }
+}
+
+.site-header .lang-menu:popover-open {
+  display: flex;
+}
+
+.site-header .lang-menu a {
+  display: block;
+  padding: 0.55rem 0.8rem;
+}
+
+@supports not selector(:popover-open) {
+  .lang {
+    display: none;
+  }
+}
+
+.footer-langs {
+  flex-basis: 100%;
+  ul {
+    gap: 0.25rem 1.25rem;
+  }
+  a[aria-current='page'] {
+    font-weight: 700;
+    color: var(--ink);
+  }
+}
+
+.hero .platforms {
+  margin-block-start: 1rem;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.hero .sentence {
+  display: block;
+}

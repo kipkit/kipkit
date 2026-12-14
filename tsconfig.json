@@ -11,6 +11,9 @@
     "packages/*/test",
     "packages/*/scripts",
     "fixtures/**/*.ts",
-    "brand/*.ts"
+    "brand/*.ts",
+    "scripts/*.ts",
+    "web/*.ts",
+    "web/src/*.ts"
   ]
 }

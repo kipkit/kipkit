@@ -1,0 +1,17 @@
+{
+  "name": "@kipkit/web",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.ts",
+    "og": "node og.ts",
+    "dev": "node build.ts && wrangler dev --port 8790",
+    "deploy": "node build.ts --release && wrangler deploy"
+  },
+  "devDependencies": {
+    "@fontsource-variable/instrument-sans": "5.3.1",
+    "@fontsource-variable/unbounded": "5.3.1",
+    "wrangler": "4.173.1"
+  }
+}
