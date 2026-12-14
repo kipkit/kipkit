@@ -13,7 +13,8 @@
     "test": "pnpm fixtures && vitest run",
     "build": "pnpm -r --if-present build",
     "fixtures": "node fixtures/packages/build.ts",
-    "kipkit": "node packages/cli/src/main.ts"
+    "kipkit": "node packages/cli/src/main.ts",
+    "brand": "node brand/generate.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

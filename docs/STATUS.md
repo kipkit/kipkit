@@ -2,11 +2,14 @@
 
 > Living document. The AI updates it at the end of **every** work session. Keep it short: old items move to the CHANGELOG or disappear.
 
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-14
 **Current phase:** MVP (phases 0 + 1, reduced scope) — see [`../MVP.md`](../MVP.md)
 
 ## Recently done
 
+- 2026-12-14: Logo and launcher icon. Owner picked a "K with a tile pulled out" from Nano Banana candidates; redrawn as vectors from one geometry in `brand/generate.ts` (`pnpm brand`): master SVG, adaptive icon (foreground, gradient background, monochrome), notification icon, brand colours, Android 12 splash on brand blue, notifications tinted. Mark centred optically (halfway between box and circle centre). Android lint is now part of the Android checks: it found `URLEncoder`/`ByteArrayOutputStream` `Charset` overloads that need API 33 (sign-in would crash on Android 8–12); the same bug in `:core-registry` link parsing was fixed by hand because lint does not check the plain Kotlin modules. Not yet seen on the phone.
+- 2026-12-14: Scope decision (ADR 0012): app backends (Node, Python, local DB) go to the desktop launcher for Windows + Linux (macOS out); Android ships first as a frontend-only alpha. Roadmap phase 3 renamed; Windows spec stack reopened.
+- 2026-12-13: Automatic updates (owner found that DG Equipo 1.1.0 never reached the phone: MVP only updated by re-entering the code). Check on home start and app open, hourly per app; silent install when nothing new is asked; dot + *Update to x* menu item otherwise (SEC-PKG-14). JVM-tested only. **Follow-ups:** daily background check (with background tasks), per-app auto-update switch in the app settings screen.
 - 2026-12-13: M7 done (one Sonnet subagent + integration). `notify`, `schedule` (inexact `setAndAllowWhileIdle`, exact only with `notifications.exact` + OS grant), `cancel`, `scheduled`; one channel per app with the app name as sub-text; reboot/update re-registration; quotas SEC-STO-02 and SEC-BG-04; `resume`/`pause` events and `host.on` in the SDK. No Room migration (table already existed). **Follow-ups:** per-app settings screen (grant/revoke, open the channel settings; revoke must call `LauncherNotifications.clear(appId, false)`), reuse an open window when a notification is tapped, exact-alarm settings prompt, re-register on time-zone change.
 - 2026-12-13: First real migration (DG Equipo, Firebase) by another session. Fixes from its report: loopback redirect moved to the root path, `<input type=file>` with `files.read` now opens the system picker (`host.files` itself is still phase 2), skill notes for Firebase `initializeAuth` without `popupRedirectResolver`, broken encoding in both skills repaired. **Verified on the owner's phone:** Google sign-in (desktop client, loopback at the root path) → Firebase `signInWithCredential` works first time; Firebase accepts the `*.kipkit.invalid` origin without listing it as an authorized domain. DG Equipo 1.0.0 published to `pc` (code W47-GJ4).
 - 2026-12-13: `host.auth` (ADR 0011), provider-agnostic sign-in through the system browser; TS SDK + `oauth` helper (107 TS tests) and Android (57 new JVM tests, SEC-RT-19..24; SEC-RT-25 in the SDK). `androidx.browser` 1.10.0 added. **Review:** SEC-RT-24 is checked on the pure decision, not on a real `Intent` (no Robolectric); androidTest compiles but was not run (owner on the PC). `kipkit-migrate` skill and global links to both skills in `~/.claude/skills`.
@@ -37,10 +40,20 @@
 - [x] Launcher polish: grey tile that fills and pops on install, cancel download, home-screen shortcuts, close a running app before clearing it, system bars in the app's colour (pending device check by the owner: pop/shake feel, remove-animations, shortcut to an uninstalled app, light pages and `theme-color`, clear data while open, update tile)
 - [x] `host.auth` generic browser sign-in (ADR 0011): loopback + scheme callbacks, `auth` permission, SDK `oauth` helper. Verified on a real phone with Google (Custom Tab + loopback). Still to check: scheme return, cancel by closing the tab, GitHub (needs a backend for the code exchange), Microsoft and Keycloak
 - [x] M7 — Notifications (JVM-tested; E2E-04 pending on the owner's phone)
-- [ ] Kipkit visual identity for the launcher (own palette, type, icon and components instead of default Material 3); the landing page uses the same identity
-- [ ] Owner tests on his own phone: trivial apps first, then real ones (debug APK in Google Drive → `Kipkit/`)
-- [ ] Landing page on GitHub Pages with the custom domain `kipkit.dev` (static, free, HTTPS; content from `00-vision.md`)
-- [ ] Measure Kipkit vs PWA opening time and publish the method and numbers
+- [x] Automatic updates on home and app open (silent unless new permissions or hosts)
+- [ ] **Android alpha** ([ADR 0012](adr/0012-app-backends-on-desktop-android-alpha-first.md)), in this order:
+  - [x] Logo, launcher icon (adaptive + monochrome), notification icon, splash (`brand/`)
+  - [ ] Own palette and type in the launcher UI instead of default Material 3; wordmark "kipkit" with a licensed font (owner has Nano Banana lockups as reference)
+  - [ ] Owner checks on his phone: notifications (E2E-04 with Avisos and DG Equipo 1.1.0), automatic updates, install animations, sign-in scheme return
+  - [ ] Per-app settings screen: grant/revoke permissions, notifications, storage, info (revoke must call `LauncherNotifications.clear(appId, false)`)
+  - [ ] Tapping a notification reuses the open window of the app
+  - [ ] App frame that always shows the app name and its registry (anti-phishing)
+  - [ ] Public static registry on `kipkit.dev` with 3–5 sample apps, as the default registry of release builds
+  - [ ] First-run screen: what Kipkit is, add an app by code or QR, sample apps
+  - [ ] Release build: signed with a release key kept out of the repo, `0.1.0-alpha`, R8 on, no developer mode by default
+  - [ ] Landing page on `kipkit.dev` (download, privacy policy, how to report bugs)
+  - [ ] Owner decisions: license, distribution (GitHub Releases APK or Play internal testing), repository public or private
+- [ ] Measure Kipkit vs PWA opening time and publish the method and numbers (after the alpha)
 - [x] M8 — Minimal MCP and skill (done ahead of M6–M7: TypeScript only, no dependency on them)
 - [ ] MVP gate: 3 own tools used daily for 2 weeks
 

@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import dev.kipkit.launcher.R
 import dev.kipkit.launcher.runtime.MiniAppActivity
 import dev.kipkit.launcher.storage.AppRepository
@@ -67,6 +68,7 @@ internal class NotificationPublisher(
         NotificationCompat
             .Builder(context, channelId(app.id))
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(ContextCompat.getColor(context, R.color.brand_tile_top))
             .setLargeIcon(icon)
             .setSubText(app.name)
             .setContentTitle(title)

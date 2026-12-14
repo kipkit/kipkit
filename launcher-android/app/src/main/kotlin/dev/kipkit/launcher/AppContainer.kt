@@ -2,6 +2,7 @@ package dev.kipkit.launcher
 
 import android.app.Application
 import dev.kipkit.launcher.install.AppCleaner
+import dev.kipkit.launcher.install.AppUpdates
 import dev.kipkit.launcher.install.InstallDirectories
 import dev.kipkit.launcher.install.InstallSettings
 import dev.kipkit.launcher.install.Installer
@@ -11,6 +12,7 @@ import dev.kipkit.launcher.install.sweepOrphans
 import dev.kipkit.launcher.notify.LauncherNotifications
 import dev.kipkit.launcher.runtime.AppKeyValueStore
 import dev.kipkit.launcher.runtime.InstalledApp
+import dev.kipkit.launcher.runtime.MiniAppActivity
 import dev.kipkit.launcher.runtime.MiniAppWebData
 import dev.kipkit.launcher.runtime.RuntimeHost
 import dev.kipkit.launcher.runtime.auth.SignIn
@@ -41,7 +43,10 @@ class AppContainer(
                     override fun isDeveloperMode(): Boolean = storage.settings.developerMode.value
                 },
             directories = directories,
+            isOpen = MiniAppActivity::isOpen,
         )
+
+    val updates = AppUpdates(installedApps = { storage.apps.all() }, updater = { installer.update(it) })
 
     val notifications = LauncherNotifications(application, storage.apps, storage.schedules)
 
@@ -67,14 +72,26 @@ class AppContainer(
             override val notifications = this@AppContainer.notifications
 
             override val developerMode: Boolean get() = storage.settings.developerMode.value
+
+            override fun appOpened(appId: String) = checkUpdates(appId)
         }
 
     /** Completes once leftovers of an interrupted install are gone; no install starts before that. */
     val startup: Deferred<Unit> =
         CoroutineScope(SupervisorJob() + Dispatchers.IO).async { sweepOrphans(directories, storage.apps.all()) }
 
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     init {
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { notifications.reregisterAll() }
+        background.launch { notifications.reregisterAll() }
+    }
+
+    /** Looks for updates of the apps that are due (only [appId] when given), after the startup sweep. */
+    fun checkUpdates(appId: String? = null) {
+        background.launch {
+            startup.await()
+            updates.checkDue(appId)
+        }
     }
 
     private suspend fun clearWebData(appId: String) {

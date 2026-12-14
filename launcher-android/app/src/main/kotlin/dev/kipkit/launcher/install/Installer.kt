@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
@@ -78,9 +80,14 @@ class Installer(
     private val clientFor: (developerMode: Boolean) -> RegistryClient = { RegistryClient(developerMode = it) },
     private val now: () -> Long = System::currentTimeMillis,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** Whether a window of the app is open; its old version directory is then kept until the next startup sweep. */
+    private val isOpen: (appId: String) -> Boolean = { false },
 ) {
     private val mutableState = MutableStateFlow<InstallState>(InstallState.Idle)
     private var pending: Pending? = null
+
+    /** One install or update places files at a time. */
+    private val placing = Mutex()
 
     val state: StateFlow<InstallState> = mutableState.asStateFlow()
 
@@ -108,7 +115,7 @@ class Installer(
         pending = null
         val step =
             try {
-                withContext(io) { guarded { install(current) } }
+                withContext(io) { guarded { placing.withLock { install(current) { mutableState.value = it } } } }
             } catch (cancelled: CancellationException) {
                 mutableState.value = InstallState.Idle
                 throw cancelled
@@ -130,6 +137,53 @@ class Installer(
         }
         pending = null
         mutableState.value = InstallState.Idle
+    }
+
+    /**
+     * Automatic update of [app] from its registry (docs/specs/registry-protocol.md#updates), without the review sheet and
+     * without touching [state]. Installs only when [decideUpdate] says nothing new needs the user's consent.
+     */
+    suspend fun update(app: StoredApp): UpdateResult {
+        val base = app.registryBase
+        val code = app.code
+        if (app.source != AppSource.REGISTRY || base == null || code == null) return UpdateResult.UpToDate
+        return withContext(io) {
+            try {
+                checkAndUpdate(app, RegistryReference(base, code))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                UpdateResult.Failed(INSTALL_FAILED)
+            }
+        }
+    }
+
+    private suspend fun checkAndUpdate(
+        app: StoredApp,
+        reference: RegistryReference,
+    ): UpdateResult {
+        val client = clientFor(settings.isDeveloperMode())
+        val offered =
+            when (val fetched = client.fetchApp(reference.base, reference.code)) {
+                is RegistryResult.Success -> fetched.value
+                is RegistryResult.Failure -> return UpdateResult.Failed(fetched.code.name)
+            }
+        val declared = store.declaration(app.id) ?: return UpdateResult.UpToDate
+        when (decideUpdate(app, declared, offered.manifest)) {
+            UpdateDecision.None -> return UpdateResult.UpToDate
+            is UpdateDecision.NeedsConsent -> return UpdateResult.NeedsConsent(offered.manifest.version)
+            UpdateDecision.Silent -> Unit
+        }
+        val registryName =
+            when (val fetched = client.fetchRegistry(reference.base)) {
+                is RegistryResult.Success -> fetched.value.name
+                is RegistryResult.Failure -> return UpdateResult.Failed(fetched.code.name)
+            }
+        val pending = Pending(reference, registryName, offered, reviewOf(reference, registryName, offered, null, app), client)
+        return when (val step = placing.withLock { install(pending) {} }) {
+            is Step.Stopped -> UpdateResult.Failed(step.failure.code)
+            is Step.Done -> UpdateResult.Updated(offered.manifest.version)
+        }
     }
 
     private suspend fun fetchPending(input: String): Step<Pending> {
@@ -180,25 +234,32 @@ class Installer(
             installedVersion = installed?.version,
         )
 
-    private suspend fun install(pending: Pending): Step<String> {
+    /** [report] receives the progress states; the review-sheet flow shows them, automatic updates ignore them. */
+    private suspend fun install(
+        pending: Pending,
+        report: (InstallState) -> Unit,
+    ): Step<String> {
         val review = pending.review
-        mutableState.value = InstallState.Downloading(review, progress = 0f)
-        val valid = download(pending).getOrReturn { return it }
-        mutableState.value = InstallState.Verifying(review)
+        report(InstallState.Downloading(review, progress = 0f))
+        val valid = download(pending, report).getOrReturn { return it }
+        report(InstallState.Verifying(review))
         val installed = store.find(valid.manifest.id)
         val pinnedKey = verify(pending, valid, installed).getOrReturn { return it }
         currentCoroutineContext().ensureActive()
-        mutableState.value = InstallState.Installing(review)
+        report(InstallState.Installing(review))
         return withContext(NonCancellable) { place(pending, valid, pinnedKey, installed) }
     }
 
-    private suspend fun download(pending: Pending): Step<PackageResult.Valid> {
+    private suspend fun download(
+        pending: Pending,
+        report: (InstallState) -> Unit,
+    ): Step<PackageResult.Valid> {
         val size = pending.app.size.toFloat()
         val job = currentCoroutineContext().job
         val download =
             pending.client.downloadPackage(pending.reference.base, pending.app) { bytes ->
                 job.ensureActive()
-                mutableState.value = InstallState.Downloading(pending.review, (bytes / size).coerceIn(0f, 1f))
+                report(InstallState.Downloading(pending.review, (bytes / size).coerceIn(0f, 1f)))
             }
         return when (download) {
             is PackageDownload.Verified -> Step.Done(download.validated)
@@ -241,7 +302,7 @@ class Installer(
         } finally {
             staging.deleteRecursively()
         }
-        if (installed != null && installed.version != manifest.version) {
+        if (installed != null && installed.version != manifest.version && !isOpen(manifest.id)) {
             File(directories.appsDirectory, "${installed.label}/${installed.version}").deleteRecursively()
         }
         return Step.Done(manifest.id)

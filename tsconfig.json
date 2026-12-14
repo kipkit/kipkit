@@ -10,6 +10,7 @@
     "packages/*/src",
     "packages/*/test",
     "packages/*/scripts",
-    "fixtures/**/*.ts"
+    "fixtures/**/*.ts",
+    "brand/*.ts"
   ]
 }

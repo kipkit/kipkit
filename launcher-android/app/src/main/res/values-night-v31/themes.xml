@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ splash: the launcher icon on the brand blue (colours from brand/generate.ts). -->
+    <style name="Theme.Kipkit" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/brand_tile_bottom</item>
+    </style>
+</resources>

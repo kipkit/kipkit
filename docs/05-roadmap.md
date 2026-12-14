@@ -30,6 +30,8 @@ Each phase unlocks only when the previous gate is met. If a gate is missed, stop
 
 **Gate:** 3 or more apps used daily for 2 weeks without install or notification failures.
 
+**Android alpha:** before that gate, the Android app ships publicly as a frontend-only alpha ([ADR 0012](adr/0012-app-backends-on-desktop-android-alpha-first.md)); its checklist lives in `STATUS.md`.
+
 ## Phase 2 — Tasks, full permissions and AI workflow
 
 - Background tasks with QuickJS.
@@ -40,9 +42,9 @@ Each phase unlocks only when the previous gate is met. If a gate is missed, stop
 
 **Gate:** 20 active external users and no security incident.
 
-## Phase 3 — Windows and install links
+## Phase 3 — Desktop launcher (Windows + Linux) and install links
 
-- Windows launcher (WebView2, tray, Task Scheduler).
+- Desktop launcher for Windows and Linux (macOS out of scope), with **app backends**: an app part that runs Node, Python or other server code and a local database next to the frontend ([ADR 0012](adr/0012-app-backends-on-desktop-android-alpha-first.md)). Stack decided in its own ADR.
 - Verified App Links for the production domain, `kipkit://` scheme.
 - `.xdc` (Webxdc) import with a local shim.
 - Public `llms.txt`.

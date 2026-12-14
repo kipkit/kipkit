@@ -71,6 +71,7 @@ fixtures/
   packages/invalid/  Packages EVERY implementation must reject (with expected error code)
   registry/          Fake registry tree for client tests
 skills/kipkit-app-builder/  Skill for AIs that build apps
+brand/             Logo geometry and generator (master SVG + Android icons)
 docs/              Documentation (see docs/README.md)
 ```
 
@@ -88,7 +89,8 @@ docs/              Documentation (see docs/README.md)
 | Regenerate types from schemas | `pnpm generate` |
 | Rebuild contract fixtures | `pnpm fixtures` |
 | Run the CLI from the repo | `pnpm kipkit <command>` |
-| Android tests + lint | `cd launcher-android && ./gradlew test ktlintCheck` |
+| Regenerate logo and app icons | `pnpm brand` (edit `brand/generate.ts`, never the generated files) |
+| Android tests + lint | `cd launcher-android && ./gradlew test ktlintCheck lintDebug` |
 | Android debug APK | `cd launcher-android && ./gradlew assembleDebug` |
 | Android instrumented (emulator running) | `cd launcher-android && ./gradlew :runtime:connectedDebugAndroidTest` |
 | Android E2E | `maestro test launcher-android/e2e` *(pending)* |

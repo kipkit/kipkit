@@ -33,6 +33,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.kipkit.launcher.runtime.auth.SignIn
 import dev.kipkit.launcher.runtime.auth.openInSystemBrowser
 import kotlinx.coroutines.launch
+import java.util.concurrent.CopyOnWriteArraySet
 
 private const val EXTRA_APP_ID = "dev.kipkit.launcher.runtime.APP_ID"
 private const val MESSAGE_PADDING_DP = 24
@@ -95,6 +96,7 @@ public class MiniAppActivity :
         webView = view
         root.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         session = MiniAppSession(app, host, this).also { it.start(view, lifecycleScope) }
+        host.appOpened(app.id)
     }
 
     override fun onExternalLink(uri: Uri) {
@@ -233,7 +235,11 @@ public class MiniAppActivity :
             appId: String,
         ): Intent = Intent(context, MiniAppActivity::class.java).putExtra(EXTRA_APP_ID, appId)
 
-        private val running = mutableSetOf<MiniAppActivity>()
+        // Changed on the main thread only; read from any thread by isOpen.
+        private val running = CopyOnWriteArraySet<MiniAppActivity>()
+
+        /** Whether a window of [appId] is open: its files must stay in place until it closes. Any thread. */
+        public fun isOpen(appId: String): Boolean = running.any { it.appId == appId }
 
         /** Destroys the WebView and closes every open [MiniAppActivity] of [appId], before its data is cleared or removed. Main thread only. */
         public fun close(appId: String) {

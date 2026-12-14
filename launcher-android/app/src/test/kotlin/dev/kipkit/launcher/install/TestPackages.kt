@@ -34,10 +34,12 @@ class TestApp(
     private val rotationFrom: AuthorKey? = null,
     private val extraFiles: Map<String, ByteArray> = emptyMap(),
     private val replacedAfterSigning: Map<String, ByteArray> = emptyMap(),
+    permissions: List<String> = listOf("notifications"),
 ) {
     val manifestJson =
         """{"manifestVersion":1,"id":"$id","name":"Test app","version":"$version","author":{"name":"Test Author"},""" +
-            """"icon":"icon.png","minHostApi":1,"permissions":["notifications"],"network":{"connect":["api.example.com"]}}"""
+            """"icon":"icon.png","minHostApi":1,"permissions":[${permissions.joinToString(",") { "\"$it\"" }}],""" +
+            """"network":{"connect":["api.example.com"]}}"""
 
     private val contentFiles: Map<String, ByteArray> =
         mapOf("manifest.json" to manifestJson.toByteArray(), "icon.png" to icon, "index.html" to "<html></html>".toByteArray()) + extraFiles

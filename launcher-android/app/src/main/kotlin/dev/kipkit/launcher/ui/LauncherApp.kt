@@ -79,6 +79,7 @@ private fun Home(
     val context = LocalContext.current
     val apps by viewModel.apps.collectAsStateWithLifecycle()
     val installTile by viewModel.installTile.collectAsStateWithLifecycle()
+    val updates by viewModel.updatesAwaitingConsent.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val canPin = remember { viewModel.isPinSupported }
     var pending by rememberSaveable { mutableStateOf<Pair<Confirmation, String>?>(null) }
@@ -88,6 +89,7 @@ private fun Home(
     }
     HomeScreen(
         apps = apps,
+        updates = updates,
         installTile = installTile,
         isResolving = installState is InstallState.Resolving,
         iconFileOf = viewModel::iconFile,
@@ -101,6 +103,7 @@ private fun Home(
                 onAddToHomeScreen = addToHomeScreen,
                 onClearData = { pending = Confirmation.ClearData to it.id },
                 onUninstall = { pending = Confirmation.Uninstall to it.id },
+                onUpdate = viewModel::reviewUpdate,
                 onCancelInstall = { isCancelOpen = true },
                 onTileAnimationEnd = viewModel::finishTileAnimation,
             ),

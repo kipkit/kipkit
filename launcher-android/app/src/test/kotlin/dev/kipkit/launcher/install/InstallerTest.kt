@@ -37,9 +37,17 @@ class InstallerTest {
     @AfterEach
     fun stopRegistry() = registry.close()
 
+    private val openApps = mutableSetOf<String>()
+
     private fun newInstaller(): Installer {
         cacheDirectory.mkdirs()
-        return Installer(store, settings, InstallDirectories(appsDirectory, cacheDirectory), io = Dispatchers.Unconfined)
+        return Installer(
+            store,
+            settings,
+            InstallDirectories(appsDirectory, cacheDirectory),
+            io = Dispatchers.Unconfined,
+            isOpen = { it in openApps },
+        )
     }
 
     private fun install(
@@ -57,7 +65,8 @@ class InstallerTest {
         key: AuthorKey = authorKey,
         rotationFrom: AuthorKey? = null,
         replacedAfterSigning: Map<String, ByteArray> = emptyMap(),
-    ) = TestApp(APP_ID, version, key, icon, rotationFrom, replacedAfterSigning = replacedAfterSigning)
+        permissions: List<String> = listOf("notifications"),
+    ) = TestApp(APP_ID, version, key, icon, rotationFrom, replacedAfterSigning = replacedAfterSigning, permissions = permissions)
 
     private fun failureCode(state: InstallState): String = (state as InstallState.Failed).failure.code
 
@@ -213,6 +222,79 @@ class InstallerTest {
         assertEquals(authorKey.publicKey, row.pinnedKey)
         assertEquals(installedAt, row.installedAt)
         assertEquals(listOf("1.1.0"), File(appsDirectory, appLabel(APP_ID)).list().orEmpty().toList())
+    }
+
+    @Test
+    fun `an automatic update with nothing new to consent to installs without the sheet`() {
+        registry.publish(app("1.0.0"))
+        install()
+        registry.publish(app("1.1.0"))
+        val installer = newInstaller()
+
+        val result = runBlocking { installer.update(store.rows.getValue(APP_ID).app) }
+
+        assertEquals(UpdateResult.Updated("1.1.0"), result)
+        assertEquals(InstallState.Idle, installer.state.value)
+        assertEquals(
+            "1.1.0",
+            store.rows
+                .getValue(APP_ID)
+                .app.version,
+        )
+        assertEquals(listOf("1.1.0"), File(appsDirectory, appLabel(APP_ID)).list().orEmpty().toList())
+    }
+
+    @Test
+    fun `an automatic update keeps the old files while a window of the app is open`() {
+        registry.publish(app("1.0.0"))
+        install()
+        registry.publish(app("1.1.0"))
+        openApps += APP_ID
+
+        runBlocking { newInstaller().update(store.rows.getValue(APP_ID).app) }
+
+        assertEquals(setOf("1.0.0", "1.1.0"), File(appsDirectory, appLabel(APP_ID)).list().orEmpty().toSet())
+        assertEquals(
+            "1.1.0",
+            store.rows
+                .getValue(APP_ID)
+                .app.version,
+        )
+    }
+
+    @Test
+    fun `SEC-PKG-14 an automatic update that adds a permission is not installed`() {
+        registry.publish(app("1.0.0"))
+        install()
+        registry.publish(app("1.1.0", permissions = listOf("notifications", "auth")))
+
+        val result = runBlocking { newInstaller().update(store.rows.getValue(APP_ID).app) }
+
+        assertEquals(UpdateResult.NeedsConsent("1.1.0"), result)
+        assertEquals(
+            "1.0.0",
+            store.rows
+                .getValue(APP_ID)
+                .app.version,
+        )
+        assertEquals(listOf("1.0.0"), File(appsDirectory, appLabel(APP_ID)).list().orEmpty().toList())
+    }
+
+    @Test
+    fun `an automatic update signed with another key is refused like any install`() {
+        registry.publish(app("1.0.0"))
+        install()
+        registry.publish(app("1.1.0", key = AuthorKey()))
+
+        val result = runBlocking { newInstaller().update(store.rows.getValue(APP_ID).app) }
+
+        assertEquals(UpdateResult.Failed("E_KEY_MISMATCH"), result)
+        assertEquals(
+            "1.0.0",
+            store.rows
+                .getValue(APP_ID)
+                .app.version,
+        )
     }
 
     @Test

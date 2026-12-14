@@ -1,6 +1,7 @@
 package dev.kipkit.launcher.install
 
 import dev.kipkit.launcher.runtime.AppKeyValueStore
+import dev.kipkit.launcher.storage.AppDeclaration
 import dev.kipkit.launcher.storage.AppInstall
 import dev.kipkit.launcher.storage.AppStore
 import dev.kipkit.launcher.storage.StoredApp
@@ -81,6 +82,9 @@ class FakeAppStore : AppStore {
     var schedulesCleared = mutableListOf<String>()
 
     override suspend fun find(appId: String): StoredApp? = rows[appId]?.app
+
+    override suspend fun declaration(appId: String): AppDeclaration? =
+        rows[appId]?.let { row -> AppDeclaration(row.permissions.toSet(), row.networkRules.map { it.pattern }.toSet()) }
 
     override suspend fun save(install: AppInstall) {
         check(!failOnSave) { "database is full" }

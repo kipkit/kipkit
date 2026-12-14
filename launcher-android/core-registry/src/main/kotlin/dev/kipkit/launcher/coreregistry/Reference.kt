@@ -89,7 +89,7 @@ private fun queryParameters(rawQuery: String?): Map<String, String> =
     rawQuery.orEmpty().split('&').filter { it.isNotEmpty() }.associate { pair ->
         val name = pair.substringBefore('=')
         val value = pair.substringAfter('=', "")
-        URLDecoder.decode(name, Charsets.UTF_8) to URLDecoder.decode(value, Charsets.UTF_8)
+        URLDecoder.decode(name, "UTF-8") to URLDecoder.decode(value, "UTF-8") // Charset overload: API 33
     }
 
 private fun parseDeepLink(

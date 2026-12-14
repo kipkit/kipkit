@@ -1,6 +1,6 @@
 # Registry protocol
 
-**Status:** Draft · **Protocol:** 1 · **Version:** 1.1 · **Last updated:** 2026-12-12
+**Status:** Draft · **Protocol:** 1 · **Version:** 1.2 · **Last updated:** 2026-12-13
 **Depends on:** [`package-format.md`](package-format.md), [`signing.md`](signing.md) · **Schema:** [`../schemas/registry-app.schema.json`](../schemas/registry-app.schema.json)
 
 ## Summary
@@ -90,10 +90,12 @@ Package rule failures keep their `package-format.md` codes. Timeouts apply per r
 
 ## Updates
 
-- The launcher checks `apps/{code}.json` when the app is opened (1 h cache) and once a day in the background.
-- Only a **greater** version is accepted (`E_DOWNGRADE`).
-- If the new version adds permissions or network domains, it waits for consent; meanwhile the old one keeps running.
+- The launcher checks `apps/{code}.json` of each app installed from a registry when the app is opened and when the launcher home is shown, at most once per hour per app, and once a day in the background.
+- Only a **greater** version of the **same** app `id` is an update (`E_DOWNGRADE`); a code that now points to another app is ignored.
+- An update that declares no permission and no network host the installed version did not (revoked permissions count as declared) installs without asking, with the same download and verification as any install.
+- If the new version adds permissions or network domains, it waits for consent through the review sheet; meanwhile the old one keeps running (SEC-PKG-14).
 - The signing key MUST match the pinned one, unless a valid rotation is included (`signing.md`).
+- A failed check or update changes nothing and is retried at the next check.
 
 ## HTTP requirements
 

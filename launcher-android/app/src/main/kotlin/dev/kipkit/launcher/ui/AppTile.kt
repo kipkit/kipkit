@@ -60,6 +60,7 @@ private val ICON_SIZE = 64.dp
 private val TILE_SIZE = 76.dp
 private val CANCEL_BADGE_SIZE = 22.dp
 private val CANCEL_CROSS_SIZE = 9.dp
+private val UPDATE_BADGE_SIZE = 14.dp
 private const val CROSS_STROKE_PX = 3f
 private const val UNFILLED_SCRIM_ALPHA = 0.7f
 private const val FILL_SMOOTHING_MILLIS = 300
@@ -82,6 +83,8 @@ fun AppTile(
     entry: GridEntry,
     iconFile: File?,
     canPin: Boolean,
+    /** A newer version that waits for consent, or `null`. */
+    update: String?,
     actions: HomeActions,
 ) {
     val tile = entry.tile
@@ -116,6 +119,7 @@ fun AppTile(
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(TILE_SIZE)) {
                 TileIcon(entry, iconFile)
                 if (tile?.phase == TilePhase.Downloading) CancelBadge()
+                if (update != null && tile == null) UpdateBadge()
             }
             Text(
                 text = entry.name,
@@ -129,6 +133,7 @@ fun AppTile(
         if (app != null) {
             DropdownMenu(expanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
                 MenuItem("Open", onDismiss = { isMenuOpen = false }) { actions.onOpen(app) }
+                if (update != null) MenuItem("Update to $update", onDismiss = { isMenuOpen = false }) { actions.onUpdate(app) }
                 if (canPin) MenuItem("Add to home screen", onDismiss = { isMenuOpen = false }) { actions.onAddToHomeScreen(app) }
                 MenuItem("Clear data", onDismiss = { isMenuOpen = false }) { actions.onClearData(app) }
                 MenuItem("Uninstall", onDismiss = { isMenuOpen = false }) { actions.onUninstall(app) }
@@ -265,6 +270,19 @@ private fun BoxScope.CancelBadge() {
             drawLine(stroke, Offset(size.width, 0f), Offset(0f, size.height), strokeWidth = CROSS_STROKE_PX)
         }
     }
+}
+
+/** A dot on the icon: a newer version waits for the user to review it (long press → Update). */
+@Composable
+private fun BoxScope.UpdateBadge() {
+    Box(
+        modifier =
+            Modifier
+                .align(Alignment.TopEnd)
+                .size(UPDATE_BADGE_SIZE)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+    )
 }
 
 @Composable

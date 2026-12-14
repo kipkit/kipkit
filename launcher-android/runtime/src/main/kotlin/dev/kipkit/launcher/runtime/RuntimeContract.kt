@@ -21,6 +21,9 @@ public interface RuntimeHost {
 
     /** Developer mode enables WebView remote debugging. */
     public val developerMode: Boolean
+
+    /** An installed app was opened in a window: the launcher may look for an update of it. */
+    public fun appOpened(appId: String) {}
 }
 
 /** Implemented by the launcher's `Application` class. */

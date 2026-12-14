@@ -78,7 +78,7 @@ internal fun substituteRedirectUri(
     url: String,
     redirectUri: String,
 ): String {
-    val encoded = URLEncoder.encode(redirectUri, Charsets.UTF_8)
+    val encoded = URLEncoder.encode(redirectUri, "UTF-8") // the Charset overload needs API 33
     return PLACEHOLDER.replace(url) { encoded }
 }
 

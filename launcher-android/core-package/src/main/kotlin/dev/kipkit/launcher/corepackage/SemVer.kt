@@ -57,3 +57,9 @@ internal fun compareVersions(
             .firstOrNull { it != 0 }
     return core ?: comparePreRelease(first.preRelease, second.preRelease)
 }
+
+/** True when [candidate] has higher SemVer precedence than [installed]; false when either is malformed. */
+public fun isNewerVersion(
+    candidate: String,
+    installed: String,
+): Boolean = (compareVersions(candidate, installed) ?: 0) > 0

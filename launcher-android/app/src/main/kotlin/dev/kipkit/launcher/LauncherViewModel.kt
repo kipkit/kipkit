@@ -69,6 +69,19 @@ class LauncherViewModel(
 
     val developerMode: StateFlow<Boolean> = settings.developerMode
 
+    /** App id to the newer version that waits for the user's consent (it declares new permissions or network hosts). */
+    val updatesAwaitingConsent: StateFlow<Map<String, String>> = container.updates.awaitingConsent
+
+    /** The launcher home is visible: look for updates of the apps that are due. */
+    fun checkUpdates() = container.checkUpdates()
+
+    /** Shows the review sheet of the newer version, which lists what it asks for. */
+    fun reviewUpdate(app: StoredApp) {
+        val base = app.registryBase ?: return
+        val code = app.code ?: return
+        submit("$base/i/$code")
+    }
+
     private fun askNotificationPermissionAfter(state: InstallState) {
         if (state is InstallState.Downloading) installingReview = state.review
         if (state !is InstallState.Installed) return

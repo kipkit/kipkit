@@ -25,7 +25,7 @@ Prove the full loop end to end:
 | --- | --- |
 | CLI: `keys`, `new` (vanilla template), `validate`, `pack` (signed, deterministic), `registry init`, `targets` (folder only), `publish`, `serve`, `doctor` | `kipkit dev` with permission panel, SSH/hosted targets, `login`, `open` |
 | SDK: `host.has`, `host.app`, `host.storage`, `host.notify`, `host.schedule`, `host.cancel`, `host.scheduled`, browser polyfill | `secrets`, `files`, `clipboard`, background tasks (QuickJS) |
-| Android: app grid, add via paste or QR, review sheet, download + verify (SHA-256, signature, key TOFU, version), install animation, run in WebView, uninstall, clear data | Automatic updates (MVP updates by reinstalling a higher version), key rotation, App Links, `.kip` file import |
+| Android: app grid, add via paste or QR, review sheet, download + verify (SHA-256, signature, key TOFU, version), install animation, run in WebView, uninstall, clear data | Daily background update check (the MVP checks when the launcher or the app opens), key rotation, App Links, `.kip` file import |
 | Notifications: immediate + inexact scheduled, one channel per app, rescheduled after reboot | Exact alarms (`notifications.exact`) |
 | MCP: `kipkit_status`, `kipkit_validate`, `kipkit_pack`, `kipkit_publish` | Other MCP tools |
 | Tests: contract fixtures, `SEC-*` listed per milestone, E2E-01, E2E-03, E2E-04 | Remaining E2E, Windows, backend |

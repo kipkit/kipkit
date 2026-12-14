@@ -15,5 +15,6 @@ Immutable records of why things are the way they are. To change a decision, writ
 | [0009](0009-own-strict-zip-reader-and-platform-crypto.md) | Own strict ZIP reader and platform crypto in every validator | Accepted |
 | [0010](0010-project-name-kipkit.md) | Name the project Kipkit | Accepted |
 | [0011](0011-generic-browser-sign-in.md) | Sign-in is one generic browser primitive, not per-provider code | Accepted |
+| [0012](0012-app-backends-on-desktop-android-alpha-first.md) | App backends run on the desktop launcher; Android ships a frontend-only alpha first | Accepted |
 
 Template: [`0000-template.md`](0000-template.md).

@@ -33,6 +33,12 @@ public data class NetworkRule(
     val lan: Boolean,
 )
 
+/** What an installed app declared: every permission with a grant row (granted or revoked) and its network patterns. */
+public data class AppDeclaration(
+    val permissions: Set<String>,
+    val networkPatterns: Set<String>,
+)
+
 public data class RegistryRecord(
     val base: String,
     val name: String,
@@ -84,6 +90,9 @@ private fun StoredApp.toEntity(): AppEntity =
 public interface AppStore {
     public suspend fun find(appId: String): StoredApp?
 
+    /** `null` when [appId] is not installed. */
+    public suspend fun declaration(appId: String): AppDeclaration?
+
     /** Writes the app, its grants, network rules and registry in one transaction. */
     public suspend fun save(install: AppInstall)
 
@@ -104,6 +113,11 @@ public class AppRepository internal constructor(
     public suspend fun all(): List<StoredApp> = dao.all().map(AppEntity::toStored)
 
     override suspend fun find(appId: String): StoredApp? = dao.find(appId)?.toStored()
+
+    override suspend fun declaration(appId: String): AppDeclaration? {
+        if (dao.find(appId) == null) return null
+        return AppDeclaration(dao.grants(appId).map { it.permission }.toSet(), dao.networkPatterns(appId).toSet())
+    }
 
     public fun directoryOf(app: StoredApp): File = File(appsDirectory, "${app.label}/${app.version}")
 

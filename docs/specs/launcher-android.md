@@ -1,6 +1,6 @@
 # Android launcher
 
-**Status:** Draft · **Version:** 1.4 · **Last updated:** 2026-12-12
+**Status:** Draft · **Version:** 1.5 · **Last updated:** 2026-12-13
 **Depends on:** all specs in `docs/specs/`, [`../02-security.md`](../02-security.md)
 
 > The launcher is a **regular Android app** (normal icon in the phone's app drawer). It does not replace the system home screen. "App grid" below means the grid of installed mini apps **inside** the launcher. See [ADR 0008](../adr/0008-regular-android-app-and-pc-as-registry.md).
@@ -141,6 +141,8 @@ Rules the implementation fixes:
 - TOFU pinning, downgrade and rotation follow [`signing.md`](signing.md) → Verification.
 - Disk or database failures while installing fail with `E_INSTALL_FAILED` and leave nothing behind (SEC-PKG-13). Updates write the new version directory, then the database, then delete the old directory; any failure rolls back.
 - At startup the launcher removes `cacheDir/install-*` and app directories with no database row before accepting installs.
+- **Updates** ([`registry-protocol.md`](registry-protocol.md#updates)): the check runs when the home screen starts and when an app window opens. An update with nothing new to consent to installs silently, with no tile and no sheet. If a window of the app is open, its old version directory stays until the next startup sweep, so the open page keeps working and the next open runs the new version. An update that needs consent shows a dot on the tile and an *Update to {version}* item in its menu, which resolves the code again and opens the review sheet; nothing is downloaded before consent.
+- **Known limits (v1):** no daily background check yet (it comes with background tasks); the `autoUpdate` column is not read, so every registry app updates (the per-app switch comes with the app settings screen); `pending_updates` is unused because consent re-downloads.
 - `allowBackup="false"`: the database and the files could otherwise be restored out of sync. Cleartext is allowed only to `127.0.0.1` (network security config) and only in developer mode.
 
 Inputs: paste field in the app grid, QR scanner, `kipkit://install` links, App Links on the production domain (phase 3), text shared to the launcher (`ACTION_SEND`), and opening `.kip` files through the system picker.

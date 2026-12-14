@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.kipkit.launcher.corepackage.isNewerVersion
 import dev.kipkit.launcher.install.InstallTile
 import dev.kipkit.launcher.install.gridEntries
 import dev.kipkit.launcher.storage.StoredApp
@@ -45,6 +46,7 @@ class HomeActions(
     val onAddToHomeScreen: (StoredApp) -> Unit,
     val onClearData: (StoredApp) -> Unit,
     val onUninstall: (StoredApp) -> Unit,
+    val onUpdate: (StoredApp) -> Unit,
     val onCancelInstall: () -> Unit,
     val onTileAnimationEnd: () -> Unit,
 )
@@ -53,6 +55,8 @@ class HomeActions(
 @Composable
 fun HomeScreen(
     apps: List<StoredApp>?,
+    /** App id to a newer version that waits for consent. */
+    updates: Map<String, String>,
     installTile: InstallTile?,
     isResolving: Boolean,
     iconFileOf: (StoredApp) -> File,
@@ -85,7 +89,8 @@ fun HomeScreen(
                     item(span = { GridItemSpan(maxLineSpan) }) { ResolvingCard() }
                 }
                 items(entries, key = { it.appId }) { entry ->
-                    AppTile(entry, entry.app?.let(iconFileOf), canPin, actions)
+                    val update = entry.app?.let { app -> updates[app.id]?.takeIf { isNewerVersion(it, app.version) } }
+                    AppTile(entry, entry.app?.let(iconFileOf), canPin, update, actions)
                 }
             }
         }

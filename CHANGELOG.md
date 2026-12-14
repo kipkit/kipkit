@@ -15,6 +15,8 @@ Each versioned component is tagged with a prefix: `[format]`, `[sdk]`, `[registr
 - `[all]` Project renamed from the working name `wapp` to **Kipkit** (ADR 0010): CLI `kipkit`, scope `@kipkit/*`, extension `.kip`, `kipkit://` links, `dev.kipkit.launcher`.
 
 ### Added
+- `[android]` Kipkit logo: adaptive launcher icon with themed (monochrome) variant, notification icon, Android 12 splash on the brand blue. Generated from `brand/generate.ts`.
+- `[android]` Automatic updates: the launcher checks each registry app when the home screen or the app opens (at most hourly), installs updates that ask for nothing new silently, and marks the ones with new permissions or hosts for review (SEC-PKG-14, registry protocol 1.2, launcher spec 1.5). An open app keeps its old files until it closes.
 - `[android]` M7 local notifications: `host.notify`, `host.schedule` (daily/weekly repeats across DST), `host.cancel`, `host.scheduled`; per-app channel, reboot and update re-registration, quotas and rate limit (SEC-STO-02, SEC-BG-04); `resume`/`pause` events (launcher spec 1.4).
 - `[sdk]` `host.on('resume' | 'pause')` in the bridge and the browser polyfill; `host.scheduled()` also returns `title` and `body`.
 - `[android]` `<input type=file>` opens the system picker when the app holds `files.read` (SEC-RT-18); before it was always denied.
@@ -42,3 +44,6 @@ Each versioned component is tagged with a prefix: `[format]`, `[sdk]`, `[registr
 - `[registry]` Spec 1.1: client error codes, code parsing and developer-mode loopback rules.
 - `[android]` `:core-package`: Kotlin validator passing the same fixtures as TS, plus SemVer and update checks (`E_DOWNGRADE`, `E_KEY_MISMATCH`).
 - `[format]` Spec 1.1: error codes `E_PKG_CORRUPT` and `E_PKG_BAD_ICON`, a fixed validation order, directory entries, unique task ids (ADR 0009).
+### Fixed
+- `[android]` Crash on Android 8–12 when signing in (`host.auth`) or opening an install link with query parameters: three calls used Java APIs that exist only from Android 13. Android lint now runs with the Android checks.
+

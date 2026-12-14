@@ -88,6 +88,7 @@ Each row is a mandatory test. The test name in code MUST start with its ID (`SEC
 | SEC-PKG-11 | Author file in `_kipkit/` | `E_PKG_BAD_PATH` | T A B |
 | SEC-PKG-12 | Unknown permission in the manifest | `E_MANIFEST_INVALID` | T A B |
 | SEC-PKG-13 | Failure halfway through install | No partial app or stray files remain | A W |
+| SEC-PKG-14 | Automatic update that adds a permission or network host, is not newer, or has another app `id` | Not installed without the review sheet | A W |
 
 ### Signature (`SEC-SIG`)
 

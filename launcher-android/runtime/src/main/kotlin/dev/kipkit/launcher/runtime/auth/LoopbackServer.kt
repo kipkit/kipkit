@@ -139,7 +139,7 @@ private fun readHead(input: InputStream): String? {
         if (next < 0) return if (buffer.size() == 0) null else ""
         buffer.write(next)
         lastFour = (lastFour shl Byte.SIZE_BITS) or next
-        if (lastFour == HEAD_END) return buffer.toString(Charsets.ISO_8859_1)
+        if (lastFour == HEAD_END) return buffer.toString("ISO-8859-1") // the Charset overload needs API 33
     }
     return ""
 }

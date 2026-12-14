@@ -3,7 +3,7 @@
 **Status:** Draft · **Version:** 0 · **Last updated:** 2026-12-12
 **Depends on:** [`launcher-android.md`](launcher-android.md) (reference behaviour)
 
-> Phase 3. This draft only fixes how Android decisions translate. Observable behaviour MUST match Android; any difference is documented here.
+> Phase 3. **Reopened by [ADR 0012](../adr/0012-app-backends-on-desktop-android-alpha-first.md):** the desktop launcher must run on Windows and Linux and host app backends, so the C# + WinUI choice below is no longer settled. This draft only fixes how Android decisions translate. Observable behaviour MUST match Android; any difference is documented here.
 
 | Aspect | Android | Windows |
 | --- | --- | --- |
