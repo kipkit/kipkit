@@ -45,6 +45,12 @@ internal abstract class AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertNetworkRules(rules: List<NetworkRuleEntity>)
 
+    @Query("DELETE FROM tasks WHERE appId = :appId")
+    abstract suspend fun deleteTasks(appId: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun insertTasks(tasks: List<TaskEntity>)
+
     @Upsert
     abstract suspend fun upsertRegistry(registry: RegistryEntity)
 
@@ -72,6 +78,7 @@ internal abstract class AppDao {
         declaredPermissions: List<String>,
         networkRules: List<NetworkRuleEntity>,
         registry: RegistryEntity?,
+        tasks: List<TaskEntity>,
     ) {
         val grantsBefore = grants(app.id).associate { it.permission to it.granted }
         deleteLibrary(app.id)
@@ -80,6 +87,8 @@ internal abstract class AppDao {
         insertGrants(mergeGrants(declaredPermissions, grantsBefore).map { GrantEntity(app.id, it.first, it.second) })
         deleteNetworkRules(app.id)
         insertNetworkRules(networkRules)
+        deleteTasks(app.id)
+        insertTasks(tasks)
         if (registry != null && findRegistry(registry.base) == null) upsertRegistry(registry)
     }
 }
@@ -191,4 +200,28 @@ internal abstract class ScheduleDao {
         if (!isWithinScheduleQuota(count(schedule.appId), find(schedule.appId, schedule.id) != null)) throw QuotaExceededException()
         upsert(schedule)
     }
+}
+
+@Dao
+internal abstract class TaskDao {
+    @Query("SELECT * FROM tasks ORDER BY appId, taskId")
+    abstract suspend fun all(): List<TaskEntity>
+
+    @Query("SELECT * FROM tasks WHERE appId = :appId ORDER BY taskId")
+    abstract suspend fun forApp(appId: String): List<TaskEntity>
+
+    @Query("SELECT * FROM tasks WHERE appId = :appId AND taskId = :taskId")
+    abstract suspend fun find(
+        appId: String,
+        taskId: String,
+    ): TaskEntity?
+
+    @Query("UPDATE tasks SET lastRun = :lastRun, failures = :failures, enabled = :enabled WHERE appId = :appId AND taskId = :taskId")
+    abstract suspend fun recordRun(
+        appId: String,
+        taskId: String,
+        lastRun: Long,
+        failures: Int,
+        enabled: Boolean,
+    )
 }

@@ -41,7 +41,7 @@ Reference: `docs/specs/sdk-api.md`, `docs/specs/package-format.md` and `docs/spe
 
 ## Available now (MVP)
 
-`host.has`, `host.app`, `host.on` (`resume`/`pause`), `host.storage`, `host.notify`, `host.schedule` (inexact; permission `notifications`), `host.cancel`, `host.scheduled`, `host.auth` (sign-in). Secrets, files, clipboard and background `tasks` are not available yet: packages declaring them still install, but `host.has()` returns `false`.
+`host.has`, `host.app`, `host.on` (`resume`/`pause`), `host.storage`, `host.notify`, `host.schedule` (inexact; permission `notifications`), `host.cancel`, `host.scheduled`, `host.auth` (sign-in) and background `tasks` (below; `host.has('background')`). Secrets, files and clipboard are not available yet: packages declaring them still install, but `host.has()` returns `false`.
 
 ### Sign in with an account (Google, GitHub, Microsoft, company SSO…)
 
@@ -64,9 +64,35 @@ if (host.has('auth')) {
 - A token endpoint without CORS (GitHub's) cannot be called from the app: omit `tokenEndpoint`, take `code`, `codeVerifier` and `redirectUri` from the result and exchange them on the app's own backend.
 - Handle `OAuthError` (`error`, `description`; `access_denied` means the user declined) and `HostError` `E_CANCELLED` (browser closed or timeout).
 
+### Background tasks ("every 15-30 minutes, ask my server, notify")
+
+Declare permissions `background` and `notifications`, the server in `network.connect`, and the task in the manifest; write **one self-contained file** (bundle imports; no DOM, no timers, no global `fetch`, no other files):
+
+```json
+"permissions": ["background", "notifications"],
+"network": { "connect": ["api.example.com"] },
+"tasks": [{ "id": "check-news", "script": "tasks/check.js", "every": "30m", "requiresNetwork": true }]
+```
+
+```js
+// tasks/check.js
+export default async function run(ctx) {                  // ctx: storage, notify, fetch, now, lastRun, taskId
+  const token = await ctx.storage.get('token');           // the app saved it with host.storage
+  if (!token) return;
+  const res = await ctx.fetch('https://api.example.com/news?since=' + (ctx.lastRun ?? 0), {
+    headers: { Authorization: 'Bearer ' + token },
+  });
+  if (!res.ok) throw new Error('server said ' + res.status);   // a thrown error is a failed run
+  const { count } = await res.json();
+  if (count > 0) await ctx.notify({ title: 'News', body: count + ' new', tag: 'news' });
+}
+```
+
+Rules: HTTPS to declared hosts only; 30 s and 32 MiB per run; at most 20 notifications per hour (shared with the app); `every` at least `15m` and Android may delay it (say "about every 15-30 minutes", never promise exact times); 5 failed runs in a row switch the task off, so make the script tolerate an empty or offline server (return, do not throw, when there is nothing to do). Tasks read the same `host.storage` as the app, so the app must save what the task needs (tokens entered by the user, last seen ids) there. `import type { TaskContext } from '@kipkit/sdk'` gives the types.
+
 ### Reminders from the app's data (notifications)
 
-Reminders are **local**: the app schedules them on the phone while it is open (no server push, no background tasks yet). For apps with data (events, deadlines), sync them every time the data changes and on `resume`:
+Reminders are **local**: the app schedules them on the phone while it is open (no server push; for "ask my server if there is news" use a background task, below). For apps with data (events, deadlines), sync them every time the data changes and on `resume`:
 
 ```js
 const PREFIX = 'ev-';                                   // one prefix per kind of reminder
@@ -107,7 +133,7 @@ host.on('resume', () => syncReminders(loadEvents()));   // also call it (debounc
 
 ## Limits to design around
 
-- Background tasks: minimum every 15 minutes, 30 s per run, no DOM. Put shared state in `host.storage` (tasks cannot read IndexedDB).
+- Background tasks: minimum every 15 minutes (Android may delay runs), 30 s and 32 MiB per run, no DOM, one file. Put shared state in `host.storage` (tasks cannot read IndexedDB). No `ctx.secrets` yet.
 - Scheduled notifications may fire within a window unless `notifications.exact` is granted.
 - Storage: 10 MiB KV per app; larger data in IndexedDB/OPFS (app only).
 - Package: ≤ 50 MiB compressed.

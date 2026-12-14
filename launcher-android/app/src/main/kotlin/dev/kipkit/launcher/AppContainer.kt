@@ -8,6 +8,7 @@ import dev.kipkit.launcher.install.InstallDirectories
 import dev.kipkit.launcher.install.InstallSettings
 import dev.kipkit.launcher.install.Installer
 import dev.kipkit.launcher.install.NotificationWiper
+import dev.kipkit.launcher.install.TaskWiper
 import dev.kipkit.launcher.install.WebDataWiper
 import dev.kipkit.launcher.install.sweepOrphans
 import dev.kipkit.launcher.library.LibraryCatalogs
@@ -18,6 +19,7 @@ import dev.kipkit.launcher.runtime.MiniAppActivity
 import dev.kipkit.launcher.runtime.MiniAppWebData
 import dev.kipkit.launcher.runtime.RuntimeHost
 import dev.kipkit.launcher.runtime.auth.SignIn
+import dev.kipkit.launcher.scheduler.TaskEngine
 import dev.kipkit.launcher.selfupdate.LauncherUpdater
 import dev.kipkit.launcher.selfupdate.ReleaseChannel
 import dev.kipkit.launcher.selfupdate.SelfInstaller
@@ -26,6 +28,9 @@ import dev.kipkit.launcher.selfupdate.UpdateCheck
 import dev.kipkit.launcher.selfupdate.UpdateDownload
 import dev.kipkit.launcher.shortcut.AppShortcuts
 import dev.kipkit.launcher.storage.LauncherStorage
+import dev.kipkit.launcher.tasks.BackgroundTasks
+import dev.kipkit.launcher.tasks.TaskScheduling
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -54,11 +59,24 @@ class AppContainer(
                 },
             directories = directories,
             isOpen = MiniAppActivity::isOpen,
+            onPlaced = ::syncTasks,
         )
 
     val updates = AppUpdates(installedApps = { storage.apps.all() }, updater = { installer.update(it) })
 
     val notifications = LauncherNotifications(application, storage.apps, storage.schedules)
+
+    private val taskScheduling = TaskScheduling(application, storage.apps, storage.tasks)
+
+    val backgroundTasks =
+        BackgroundTasks(
+            storage.apps,
+            storage.tasks,
+            storage.keyValueStore,
+            notifications,
+            taskScheduling,
+            TaskEngine(OkHttpClient()),
+        )
 
     val cleaner =
         AppCleaner(
@@ -67,6 +85,7 @@ class AppContainer(
             webData = WebDataWiper { appId -> clearWebData(appId) },
             notifications = NotificationWiper { appId, deleteChannel -> notifications.clear(appId, deleteChannel) },
             appsDirectory = directories.appsDirectory,
+            tasks = TaskWiper { appId -> taskScheduling.cancel(appId) },
         )
 
     val shortcuts = AppShortcuts(application)
@@ -114,6 +133,18 @@ class AppContainer(
 
     init {
         background.launch { notifications.reregisterAll() }
+        background.launch { runCatching { taskScheduling.syncAll() }.onFailure { if (it is CancellationException) throw it } }
+    }
+
+    /** Registers the background tasks of an app that was just installed or updated; a failure here must not undo the install. */
+    private suspend fun syncTasks(appId: String) {
+        try {
+            taskScheduling.sync(appId)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            // The next launcher start registers them again.
+        }
     }
 
     /** Checks for a launcher update now, for the Settings button. */

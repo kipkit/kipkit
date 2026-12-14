@@ -1,6 +1,6 @@
 # `host.*` SDK and bridge protocol
 
-**Status:** Draft · **Host API:** 1 · **Version:** 1.2 · **Last updated:** 2026-12-13
+**Status:** Draft · **Host API:** 1 · **Version:** 1.3 · **Last updated:** 2026-12-15
 **Depends on:** [`permissions.md`](permissions.md), [`package-format.md`](package-format.md)
 
 ## Usage
@@ -16,7 +16,7 @@ if (host.has("schedule")) {
 - In the launcher, `@kipkit/sdk` talks to the native bridge.
 - In a browser, it uses a **polyfill** that implements what it can with web APIs and returns `E_NOT_SUPPORTED` for the rest.
 - Apps MUST check `host.has()` and keep working without the capability.
-- MVP: the SDK implements `apiVersion`, `runtime`, `app`, `has`, `storage`, `notify`, `schedule`, `cancel`, `scheduled`, `on` and `auth`. The rest of this page is phase 2 (see [`../../MVP.md`](../../MVP.md)).
+- MVP: the SDK implements `apiVersion`, `runtime`, `app`, `has`, `storage`, `notify`, `schedule`, `cancel`, `scheduled`, `on` and `auth`, and runs manifest `tasks` (below). The rest of this page is phase 2 (see [`../../MVP.md`](../../MVP.md)).
 - Apps without a bundler get the SDK as plain ES modules in `kipkit-sdk/` (`kipkit new` copies them); `import { host } from './kipkit-sdk/index.js'`.
 - Browser polyfill details: `host.app` is best effort (`id` = page hostname, `version` `0.0.0`, `name` = document title); storage keys are prefixed `kipkit:{app.id}:`.
 
@@ -161,26 +161,36 @@ Helper rules:
 
 ## Background tasks
 
-A task script is an ES module exporting a default function. It runs in QuickJS, **without DOM or `window`**.
+A task script is **one self-contained ES module** (bundle imports; `import` of other files fails) exporting a default function. It runs in QuickJS, **without DOM, `window`, timers or global `fetch`**: everything it can reach is `ctx`.
 
 ```js
 // tasks/check.js
 export default async function run(ctx) {
-  const token = await ctx.secrets.get("jira-token");
-  if (!token) return;
-  const res = await ctx.fetch("https://acme.atlassian.net/rest/api/3/search?jql=assignee=currentUser()", {
-    headers: { Authorization: `Bearer ${token}` },
+  const res = await ctx.fetch("https://api.acme.example/news?since=" + (ctx.lastRun ?? 0), {
+    headers: { Authorization: "Bearer " + (await ctx.storage.get("token")) },
   });
-  const data = await res.json();
-  const last = (await ctx.storage.get("lastCount")) ?? 0;
-  if (data.total > last) await ctx.notify({ title: "Jira", body: `${data.total - last} new tickets` });
-  await ctx.storage.set("lastCount", data.total);
+  if (!res.ok) throw new Error("server said " + res.status); // counts as a failed run
+  const { count } = await res.json();
+  if (count > 0) await ctx.notify({ title: "Acme", body: count + " new items", tag: "news" });
 }
 ```
 
-`ctx` contains: `storage`, `secrets` (if permitted), `notify`, `fetch` (restricted to `network.connect`), `now` (epoch ms), `lastRun` (epoch ms or `undefined`), `taskId`.
+`ctx` contains:
 
-Limits: 30 s wall time, 32 MiB memory, `fetch` response ≤ 5 MiB. After 5 consecutive failures the task is disabled and the user is told.
+| Member | Meaning |
+| --- | --- |
+| `storage` | `get`, `set`, `delete`, `keys`: the same store as `host.storage`, with the same limits (IndexedDB and OPFS are not reachable) |
+| `notify({ title, body?, tag? })` | Same as `host.notify`; needs `notifications` granted and the system switch on; never shows a permission prompt; shares the 20-per-hour budget with the app (`E_RATE_LIMITED`) |
+| `fetch(url, { method?, headers?, body? })` | HTTPS to the hosts of `network.connect` only (`E_PERMISSION_DENIED` otherwise). Redirects are followed up to 3 times and every hop must be allowed. Methods `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`; body a string ≤ 256 KiB. Resolves with `{ ok, status, headers (lower-case names), text(), json() }`; response ≤ 5 MiB (`E_QUOTA_EXCEEDED`); a network failure rejects with `E_INTERNAL`. Non-2xx statuses resolve, they do not throw |
+| `now` | Epoch ms when the run started |
+| `lastRun` | Epoch ms of the previous attempt, `undefined` on the first |
+| `taskId` | The manifest `id` |
+
+`ctx.secrets` arrives with `host.secrets`; until then it does not exist. Host errors thrown inside a task carry `code` (`HostError`).
+
+**When it runs.** Android repeats the task every `every` (minimum 15 minutes) and may delay runs, most of all in Doze and with battery savers: expect "about every 15 to 30 minutes", not exact times. With `requiresNetwork` it runs only when online. `at` (with `every` in days) delays the first run to that local time of day; the launcher does not follow clock changes until it next starts. The launcher checks on every run that the app is still installed, holds `background` and the task is enabled.
+
+**Limits per run:** 30 s wall time, 32 MiB memory, 20 `fetch` calls, one task at a time on the phone. A script error, a timeout or a failed limit is a failed run; **5 failed runs in a row switch the task off** and show a notification; updating the app turns it on again. Types: `TaskContext` and `TaskFunction` in `@kipkit/sdk`. `host.has("background")` tells the app whether its tasks may run.
 
 ## Bridge protocol
 

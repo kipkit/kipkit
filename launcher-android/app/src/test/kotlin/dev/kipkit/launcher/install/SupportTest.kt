@@ -5,6 +5,7 @@ import dev.kipkit.launcher.storage.AppInstall
 import dev.kipkit.launcher.storage.AppSource
 import dev.kipkit.launcher.storage.NetworkRule
 import dev.kipkit.launcher.storage.StoredApp
+import dev.kipkit.launcher.storage.TaskRule
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -80,6 +81,39 @@ class SupportTest {
         assertEquals(listOf("a.b" to true), notificationsCleared)
         assertTrue(store.rows.isEmpty())
         assertEquals(emptyList<File>(), appsDirectory.listFiles().orEmpty().toList())
+    }
+
+    @Test
+    fun `SEC-BG-06 uninstalling cancels the background tasks, clearing data keeps them`() {
+        val store = FakeAppStore().apply { rows["a.b"] = AppInstall(stored("a.b", "1.0.0"), emptyList(), emptyList(), null) }
+        val cancelled = mutableListOf<String>()
+        val cleaner = AppCleaner(store, FakeKeyValueStore(), {}, { _, _ -> }, appsDirectory, { cancelled += it })
+
+        runBlocking { cleaner.clearData("a.b") }
+        assertEquals(emptyList<String>(), cancelled)
+
+        runBlocking { cleaner.uninstall("a.b") }
+        assertEquals(listOf("a.b"), cancelled)
+    }
+
+    @Test
+    fun `tasks of a manifest become task rules`() {
+        val manifest =
+            Manifest(
+                1,
+                "a.b",
+                "App",
+                null,
+                "1.0.0",
+                Manifest.Author("x"),
+                "icon.png",
+                "index.html",
+                1,
+                permissions = listOf("background"),
+                tasks = listOf(Manifest.Task("check", "tasks/check.js", "30m", null, true)),
+            )
+
+        assertEquals(listOf(TaskRule("check", "tasks/check.js", "30m", null, true)), tasksOf(manifest))
     }
 
     @Test

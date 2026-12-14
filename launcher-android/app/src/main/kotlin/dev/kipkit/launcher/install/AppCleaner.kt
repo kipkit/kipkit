@@ -17,6 +17,11 @@ fun interface NotificationWiper {
     )
 }
 
+/** Cancels the app's background tasks with the system scheduler (SEC-BG-06). */
+fun interface TaskWiper {
+    suspend fun cancel(appId: String)
+}
+
 /** Clear data and uninstall (SEC-STO-03). Web storage goes first, while the app is still known. */
 class AppCleaner(
     private val store: AppStore,
@@ -24,6 +29,7 @@ class AppCleaner(
     private val webData: WebDataWiper,
     private val notifications: NotificationWiper,
     private val appsDirectory: File,
+    private val tasks: TaskWiper = TaskWiper {},
 ) {
     /** Web storage, key-value, schedules and notifications. The app and its files stay. */
     suspend fun clearData(appId: String) = wipe(appId, deleteChannel = false)
@@ -35,6 +41,7 @@ class AppCleaner(
     suspend fun uninstall(appId: String) {
         val app = store.find(appId) ?: return
         wipe(appId, deleteChannel = true)
+        tasks.cancel(appId)
         if (app.registryBase != null && app.code != null) {
             store.keepInLibrary(app, File(appsDirectory, "${app.label}/${app.version}/${app.icon}"))
         }

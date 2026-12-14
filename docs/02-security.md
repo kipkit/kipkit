@@ -167,10 +167,12 @@ Each row is a mandatory test. The test name in code MUST start with its ID (`SEC
 | SEC-STO-01 | Copy a secret's ciphertext to another app | Does not decrypt (AAD) | A W |
 | SEC-STO-02 | Exceed KV / secret count / schedule quota | `E_QUOTA_EXCEEDED` | A W |
 | SEC-STO-03 | Clear the app's data | KV, secrets, schedules, web storage and files removed | A W |
-| SEC-BG-01 | `ctx.fetch` to an undeclared domain or `http` | Rejected | A W |
-| SEC-BG-02 | Task with an infinite loop | Killed at 30 s | A W |
+| SEC-BG-01 | `ctx.fetch` to an undeclared domain, to `http`, with credentials in the URL, or a redirect to an undeclared domain | Rejected, nothing is contacted | A W |
+| SEC-BG-02 | Task with an infinite loop, or one that waits forever | Killed at 30 s; memory over 32 MiB also fails the run | A W |
 | SEC-BG-03 | 5 consecutive failures | Task disabled and user told | A W |
-| SEC-BG-04 | More than 20 `notify` per hour | `E_RATE_LIMITED` | A W |
+| SEC-BG-04 | More than 20 `notify` per hour (from the app and its tasks together) | `E_RATE_LIMITED` | A W |
+| SEC-BG-05 | Task reads storage, or has globals beyond `ctx` (DOM, timers, `import` of other files); task of an app without `background` or `notifications` | Only its own app's keys; nothing else exists; `E_PERMISSION_DENIED` | A W |
+| SEC-BG-06 | Uninstall an app that has tasks | Its queued work is cancelled; a run that still starts finds no app and does nothing | A W |
 
 ### CLI and MCP (`SEC-CLI`, `SEC-MCP`)
 

@@ -114,3 +114,37 @@ export interface Host {
   cancel(id: string): Promise<void>;
   scheduled(): Promise<ScheduledItem[]>;
 }
+
+/** The `ctx` a background task receives. docs/specs/sdk-api.md#background-tasks */
+export interface TaskContext {
+  readonly taskId: string;
+  /** Epoch ms when this run started. */
+  readonly now: number;
+  /** Epoch ms of the previous run, `undefined` on the first. */
+  readonly lastRun?: number;
+  /** Same store as `host.storage` (not IndexedDB or OPFS). */
+  readonly storage: HostStorage;
+  /** Same limits as `host.notify`, shared with the app: 20 per hour. No permission prompt: needs `notifications` granted. */
+  notify(notification: Notification): Promise<void>;
+  /** HTTPS to the hosts of `network.connect` only; redirects are checked again; response up to 5 MiB. */
+  fetch(url: string, init?: TaskFetchInit): Promise<TaskResponse>;
+}
+
+export interface TaskFetchInit {
+  method?: 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  headers?: Record<string, string>;
+  /** At most 256 KiB; not for `GET` or `HEAD`. */
+  body?: string;
+}
+
+export interface TaskResponse {
+  readonly ok: boolean;
+  readonly status: number;
+  /** Lower-case header names. */
+  readonly headers: Readonly<Record<string, string>>;
+  text(): Promise<string>;
+  json<T = unknown>(): Promise<T>;
+}
+
+/** The default export of a task script. */
+export type TaskFunction = (ctx: TaskContext) => void | Promise<void>;

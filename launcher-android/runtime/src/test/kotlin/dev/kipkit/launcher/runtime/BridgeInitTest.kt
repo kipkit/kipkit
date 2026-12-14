@@ -33,7 +33,7 @@ class BridgeInitTest {
 
     @Test
     fun `granting a permission of a milestone not shipped yet adds no capability`() {
-        assertEquals(listOf("storage"), capabilitiesFor(setOf("secrets", "background"), SYSTEM_ALLOWS))
+        assertEquals(listOf("storage", "background"), capabilitiesFor(setOf("secrets", "background"), SYSTEM_ALLOWS))
     }
 
     @Test

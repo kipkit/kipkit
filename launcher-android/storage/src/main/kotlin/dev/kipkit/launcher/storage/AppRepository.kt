@@ -44,12 +44,22 @@ public data class RegistryRecord(
     val name: String,
 )
 
+/** A `tasks` entry of the manifest; `every` and `at` keep the manifest's own text. */
+public data class TaskRule(
+    val id: String,
+    val script: String,
+    val every: String,
+    val at: String?,
+    val requiresNetwork: Boolean,
+)
+
 /** Everything one install writes. [permissions] are the declared ones; they start granted. */
 public data class AppInstall(
     val app: StoredApp,
     val permissions: List<String>,
     val networkRules: List<NetworkRule>,
     val registry: RegistryRecord?,
+    val tasks: List<TaskRule> = emptyList(),
 )
 
 private fun AppEntity.toStored(): StoredApp =
@@ -149,6 +159,7 @@ public class AppRepository internal constructor(
             declaredPermissions = install.permissions,
             networkRules = install.networkRules.map { NetworkRuleEntity(id, it.pattern, it.lan) },
             registry = install.registry?.let { RegistryEntity(it.base, it.name, isDefault = false, addedAt = install.app.updatedAt) },
+            tasks = install.tasks.map { TaskEntity(id, it.id, it.script, it.every, it.at, it.requiresNetwork, null, 0, true) },
         )
     }
 

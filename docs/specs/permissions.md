@@ -17,7 +17,7 @@
 | --- | --- | --- | --- | --- |
 | `notifications` | `host.notify`, `host.schedule`, `host.cancel` | "Send you notifications and reminders" | Low | On Android 13+ also needs the system `POST_NOTIFICATIONS` permission, which the launcher asks for once |
 | `notifications.exact` | `host.schedule` tries exact times | "Remind you at an exact time" | Low | Requires `notifications`. On Android 14+ the launcher sends the user to the exact-alarm settings; if not granted, an inexact window is used |
-| `background` | Run manifest `tasks` | "Run periodically in the background" | Medium | CPU and frequency quotas in `sdk-api.md` |
+| `background` | Run manifest `tasks` | "Run periodically in the background" | Medium | Time, memory and fetch limits per run, 5 failures in a row switch a task off (`sdk-api.md`); the install sheet shows it |
 | `secrets` | `host.secrets` | "Store passwords or tokens encrypted on this device" | Medium | Encrypted with the OS secure store. Never synced |
 | `files.read` | `host.files.open` (system picker) | "Open files you choose" | Medium | Only files picked by the user on each call |
 | `files.write` | `host.files.save` (save dialog) | "Save files where you choose" | Medium | Always user-mediated |

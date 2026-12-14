@@ -21,6 +21,7 @@ private val IMPLEMENTED_CAPABILITIES =
         CapabilitySpec("notify", "notifications") { it.isEnabled },
         CapabilitySpec("schedule", "notifications") { it.isEnabled },
         CapabilitySpec("schedule.exact", "notifications.exact") { it.isEnabled && it.canScheduleExact },
+        CapabilitySpec("background", "background"),
         CapabilitySpec("auth", "auth"),
     )
 

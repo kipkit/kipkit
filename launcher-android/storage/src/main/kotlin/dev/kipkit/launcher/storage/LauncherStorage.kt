@@ -24,5 +24,6 @@ public class LauncherStorage(
         )
     public val keyValueStore: AppKeyValueStore = RoomKeyValueStore(database.kvDao())
     public val schedules: ScheduleRepository = ScheduleRepository(database.scheduleDao())
+    public val tasks: TaskRepository = TaskRepository(database.taskDao())
     public val settings: SettingsStore = SettingsStore(context.applicationContext, database.registryDao(), System::currentTimeMillis)
 }

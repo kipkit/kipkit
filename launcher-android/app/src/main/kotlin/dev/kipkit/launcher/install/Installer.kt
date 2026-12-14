@@ -82,6 +82,8 @@ class Installer(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     /** Whether a window of the app is open; its old version directory is then kept until the next startup sweep. */
     private val isOpen: (appId: String) -> Boolean = { false },
+    /** Called once an install or update is saved, so the app's background tasks can be registered with the system. */
+    private val onPlaced: suspend (appId: String) -> Unit = {},
 ) {
     private val mutableState = MutableStateFlow<InstallState>(InstallState.Idle)
     private var pending: Pending? = null
@@ -305,6 +307,7 @@ class Installer(
         if (installed != null && installed.version != manifest.version && !isOpen(manifest.id)) {
             File(directories.appsDirectory, "${installed.label}/${installed.version}").deleteRecursively()
         }
+        onPlaced(manifest.id)
         return Step.Done(manifest.id)
     }
 
@@ -333,7 +336,13 @@ class Installer(
                 source = AppSource.REGISTRY,
                 autoUpdate = installed?.autoUpdate ?: false,
             )
-        return AppInstall(app, manifest.permissions, networkRulesOf(manifest), RegistryRecord(pending.reference.base, pending.registryName))
+        return AppInstall(
+            app,
+            manifest.permissions,
+            networkRulesOf(manifest),
+            RegistryRecord(pending.reference.base, pending.registryName),
+            tasksOf(manifest),
+        )
     }
 
     private suspend fun <T> guarded(block: suspend () -> Step<T>): Step<T> =

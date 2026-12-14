@@ -4,7 +4,7 @@ import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 
-private const val DATABASE_VERSION = 2
+private const val DATABASE_VERSION = 3
 
 @Database(
     entities = [
@@ -15,9 +15,10 @@ private const val DATABASE_VERSION = 2
         ScheduleEntity::class,
         RegistryEntity::class,
         LibraryEntity::class,
+        TaskEntity::class,
     ],
     version = DATABASE_VERSION,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 internal abstract class LauncherDatabase : RoomDatabase() {
     abstract fun appDao(): AppDao
@@ -27,4 +28,6 @@ internal abstract class LauncherDatabase : RoomDatabase() {
     abstract fun registryDao(): RegistryDao
 
     abstract fun scheduleDao(): ScheduleDao
+
+    abstract fun taskDao(): TaskDao
 }

@@ -22,4 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "kipkit-launcher"
 
-include(":app", ":core-package", ":core-registry", ":runtime", ":storage")
+include(":app", ":core-package", ":core-registry", ":runtime", ":scheduler", ":storage")

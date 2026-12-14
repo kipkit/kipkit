@@ -70,6 +70,24 @@ internal data class ScheduleEntity(
     val body: String,
 )
 
+/** A manifest `tasks` entry with its run state (docs/specs/launcher-android.md#background-tasks). */
+@Entity(
+    tableName = "tasks",
+    primaryKeys = ["appId", "taskId"],
+    foreignKeys = [ForeignKey(AppEntity::class, ["id"], ["appId"], onDelete = ForeignKey.CASCADE)],
+)
+internal data class TaskEntity(
+    val appId: String,
+    val taskId: String,
+    val script: String,
+    val every: String,
+    val at: String?,
+    val requiresNetwork: Boolean,
+    val lastRun: Long?,
+    val failures: Int,
+    val enabled: Boolean,
+)
+
 @Entity(tableName = "registries")
 internal data class RegistryEntity(
     @PrimaryKey val base: String,

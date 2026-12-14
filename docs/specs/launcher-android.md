@@ -1,6 +1,6 @@
 # Android launcher
 
-**Status:** Draft · **Version:** 1.8 · **Last updated:** 2026-12-15
+**Status:** Draft · **Version:** 1.9 · **Last updated:** 2026-12-15
 **Depends on:** all specs in `docs/specs/`, [`../02-security.md`](../02-security.md)
 
 > The launcher is a **regular Android app** (normal icon in the phone's app drawer). It does not replace the system home screen. "App grid" below means the grid of installed mini apps **inside** the launcher. See [ADR 0008](../adr/0008-regular-android-app-and-pc-as-registry.md).
@@ -16,7 +16,7 @@
 | HTTP | OkHttp | Metadata and package downloads, task `fetch` |
 | Crypto | Tink (Ed25519 verify, AES-GCM) + Android Keystore | Package signatures and secret encryption |
 | Background | WorkManager + AlarmManager | Tasks and scheduled notifications |
-| Task JS engine | QuickJS (Android wrapper; final pick via ADR in phase 2) | Small, ES2023, no DOM |
+| Task JS engine | QuickJS through `quickjs-kt` ([ADR 0016](../adr/0016-background-tasks-quickjs-and-workmanager.md)) | Small, ES2023, no DOM |
 | QR | Embedded ZXing | No Google Play Services dependency (F-Droid compatible) |
 
 If `WebViewFeature.WEB_MESSAGE_LISTENER` is not supported, the launcher MUST NOT run apps and MUST ask the user to update WebView.
@@ -29,7 +29,7 @@ If `WebViewFeature.WEB_MESSAGE_LISTENER` is not supported, the launcher MUST NOT
 | `:core-registry` | Reference parsing, registry client, metadata validation | Yes (contract + fake HTTP server) |
 | `:storage` | Room, Keystore, KV, secrets | Partly (Robolectric only where it pays off) |
 | `:runtime` | WebView, resource server, CSP, bridge, navigation | No: E2E |
-| `:scheduler` | Notifications, WorkManager, QuickJS | Partly |
+| `:scheduler` | QuickJS task engine, task `fetch`, schedule maths (WorkManager lives in `:app`) | Yes (QuickJS JVM build) |
 | `:app` | Compose UI: app grid, installer, settings, developer mode | No: E2E |
 
 Rule-heavy logic (validation, signing, parsing, permissions, CSP generation) MUST live in modules without Android dependencies so it can be tested fast against the shared fixtures.
@@ -44,7 +44,7 @@ Main Room tables:
 - `kv`: `appId`, `key`, `value`, `bytes`.
 - `secrets`: `appId`, `name`, `ciphertext`, `iv`.
 - `schedules`: `appId`, `id`, `at`, `repeat`, `title`, `body`.
-- `tasks`: `appId`, `taskId`, `every`, `at`, `lastRun`, `failures`, `enabled`.
+- `tasks`: `appId`, `taskId`, `script`, `every`, `at`, `requiresNetwork`, `lastRun`, `failures`, `enabled` (database version 3, automatic migration).
 - `registries`: `base`, `name`, `isDefault`, `addedAt`.
 - `pending_updates`: `appId`, `version`, `addedPermissions`, `path`.
 - `library`: `appId`, `name`, `registryBase`, `code`, `removedAt` (database version 2, automatic migration from 1).
@@ -159,8 +159,18 @@ Inputs: paste field in the app grid, QR scanner, `kipkit://install` links, App L
 - **Known limits (v1):** `schedules.at` stores the next occurrence, so a repeat whose local time falls in a DST gap moves to the first valid time and stays there; a time-zone or manual clock change re-registers alarms only at the next boot, update or launcher start; tapping a notification of an app that is already open opens a second window; Android 14+ users are not yet sent to the exact-alarm settings.
 - **Quotas:** 64 schedules per app (replacing an existing `id` does not count; `E_QUOTA_EXCEEDED`, SEC-STO-02); `notify` 20 per rolling hour per app (`E_RATE_LIMITED`, SEC-BG-04), counted in memory per launcher process.
 - **Clear data** and **uninstall** cancel the app's alarms and remove its shown notifications; uninstall also deletes its channel. Revoking `notifications` cancels its alarms (rows kept, so re-granting restores them).
-- Tasks: one `PeriodicWorkRequest` per task (minimum 15 min). With daily `at`: `OneTimeWorkRequest` with a computed delay, re-enqueued after each run. Network constraint if `requiresNetwork`.
-- Execution: fresh QuickJS context per run, `ctx` API from `sdk-api.md`, `fetch` implemented with OkHttp applying the same network rules (HTTPS only, allowed hosts, 5 MiB, 15 s).
+
+## Background tasks
+
+Normative behaviour of the scripts is in [`sdk-api.md`](sdk-api.md#background-tasks); this is how the launcher does it ([ADR 0016](../adr/0016-background-tasks-quickjs-and-workmanager.md)).
+
+- **Rows:** `tasks` (database version 3, automatic migration) holds each manifest task with `lastRun`, `failures` and `enabled`. An install or update rewrites the app's rows (an update turns a disabled task on again). Rows go with the app.
+- **Scheduling:** `TaskScheduling` keeps WorkManager in step with the rows: one unique `PeriodicWorkRequest` per enabled task of an app that holds `background` (`every`, at least 15 minutes; `at` = first run delayed to that time of day, then every `every` days), with a network constraint when `requiresNetwork`. Work whose plan did not change is left alone, so its timing survives launcher restarts; work of removed or disabled tasks is cancelled. It runs after an install or update and at launcher start.
+- **A run** (`TaskWorker` → `BackgroundTasks`, one at a time): re-reads the row, the app and its grants; stops and cancels if the app is gone, lacks `background` or the task is off. Reads the script from the app directory (inside it, at most 512 KiB), runs it in a fresh QuickJS context with `ctx`, then records the attempt: success resets `failures`; the 5th failure in a row sets `enabled = false`, shows *Background task stopped* (a notification from the launcher, with the app name as sub-text) and cancels the work. The worker always reports success to WorkManager; failures are counted here, not by WorkManager's retry.
+- **`ctx.storage` and `ctx.notify`** go through `TaskHostCalls` in `:runtime`, the same parsers, limits, quota and rate limit as the window's bridge, with `background` required on every call and no permission prompt. **`ctx.fetch`** is OkHttp with the app's `network_rules` (declared hosts plus the local suffixes with `network.lan`), HTTPS only, no cookies, redirects followed by hand and checked at every hop, 15 s per call, 5 MiB per response, 20 calls per run.
+- **Limits:** 30 s wall time (the engine's interrupt plus a 2 s backstop for scripts waiting on the host) and 32 MiB of JavaScript memory.
+- **Uninstall** cancels the app's work (`SEC-BG-06`); clear data keeps tasks registered (it empties what the tasks stored). Revoking `background` makes the next run cancel the work (`TaskScheduling.sync` also does it at once, once the per-app settings screen exists).
+- **Known limits (v1):** no `ctx.secrets`; Doze and battery savers delay runs; a daily `at` drifts by up to an hour across clock changes until the launcher restarts; no per-app switch for tasks yet; the daily background update check of apps ([registry protocol](registry-protocol.md#updates)) is not implemented.
 
 ## Developer mode
 

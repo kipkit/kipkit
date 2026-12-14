@@ -19,5 +19,6 @@ Immutable records of why things are the way they are. To change a decision, writ
 | [0013](0013-launcher-self-update-with-channels.md) | The Android launcher updates itself from release channels | Accepted |
 | [0014](0014-open-core-license-and-business-model.md) | Open core: Apache-2.0 in public, paid enterprise features and cloud | Accepted |
 | [0015](0015-stable-and-beta-from-github-pre-release-flag.md) | Stable and beta channels from the GitHub pre-release flag (amends 0013) | Accepted |
+| [0016](0016-background-tasks-quickjs-and-workmanager.md) | Background tasks: QuickJS in a WorkManager worker | Accepted |
 
 Template: [`0000-template.md`](0000-template.md).
