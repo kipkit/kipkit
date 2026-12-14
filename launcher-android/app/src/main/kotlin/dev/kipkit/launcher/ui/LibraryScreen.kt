@@ -144,7 +144,7 @@ private fun LazyListScope.shelfSection(
 }
 
 @Composable
-private fun CatalogRow(
+internal fun CatalogRow(
     base: String,
     entry: CatalogEntry,
     isInstalled: Boolean,

@@ -78,6 +78,11 @@ class LauncherViewModel(
 
     val developerMode: StateFlow<Boolean> = settings.developerMode
 
+    /** `true` once the first-run screen has been closed; read once, when the launcher opens. */
+    val isOnboardingSeen: Boolean get() = settings.onboardingSeen.value
+
+    fun finishOnboarding() = settings.markOnboardingSeen()
+
     /** App id to the newer version that waits for the user's consent (it declares new permissions or network hosts). */
     val updatesAwaitingConsent: StateFlow<Map<String, String>> = container.updates.awaitingConsent
 

@@ -1,6 +1,6 @@
 # Android launcher
 
-**Status:** Draft · **Version:** 1.9 · **Last updated:** 2026-12-15
+**Status:** Draft · **Version:** 1.10 · **Last updated:** 2026-12-15
 **Depends on:** all specs in `docs/specs/`, [`../02-security.md`](../02-security.md)
 
 > The launcher is a **regular Android app** (normal icon in the phone's app drawer). It does not replace the system home screen. "App grid" below means the grid of installed mini apps **inside** the launcher. See [ADR 0008](../adr/0008-regular-android-app-and-pc-as-registry.md).
@@ -172,6 +172,10 @@ Normative behaviour of the scripts is in [`sdk-api.md`](sdk-api.md#background-ta
 - **Limits:** 30 s wall time (the engine's interrupt plus a 2 s backstop for scripts waiting on the host) and 32 MiB of JavaScript memory.
 - **Uninstall** cancels the app's work (`SEC-BG-06`); clear data keeps tasks registered (it empties what the tasks stored). Revoking `background` makes the next run cancel the work (`TaskScheduling.sync` also does it at once, once the per-app settings screen exists).
 - **Known limits (v1):** no `ctx.secrets`; Doze and battery savers delay runs; a daily `at` drifts by up to an hour across clock changes until the launcher restarts; no per-app switch for tasks yet; the daily background update check of apps ([registry protocol](registry-protocol.md#updates)) is not implemented.
+
+## First run
+
+The first time the launcher opens (the `onboarding_seen` preference is not set), it shows a full-screen introduction instead of the empty home screen, in plain English: what Kipkit is (small apps, offline, only the access you allow), how to add an app (a code, a link or a QR code, with *Enter a code* and *Scan QR*), and the **sample apps**: the catalog of the default registry ([registry protocol](registry-protocol.md#appsjson-catalog)), each with *Install* (review sheet as usual) or *Installed*. Release builds point at the public registry, so the samples are the ones on https://apps.kipkit.dev; with no default registry the screen says so, and a failed load offers *Try again*. *Get started*, the back button, scanning a QR code or finishing any install sets the preference, so it shows once. *Show the introduction* in Settings opens it again. Launchers updated from an earlier version show it once too.
 
 ## Developer mode
 

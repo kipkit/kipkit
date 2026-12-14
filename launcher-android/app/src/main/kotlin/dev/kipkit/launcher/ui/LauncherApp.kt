@@ -27,6 +27,7 @@ import dev.kipkit.launcher.selfupdate.LauncherUpdateState
 import dev.kipkit.launcher.storage.StoredApp
 
 private enum class Screen {
+    Onboarding,
     Home,
     Settings,
     Library,
@@ -40,11 +41,25 @@ private enum class Confirmation {
 
 @Composable
 fun LauncherApp(viewModel: LauncherViewModel) {
-    var screen by rememberSaveable { mutableStateOf(Screen.Home) }
+    var screen by rememberSaveable { mutableStateOf(if (viewModel.isOnboardingSeen) Screen.Home else Screen.Onboarding) }
     var isAddOpen by rememberSaveable { mutableStateOf(false) }
     val installState by viewModel.installState.collectAsStateWithLifecycle()
-    BackHandler(enabled = screen != Screen.Home) { screen = Screen.Home }
+    val closeOnboarding = {
+        viewModel.finishOnboarding()
+        screen = Screen.Home
+    }
+    BackHandler(enabled = screen != Screen.Home) { if (screen == Screen.Onboarding) closeOnboarding() else screen = Screen.Home }
     when (screen) {
+        Screen.Onboarding ->
+            Onboarding(
+                viewModel,
+                onAdd = { isAddOpen = true },
+                onScan = {
+                    viewModel.finishOnboarding()
+                    screen = Screen.Scan
+                },
+                onDone = closeOnboarding,
+            )
         Screen.Home ->
             Home(
                 viewModel,
@@ -54,7 +69,7 @@ fun LauncherApp(viewModel: LauncherViewModel) {
                 onAdd = { isAddOpen = true },
             )
         Screen.Library -> Library(viewModel, onBack = { screen = Screen.Home })
-        Screen.Settings -> Settings(viewModel, onBack = { screen = Screen.Home })
+        Screen.Settings -> Settings(viewModel, onBack = { screen = Screen.Home }, onIntro = { screen = Screen.Onboarding })
         Screen.Scan ->
             QrScannerScreen(
                 onResult = {
@@ -78,6 +93,8 @@ fun LauncherApp(viewModel: LauncherViewModel) {
         )
     }
     InstallOverlay(installState, viewModel)
+    // An app was added: the introduction has done its job even if the user never taps "Get started".
+    LaunchedEffect(installState is InstallState.Installed) { if (installState is InstallState.Installed) viewModel.finishOnboarding() }
 }
 
 @Composable
@@ -211,6 +228,32 @@ private fun ConfirmDialog(
 }
 
 @Composable
+private fun Onboarding(
+    viewModel: LauncherViewModel,
+    onAdd: () -> Unit,
+    onScan: () -> Unit,
+    onDone: () -> Unit,
+) {
+    val shelves by viewModel.shelves.collectAsStateWithLifecycle()
+    val apps by viewModel.apps.collectAsStateWithLifecycle()
+    val defaultRegistry by viewModel.defaultRegistry.collectAsStateWithLifecycle()
+    LaunchedEffect(defaultRegistry) { viewModel.loadLibrary() }
+    OnboardingScreen(
+        shelf = shelves.firstOrNull { it.base == defaultRegistry },
+        installedIds = apps.orEmpty().map { it.id }.toSet(),
+        catalogIcon = viewModel::catalogIcon,
+        actions =
+            OnboardingActions(
+                onAdd = onAdd,
+                onScan = onScan,
+                onInstall = viewModel::installFromLibrary,
+                onRetry = viewModel::loadLibrary,
+                onDone = onDone,
+            ),
+    )
+}
+
+@Composable
 private fun Library(
     viewModel: LauncherViewModel,
     onBack: () -> Unit,
@@ -239,6 +282,7 @@ private fun Library(
 private fun Settings(
     viewModel: LauncherViewModel,
     onBack: () -> Unit,
+    onIntro: () -> Unit,
 ) {
     val defaultRegistry by viewModel.defaultRegistry.collectAsStateWithLifecycle()
     val developerMode by viewModel.developerMode.collectAsStateWithLifecycle()
@@ -256,6 +300,7 @@ private fun Settings(
             ),
         onSaveRegistry = viewModel::saveDefaultRegistry,
         onDeveloperMode = viewModel::setDeveloperMode,
+        onIntro = onIntro,
         onBack = onBack,
     )
 }

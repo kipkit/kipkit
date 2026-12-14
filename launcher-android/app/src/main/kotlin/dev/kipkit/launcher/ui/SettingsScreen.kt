@@ -57,6 +57,7 @@ fun SettingsScreen(
     updates: LauncherUpdateSettings,
     onSaveRegistry: suspend (String) -> String?,
     onDeveloperMode: (Boolean) -> Unit,
+    onIntro: () -> Unit,
     onBack: () -> Unit,
 ) {
     var registry by rememberSaveable { mutableStateOf("") }
@@ -79,6 +80,7 @@ fun SettingsScreen(
         ) {
             UpdatesSection(updates)
             HorizontalDivider()
+            OutlinedButton(onClick = onIntro) { Text("Show the introduction") }
             OutlinedTextField(
                 value = registry,
                 onValueChange = {

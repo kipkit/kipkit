@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 private const val PREFERENCES_NAME = "kipkit_settings"
 private const val DEVELOPER_MODE_KEY = "developer_mode"
+private const val ONBOARDING_SEEN_KEY = "onboarding_seen"
 private const val DEFAULT_REGISTRY_SEEDED_KEY = "default_registry_seeded"
 
 /** Launcher settings: the default registry (a `registries` row) and developer mode (read synchronously by the runtime). */
@@ -20,6 +21,16 @@ public class SettingsStore internal constructor(
     private val developerModeState = MutableStateFlow(preferences.getBoolean(DEVELOPER_MODE_KEY, false))
 
     public val developerMode: StateFlow<Boolean> = developerModeState.asStateFlow()
+
+    private val onboardingSeenState = MutableStateFlow(preferences.getBoolean(ONBOARDING_SEEN_KEY, false))
+
+    /** Whether the first-run screen was shown and closed (docs/specs/launcher-android.md#first-run). */
+    public val onboardingSeen: StateFlow<Boolean> = onboardingSeenState.asStateFlow()
+
+    public fun markOnboardingSeen() {
+        preferences.edit().putBoolean(ONBOARDING_SEEN_KEY, true).apply()
+        onboardingSeenState.value = true
+    }
 
     public fun setDeveloperMode(enabled: Boolean) {
         preferences.edit().putBoolean(DEVELOPER_MODE_KEY, enabled).apply()
