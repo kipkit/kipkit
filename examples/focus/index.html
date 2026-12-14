@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#c92a2a" />
+    <title>Focus Timer</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Focus Timer</h1>
+      <p class="sub">
+        Work in focused rounds with short breaks. You get a notification when a round ends, even if
+        you closed the app.
+      </p>
+
+      <section class="card timer" aria-live="off">
+        <p class="phase" id="phase">Ready</p>
+        <div class="clock" id="clock" role="timer">25:00</div>
+        <div class="bar" aria-hidden="true"><span id="progress" style="width: 0%"></span></div>
+        <input
+          id="label"
+          type="text"
+          maxlength="40"
+          placeholder="What are you working on? (optional)"
+          aria-label="Task label"
+        />
+        <div class="row" style="margin-top: 14px">
+          <button class="primary" type="button" id="start">Start focus</button>
+          <button type="button" id="skip" hidden>Skip</button>
+        </div>
+      </section>
+
+      <h2>Today</h2>
+      <div class="card row">
+        <div class="grow">
+          <div class="big" id="today-minutes">0 min</div>
+          <div class="muted" id="today-rounds">No rounds yet</div>
+        </div>
+        <div>
+          <div class="big" id="day-streak">0</div>
+          <div class="muted">day streak</div>
+        </div>
+      </div>
+
+      <h2>Last 7 days</h2>
+      <div class="card">
+        <div class="chart" id="chart" role="img" aria-label="Focus minutes per day"></div>
+      </div>
+
+      <h2>Recent rounds</h2>
+      <section id="history"></section>
+
+      <h2>Lengths (minutes)</h2>
+      <form class="card settings" id="settings">
+        <div>
+          <label for="focus-min">Focus</label
+          ><input id="focus-min" type="number" min="1" max="180" />
+        </div>
+        <div>
+          <label for="break-min">Break</label
+          ><input id="break-min" type="number" min="1" max="60" />
+        </div>
+        <div>
+          <label for="long-min">Long break</label
+          ><input id="long-min" type="number" min="1" max="90" />
+        </div>
+      </form>
+      <p class="status" id="status" role="status"></p>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

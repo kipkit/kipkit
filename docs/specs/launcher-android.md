@@ -110,6 +110,7 @@ frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
 | `WebView.setWebContentsDebuggingEnabled` | Developer mode only |
 | `onPermissionRequest` (camera, microphone) | Deny in v1 |
 | `onShowFileChooser` (`<input type=file>`) | Allow only with `files.read` |
+| `onJsAlert`, `onJsConfirm`, `onJsPrompt` | Not handled in v1: the WebView default dismisses them, so `confirm()` and `prompt()` return `false` / `null`. Apps ask in their own UI (the sample apps use a "tap again to confirm" button) |
 | `DownloadListener` | Route to `host.files.save` with `files.write`; otherwise ignore |
 
 The bridge is registered with `WebViewCompat.addWebMessageListener(webView, "__kipkit", setOf(origin), listener)` **before** `loadUrl`. Never `addJavascriptInterface`. `__kipkitInit` (see [`sdk-api.md`](sdk-api.md) → Bridge protocol) is injected with `WebViewCompat.addDocumentStartJavaScript(webView, script, setOf(origin))`; if `WebViewFeature.DOCUMENT_START_SCRIPT` is missing, the launcher MUST NOT run apps, as with `WEB_MESSAGE_LISTENER`.

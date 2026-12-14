@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "id": "dev.kipkit.meds",
+  "name": "Pill Reminders",
+  "version": "1.0.0",
+  "author": {
+    "name": "Kipkit"
+  },
+  "icon": "icon.png",
+  "minHostApi": 1,
+  "permissions": ["notifications"],
+  "description": "Dose reminders that ring even when the app is closed, with a log of what you took."
+}

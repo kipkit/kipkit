@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "id": "dev.kipkit.focus",
+  "name": "Focus Timer",
+  "version": "1.0.0",
+  "author": {
+    "name": "Kipkit"
+  },
+  "icon": "icon.png",
+  "minHostApi": 1,
+  "permissions": ["notifications"],
+  "description": "Focus rounds with breaks, a notification when a round ends (even when closed) and a history."
+}

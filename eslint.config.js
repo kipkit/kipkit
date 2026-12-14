@@ -12,6 +12,7 @@ export default defineConfig(
       '**/.wrangler/',
       'fixtures/packages/**/src/',
       'packages/cli/templates/',
+      'examples/',
     ],
   },
   js.configs.recommended,

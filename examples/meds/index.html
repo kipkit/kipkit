@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f8f7e" />
+    <title>Pill Reminders</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Pill Reminders</h1>
+      <p class="sub" id="today"></p>
+      <h2>Today</h2>
+      <section id="doses" aria-live="polite"></section>
+      <h2>Last 7 days</h2>
+      <section class="week" id="week" aria-label="Doses taken in the last 7 days"></section>
+      <h2>Medications</h2>
+      <section id="meds"></section>
+      <form class="card" id="add">
+        <label for="name">Name</label>
+        <input id="name" type="text" maxlength="40" placeholder="Vitamin D" required />
+        <label for="dose">Dose (optional)</label>
+        <input id="dose" type="text" maxlength="40" placeholder="1 tablet" />
+        <label for="time">Times of day</label>
+        <div class="row">
+          <input id="time" type="time" value="08:00" />
+          <button type="button" id="add-time">Add time</button>
+        </div>
+        <div class="chips" id="new-times"></div>
+        <button class="primary" type="submit">Save medication</button>
+      </form>
+      <p class="status" id="status" role="status"></p>
+      <p class="fine">
+        Reminders and a log of what you took. This app is not medical advice and does not replace
+        your doctor's or pharmacist's instructions. Notifications come from Android and can arrive a
+        few minutes late on some phones.
+      </p>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

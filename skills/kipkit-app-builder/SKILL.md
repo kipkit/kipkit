@@ -134,6 +134,7 @@ host.on('resume', () => syncReminders(loadEvents()));   // also call it (debounc
 ## Limits to design around
 
 - Background tasks: minimum every 15 minutes (Android may delay runs), 30 s and 32 MiB per run, no DOM, one file. Put shared state in `host.storage` (tasks cannot read IndexedDB). No `ctx.secrets` yet.
+- `alert()`, `confirm()` and `prompt()` do nothing in the launcher (`confirm` returns `false`): build confirmations into the page (a second tap, an inline dialog element).
 - Scheduled notifications may fire within a window unless `notifications.exact` is granted.
 - Storage: 10 MiB KV per app; larger data in IndexedDB/OPFS (app only).
 - Package: ≤ 50 MiB compressed.

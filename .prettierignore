@@ -5,3 +5,4 @@ docs/
 fixtures/packages/**/src/
 fixtures/registry/valid/
 fixtures/registry/invalid/
+examples/*/kipkit-sdk/

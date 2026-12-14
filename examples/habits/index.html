@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#e8590c" />
+    <title>Habit Streaks</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Habit Streaks</h1>
+      <p class="sub" id="today"></p>
+      <section id="list" aria-live="polite"></section>
+      <h2>New habit</h2>
+      <form class="card" id="add">
+        <label for="name">What do you want to do every day?</label>
+        <div class="row">
+          <input id="name" type="text" maxlength="60" placeholder="Read 20 pages" required />
+          <button class="primary" type="submit">Add</button>
+        </div>
+      </form>
+      <p class="status" id="status" role="status"></p>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1971c2" />
+    <title>Rain Alert</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Rain Alert</h1>
+      <p class="sub">
+        A notification when rain is likely in the next hours at your place. Forecasts by Open-Meteo.
+      </p>
+
+      <h2>Place</h2>
+      <div class="card">
+        <div id="place" class="row"><span class="muted">No place yet.</span></div>
+        <form id="search" class="row" style="margin-top: 10px">
+          <input id="query" type="search" placeholder="City" aria-label="Search a city" required />
+          <button type="submit">Search</button>
+        </form>
+        <div class="results" id="results" style="margin-top: 8px"></div>
+      </div>
+
+      <h2>Next 12 hours</h2>
+      <div class="card">
+        <div class="hours" id="hours" role="img" aria-label="Chance of rain per hour"></div>
+        <p class="muted" id="forecast-note">Choose a place to see the forecast.</p>
+      </div>
+
+      <h2>Alerts</h2>
+      <form class="card" id="settings">
+        <label class="switch"
+          ><input id="enabled" type="checkbox" /> Alert me when rain is likely</label
+        >
+        <div class="two">
+          <div>
+            <label for="threshold">Chance of rain</label>
+            <select id="threshold">
+              <option value="30">30% or more</option>
+              <option value="50">50% or more</option>
+              <option value="70">70% or more</option>
+              <option value="90">90% or more</option>
+            </select>
+          </div>
+          <div>
+            <label for="ahead">Look ahead</label>
+            <select id="ahead">
+              <option value="1">1 hour</option>
+              <option value="2">2 hours</option>
+              <option value="3">3 hours</option>
+            </select>
+          </div>
+        </div>
+      </form>
+      <div class="card" id="check"></div>
+      <div class="card note" id="background-note" hidden>
+        Background checks are off. Install Kipkit on your phone and allow "Run periodically in the
+        background" to get alerts when this app is closed.
+      </div>
+      <div class="row"><button type="button" id="test">Send a test alert</button></div>
+      <p class="muted">
+        Android checks about every 30 minutes and may delay it when the phone is idle or in battery
+        saver, so treat alerts as a heads-up, not a guarantee.
+      </p>
+      <p class="status" id="status" role="status"></p>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

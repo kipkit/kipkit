@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "id": "dev.kipkit.split",
+  "name": "Shared Expenses",
+  "version": "1.0.0",
+  "author": {
+    "name": "Kipkit"
+  },
+  "icon": "icon.png",
+  "minHostApi": 1,
+  "permissions": [],
+  "description": "Split trips, flats and dinners: who paid, who owes whom, and the fewest payments to settle up."
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#6d28d9" />
+    <title>Shared Expenses</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Shared Expenses</h1>
+      <p class="sub">
+        Split a trip, a flat or a dinner. Works offline; everything stays on this phone.
+      </p>
+
+      <h2>People</h2>
+      <form class="card" id="people-form">
+        <div class="row">
+          <input
+            id="person"
+            type="text"
+            maxlength="30"
+            placeholder="Name"
+            aria-label="Name of a person"
+          />
+          <button type="submit">Add</button>
+        </div>
+        <div class="people" id="people"></div>
+      </form>
+
+      <h2>Add an expense</h2>
+      <form class="card" id="expense-form">
+        <label for="what">What was it for?</label>
+        <input id="what" type="text" maxlength="60" placeholder="Dinner" required />
+        <label for="amount">Amount</label>
+        <div class="row">
+          <input id="amount" type="text" inputmode="decimal" placeholder="48.50" required />
+          <input
+            id="currency"
+            type="text"
+            maxlength="4"
+            value="$"
+            aria-label="Currency symbol"
+            style="width: 5em"
+          />
+        </div>
+        <label for="payer">Paid by</label>
+        <select id="payer"></select>
+        <label>Split between</label>
+        <div class="checks" id="shares"></div>
+        <button class="primary" type="submit">Add expense</button>
+      </form>
+
+      <h2>Who owes whom</h2>
+      <section id="balances" class="card"></section>
+      <section id="transfers"></section>
+
+      <h2>Expenses</h2>
+      <section id="expenses"></section>
+
+      <h2>Export</h2>
+      <div class="card">
+        <div class="row">
+          <button type="button" id="export-text">Summary</button>
+          <button type="button" id="export-csv">CSV</button>
+          <button type="button" id="copy">Copy</button>
+        </div>
+        <textarea id="export" readonly aria-label="Exported text" hidden></textarea>
+      </div>
+
+      <h2>Start over</h2>
+      <div class="card">
+        <button class="danger" type="button" id="reset">Delete everything</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

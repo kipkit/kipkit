@@ -66,6 +66,7 @@ packages/
 launcher-android/  Android app (Kotlin)
 launcher-windows/  Windows app (C#, phase 3)
 server/            Hosted backend (future, see docs/specs/backend.md)
+examples/          Sample apps published in the public registry (apps.kipkit.dev)
 fixtures/
   packages/valid/    Packages EVERY implementation must accept
   packages/invalid/  Packages EVERY implementation must reject (with expected error code)

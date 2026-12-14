@@ -1,0 +1,24 @@
+{
+  "manifestVersion": 1,
+  "id": "dev.kipkit.rain",
+  "name": "Rain Alert",
+  "version": "1.0.0",
+  "author": {
+    "name": "Kipkit"
+  },
+  "icon": "icon.png",
+  "minHostApi": 1,
+  "permissions": ["background", "notifications"],
+  "description": "Rain heads-up: checks the forecast in the background and notifies you before it rains.",
+  "network": {
+    "connect": ["api.open-meteo.com", "geocoding-api.open-meteo.com"]
+  },
+  "tasks": [
+    {
+      "id": "check-rain",
+      "script": "tasks/rain.js",
+      "every": "30m",
+      "requiresNetwork": true
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "id": "dev.kipkit.habits",
+  "name": "Habit Streaks",
+  "version": "1.0.0",
+  "author": {
+    "name": "Kipkit"
+  },
+  "icon": "icon.png",
+  "minHostApi": 1,
+  "permissions": ["notifications"],
+  "description": "Daily habits with streaks, a 30-day score and optional reminders."
+}
