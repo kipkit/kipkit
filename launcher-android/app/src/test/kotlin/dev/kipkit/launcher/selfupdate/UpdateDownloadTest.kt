@@ -50,7 +50,8 @@ class UpdateDownloadTest {
 
     private fun body(bytes: ByteArray) = MockResponse.Builder().body(Buffer().write(bytes)).build()
 
-    private fun url(path: String) = server.url(path).toString()
+    // Built from the port, not server.url(): on Linux MockWebServer names 127.0.0.1 "localhost", which the certificate does not cover.
+    private fun url(path: String) = "https://127.0.0.1:${server.port}$path"
 
     private fun release(
         bytes: ByteArray,
