@@ -89,7 +89,14 @@ export interface Content {
     copyChecksum: string;
     sideload: string;
   };
-  footer: { license: string; contact: string; privacy: string; languages: string };
+  footer: {
+    license: string;
+    contact: string;
+    privacy: string;
+    source: string;
+    issues: string;
+    languages: string;
+  };
   privacyPage: { updated: string; sections: { title: string; paragraphs: string[] }[] };
 }
 

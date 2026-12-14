@@ -148,6 +148,8 @@ export const it: Content = {
     license: 'Kipkit è open source con licenza Apache 2.0.',
     contact: 'Contatti',
     privacy: 'Privacy',
+    source: 'Codice sorgente',
+    issues: 'Segnala un problema',
     languages: 'Lingue',
   },
   privacyPage: {

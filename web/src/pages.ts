@@ -6,6 +6,7 @@ import { CONTROLLER } from './legal.ts';
 
 export const ORIGIN = 'https://kipkit.dev';
 export const CONTACT = 'contact@kipkit.dev';
+export const REPO = 'https://github.com/kipkit/kipkit';
 // An example install code for the hero; not a real app yet.
 export const EXAMPLE_CODE = ['K', '7', 'Q', '2', 'X', 'M'] as const;
 
@@ -129,6 +130,8 @@ function footer(lang: Lang, kind: PageKind | '404'): string {
 <ul role="list">
 <li><a href="mailto:${CONTACT}">${esc(c.footer.contact)}: ${CONTACT}</a></li>
 <li><a href="${c.privacy.path}">${esc(c.footer.privacy)}</a></li>
+<li><a href="${REPO}">${esc(c.footer.source)}</a></li>
+<li><a href="${REPO}/issues/new/choose">${esc(c.footer.issues)}</a></li>
 </ul>
 <nav class="footer-langs" aria-label="${esc(c.footer.languages)}">
 <ul role="list">
@@ -298,6 +301,7 @@ function jsonLd(c: Content): string {
         url: ORIGIN,
         logo: `${ORIGIN}/favicon.svg`,
         email: CONTACT,
+        sameAs: [REPO],
       },
     ],
   };
