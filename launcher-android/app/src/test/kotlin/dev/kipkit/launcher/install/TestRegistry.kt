@@ -24,7 +24,8 @@ class TestRegistry : AutoCloseable {
     private val slowPaths = mutableSetOf<String>()
     private val server = MockWebServer()
 
-    val base: String get() = server.url("/").toString().trimEnd('/')
+    // Built from the port, not url("/"): on Linux MockWebServer names 127.0.0.1 "localhost", which the client refuses.
+    val base: String get() = "http://127.0.0.1:${server.port}"
 
     init {
         server.dispatcher =

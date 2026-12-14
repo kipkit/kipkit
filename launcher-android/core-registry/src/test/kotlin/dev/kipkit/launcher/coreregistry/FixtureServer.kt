@@ -16,7 +16,8 @@ internal fun startLoopbackServer(dispatcher: Dispatcher): MockWebServer =
         start(InetAddress.getByName("127.0.0.1"), 0)
     }
 
-internal fun MockWebServer.base(): String = url("/").toString().trimEnd('/')
+// Built from the port, not url("/"): on Linux MockWebServer names 127.0.0.1 "localhost", which the client refuses (SEC-REG-01).
+internal fun MockWebServer.base(): String = "http://127.0.0.1:$port"
 
 internal fun respond(
     code: Int = 200,
