@@ -66,7 +66,6 @@ packages/
 launcher-android/  Android app (Kotlin)
 launcher-windows/  Windows app (C#, phase 3)
 server/            Hosted backend (future, see docs/specs/backend.md)
-web/               Website kipkit.dev (static, built by web/build.ts, served by Cloudflare)
 fixtures/
   packages/valid/    Packages EVERY implementation must accept
   packages/invalid/  Packages EVERY implementation must reject (with expected error code)
@@ -92,7 +91,6 @@ docs/              Documentation (see docs/README.md)
 | Rebuild contract fixtures | `pnpm fixtures` |
 | Run the CLI from the repo | `pnpm kipkit <command>` |
 | Regenerate logo and app icons | `pnpm brand` (edit `brand/generate.ts`, never the generated files) |
-| Website: build / share images / deploy | `pnpm --filter @kipkit/web build` · `… og` · `… run deploy` (deploy needs `wrangler login`) |
 | Android release key (once) | `pnpm android-release key` |
 | Signed Android release APK | `pnpm android-release build <version> [--repo owner/name]` (`publish` uploads it to GitHub Releases) |
 | Android tests + lint | `cd launcher-android && ./gradlew test ktlintCheck lintDebug` |

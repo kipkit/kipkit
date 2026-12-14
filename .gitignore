@@ -4,8 +4,7 @@ dist/
 *.tsbuildinfo
 coverage/
 
-# Website: release APKs are copied in by the release script; wrangler cache
-web/downloads/
+# Wrangler cache
 .wrangler/
 
 # Secrets and local env

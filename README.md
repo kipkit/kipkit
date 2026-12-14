@@ -26,7 +26,6 @@ Kipkit launcher: permission sheet → download → verify signature → icon in 
 | `packages/sdk/` | `host.*` SDK for apps, with a browser fallback |
 | `packages/manifest/` | Shared schemas and validator |
 | `skills/` | Skills that teach an AI to build or migrate Kipkit apps |
-| `web/` | The kipkit.dev website |
 | `docs/` | Specs, security model, decisions (start at [`docs/README.md`](docs/README.md)) |
 
 ## Status

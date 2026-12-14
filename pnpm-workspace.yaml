@@ -1,7 +1,6 @@
 packages:
   - packages/*
   - fixtures
-  - web
 allowBuilds:
   esbuild: true
   workerd: true

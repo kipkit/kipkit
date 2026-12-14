@@ -31,12 +31,12 @@ Each fact lives in **one** document. Others link to it. This file says where eve
 | [`adr/`](adr/) | Architecture decisions (immutable once accepted) | Historical | New decision → new ADR |
 | [`../skills/kipkit-app-builder/SKILL.md`](../skills/kipkit-app-builder/SKILL.md) | How an AI should build and publish apps | Normative | SDK, CLI, MCP or format change |
 | [`../skills/kipkit-migrate/SKILL.md`](../skills/kipkit-migrate/SKILL.md) | How an AI turns an existing website into a kipkit app | Normative | Format, CSP, network or SDK change |
-| [`../brand/generate.ts`](../brand/generate.ts) | Logo geometry, palette and the generator of every logo file (master SVG, Android icons, brand colours) | Living | When the logo or brand colours change; run `pnpm brand` |
+| [`../brand/generate.ts`](../brand/generate.ts) | Logo geometry, palette and the generator of every logo file (master SVG, Android icons, brand colours) | Living | When the logo or brand colours change; run `pnpm brand`, then copy `brand/kipkit-icon.svg` to `assets/` in `kipkit/kipkit-website` |
 | [`../README.md`](../README.md) | Public front page of the repository: what Kipkit is, folders, how to try it, where to report | Living | When positioning, folders or reporting channels change |
 | [`../SECURITY.md`](../SECURITY.md) | How to report a vulnerability privately, response times, scope | Normative | When the reporting channel or supported versions change |
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | How to report issues and when outside pull requests are accepted (CLA) | Living | When the CLA is published or the contribution flow changes |
 | [`../.github/ISSUE_TEMPLATE/`](../.github/ISSUE_TEMPLATE/) | GitHub issue forms (bug, feature) and links to private security reports | Living | When components or reporting channels change |
-| [`../web/src/i18n/`](../web/src/i18n/) | Every text of kipkit.dev, one file per language (en, es, pt-BR, fr, de, it; the list is in `../web/src/content.ts`), including the privacy policy (GDPR Art. 13 information; the controller's name is in `../web/src/legal.ts`) | Living | When a product claim, the launcher's data or network behaviour, or the download changes: change every language file, then `pnpm --filter @kipkit/web build` (and `… og` if the hero title changes) |
+| `kipkit/kipkit-website` (private repository) | The kipkit.dev website: every text in six languages (`src/i18n/`), the privacy policy (GDPR Art. 13) and the data controller (`src/legal.ts`). Its `README.md` says how to build and deploy it | Living | When a product claim, the launcher's data or network behaviour, the download or the logo changes |
 | `README.md` in each package | What the package does, how to run and test it | Living | When commands or structure change |
 
 ## If you change X → update Y
@@ -54,10 +54,10 @@ Each fact lives in **one** document. Others link to it. This file says where eve
 | A component or flow | `01-architecture.md` (diagram included) |
 | Test tools or a critical flow | `03-testing.md` |
 | A phase's scope | `05-roadmap.md`, `STATUS.md`, `MVP.md` while the MVP is open |
-| What the launcher sends over the network or stores | Privacy policy in every file of `../web/src/i18n/` |
-| Website host, contact mailbox, cookies, analytics or any third-party script on kipkit.dev | Privacy policy in every file of `../web/src/i18n/` (recipients, transfers outside the EU, retention) |
-| Positioning in `00-vision.md` | Hero, page titles and descriptions in every file of `../web/src/i18n/`, then `pnpm --filter @kipkit/web og` |
-| The Kipkit vs PWA table in `00-vision.md` | Comparison table in every file of `../web/src/i18n/` |
+| What the launcher sends over the network or stores | Privacy policy in every file of `src/i18n/` in the private repository `kipkit/kipkit-website` |
+| Website host, contact mailbox, cookies, analytics or any third-party script on kipkit.dev | Privacy policy in every file of `src/i18n/` in the private repository `kipkit/kipkit-website` (recipients, transfers outside the EU, retention) |
+| Positioning in `00-vision.md` | Hero, page titles and descriptions in every file of `src/i18n/` in the private repository `kipkit/kipkit-website`, then `pnpm og` there |
+| The Kipkit vs PWA table in `00-vision.md` | Comparison table in every file of `src/i18n/` in the private repository `kipkit/kipkit-website` |
 | Anything | `STATUS.md` when closing the session |
 
 ## Prior study
