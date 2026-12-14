@@ -55,7 +55,8 @@
   - [x] Logo, launcher icon (adaptive + monochrome), notification icon, splash (`brand/`)
   - [x] Library: reinstall removed apps, browse registry catalogs (`apps.json`)
   - [ ] Own palette and type in the launcher UI instead of default Material 3; wordmark "kipkit" with a licensed font (owner has Nano Banana lockups as reference)
-  - [ ] Owner checks on his phone: notifications (E2E-04 with Avisos and DG Equipo 1.1.0), automatic updates, install animations, sign-in scheme return
+  - [x] Owner checked on his phone (2026-12-15): scheduled and instant notifications, the Library, Google sign-in
+  - [ ] Owner checks on his phone: automatic updates, install animations, sign-in scheme return
   - [ ] Per-app settings screen: grant/revoke permissions, notifications, storage, info (revoke must call `LauncherNotifications.clear(appId, false)`)
   - [ ] Tapping a notification reuses the open window of the app
   - [ ] App frame that always shows the app name and its registry (anti-phishing)
@@ -68,7 +69,6 @@
   - [ ] Background tasks first (after the website): periodic checks that let an app fetch from its own server and show a local notification, for notices that can wait (Android: at most every 15 minutes, may be deferred). No Kipkit server involved
   - [ ] Remote push, only once an app needs instant notices (agreed 2026-12-14; the owner worried about running an intermediary: content is unreadable to the relay, each subscription is bound to its app server's VAPID key, per-app rate limits; cost on Workers is free up to ~100k notices/day, about $5/month for 10M). Needs an ADR and updates to `specs/backend.md`, the SDK and launcher specs): apps call `host.push.subscribe()` and get an endpoint plus keys like a browser `PushSubscription`; the app's own server, on any backend, sends standard Web Push (VAPID, RFC 8030/8291/8292) to a small Kipkit relay (Cloudflare Workers), which forwards it through FCM to the launcher; payload end-to-end encrypted, the relay cannot read it. Firebase lives only in the launcher, never in apps. Phones without Google services (UnifiedPush) are out of scope for now, as is iOS
   - [x] License and business model (ADR 0014): Apache-2.0 public repo; paid enterprise features (`ee/`) and Kipkit Cloud
-  - [ ] Owner: check the side-project / IP clause of the current employment contract (the repository went public on 2026-12-14 at the owner's request; if the clause is a problem, `gh repo edit kipkit/kipkit --visibility private --accept-visibility-change-consequences`)
   - [ ] Before the first outside contribution: CLA (e.g. CLA Assistant on GitHub); register the "Kipkit" trademark once there is traction
 - [ ] Measure Kipkit vs PWA opening time and publish the method and numbers (after the alpha)
 - [x] M8 — Minimal MCP and skill (done ahead of M6–M7: TypeScript only, no dependency on them)
