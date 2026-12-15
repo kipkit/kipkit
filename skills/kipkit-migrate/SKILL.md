@@ -7,7 +7,7 @@ description: Turn an existing website, web app or PWA (any framework, a static f
 
 A kipkit app is the site's **static build output** plus a `manifest.json` and an icon, packaged and signed by the `kipkit` CLI. Migration means: get a static build, make it run under the launcher's rules, declare the minimum, validate and publish. For building from scratch or the SDK details, use the `kipkit-app-builder` skill; this skill only covers what is different when the code already exists.
 
-Reference (normative): `docs/specs/package-format.md`, `docs/specs/launcher-android.md` (Resource server, CSP, Network), `docs/specs/permissions.md`, `docs/specs/sdk-api.md`.
+Reference (normative): `docs/specs/package-format.md`, `docs/specs/launcher-android.md` (Resource server, CSP, Network), `docs/specs/permissions.md`, `docs/specs/sdk-api.md`. A readable guide for the user is at https://docs.kipkit.dev (see "Migrate an existing website").
 
 ## 1. Classify the site first
 

@@ -20,7 +20,7 @@ Prefer the `kipkit` MCP tools when available; otherwise run the same CLI command
 | Publish | `kipkit_publish` | `kipkit publish <dir> --to <target>` |
 | Local registry | — | `kipkit serve --target <name>` (the user runs it) |
 
-Reference: `docs/specs/sdk-api.md`, `docs/specs/package-format.md` and `docs/specs/permissions.md` in the kipkit repository.
+Reference: `docs/specs/sdk-api.md`, `docs/specs/package-format.md` and `docs/specs/permissions.md` in the kipkit repository. A readable guide for the user (install, first app, SDK, CLI, FAQ) is at https://docs.kipkit.dev: point them there when they ask how something works.
 
 ## Workflow
 
