@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_app_removed">Esta app ya no está instalada</string>
+
+    <!-- Common -->
+    <string name="action_back">Atrás</string>
+    <string name="action_ok">Aceptar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_open">Abrir</string>
+    <string name="action_share">Compartir</string>
+    <string name="action_install">Instalar</string>
+    <string name="action_update">Actualizar</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="action_save">Guardar</string>
+
+    <!-- Home -->
+    <string name="home_settings">Ajustes</string>
+    <string name="home_hint_long_press">Mantén pulsada una app para ver más opciones.</string>
+    <string name="home_find_apps">Buscar apps</string>
+    <string name="home_add_with_code">Añadir con un código</string>
+    <string name="home_empty_title">Aquí verás tus apps</string>
+    <string name="home_empty_body">Elige una en «Buscar apps» o añade una con el código que te hayan dado.</string>
+    <string name="home_app_ready">%1$s se ha instalado</string>
+    <string name="home_shortcut_failed">No se pudo añadir el acceso directo</string>
+    <string name="launcher_update_ready">Hay una nueva versión de Kipkit (%1$s) lista</string>
+    <string name="launcher_update_installing">Actualizando Kipkit a la versión %1$s…</string>
+    <string name="launcher_update_done">Kipkit se ha actualizado a la versión %1$s</string>
+    <string name="launcher_update_failed">No se pudo actualizar Kipkit: %1$s</string>
+
+    <!-- Tile menu and confirmations -->
+    <string name="menu_about">Sobre esta app</string>
+    <string name="menu_update_to">Actualizar a %1$s</string>
+    <string name="menu_add_to_home">Añadir a la pantalla de inicio</string>
+    <string name="menu_clear_data">Borrar datos guardados</string>
+    <string name="menu_uninstall">Desinstalar</string>
+    <string name="confirm_uninstall_title">¿Desinstalar %1$s?</string>
+    <string name="confirm_uninstall_body">%1$s y todo lo que haya guardado se borrarán de este dispositivo. Esta acción no se puede deshacer.</string>
+    <string name="confirm_clear_title">¿Borrar los datos de %1$s?</string>
+    <string name="confirm_clear_body">Se borrará todo lo que %1$s haya guardado en este dispositivo. La app seguirá instalada. Esta acción no se puede deshacer.</string>
+    <string name="confirm_clear_action">Borrar datos</string>
+
+    <!-- Add with a code -->
+    <string name="add_title">Añadir una app</string>
+    <string name="add_body">Escribe el código que te han dado o pega el enlace.</string>
+    <string name="add_field_label">Código o enlace</string>
+    <string name="add_field_example">Por ejemplo, K7Q-2XM</string>
+    <string name="add_paste">Pegar</string>
+    <string name="add_scan">Escanear QR</string>
+    <string name="add_continue">Continuar</string>
+
+    <!-- QR scanner -->
+    <string name="scan_title">Escanear un código QR</string>
+    <string name="scan_hint">Apunta la cámara al código QR de la app.</string>
+    <string name="scan_close">Cerrar</string>
+    <string name="scan_denied">Kipkit necesita la cámara para escanear un código QR. No se graba ni se guarda nada.</string>
+    <string name="scan_waiting">Esperando acceso a la cámara.</string>
+    <string name="scan_allow">Permitir la cámara</string>
+
+    <!-- Install flow -->
+    <string name="install_share_cd">Compartir %1$s</string>
+    <string name="install_not_now">Ahora no</string>
+    <string name="install_installing">Instalando…</string>
+    <string name="install_looking_up">Buscando…</string>
+    <string name="install_question_install">¿Instalar %1$s?</string>
+    <string name="install_question_update">¿Actualizar %1$s a la versión %2$s?</string>
+    <string name="install_detail_install">Mira qué puede hacer y a dónde se conecta. No se instala nada hasta que tú lo decidas.</string>
+    <string name="install_detail_update">Tienes la versión %1$s. Revisa qué puede hacer la nueva y luego actualiza.</string>
+    <string name="failure_title">No se pudo instalar</string>
+    <string name="failure_show_details">Detalles técnicos</string>
+    <string name="failure_hide_details">Ocultar detalles</string>
+    <string name="failure_ref_invalid">Eso no es un código ni un enlace de una app de Kipkit. Compruébalo e inténtalo de nuevo.</string>
+    <string name="failure_registry_insecure">Esa dirección no es segura. Tiene que empezar por https.</string>
+    <string name="failure_registry_unreachable">No se pudo conectar. Revisa tu conexión a internet y la dirección.</string>
+    <string name="failure_registry_not_found">No se encontró ninguna app con ese código o enlace.</string>
+    <string name="failure_registry_unusable">La respuesta no es algo que esta versión de Kipkit pueda usar.</string>
+    <string name="failure_integrity">La descarga no coincide con lo anunciado. No se instaló nada.</string>
+    <string name="failure_signature">Falta la firma de la app o no es válida. No se instaló nada.</string>
+    <string name="failure_key_mismatch">Esta actualización está firmada por un autor distinto al de la app que tienes. No se instaló nada.</string>
+    <string name="failure_downgrade">Esta versión no es más reciente que la que ya tienes instalada.</string>
+    <string name="failure_install_failed">No se pudo guardar la app en este dispositivo. No se instaló nada.</string>
+    <string name="failure_package">El paquete de la app está dañado o incumple las normas. No se instaló nada.</string>
+    <string name="failure_generic">Algo ha salido mal. No se instaló nada.</string>
+
+    <!-- App page -->
+    <string name="page_by_author">de %1$s</string>
+    <string name="page_version">Versión %1$s</string>
+    <string name="page_version_size">Versión %1$s  ·  %2$s</string>
+    <string name="page_section_does">Qué hace</string>
+    <string name="page_section_can_do">Qué puede hacer</string>
+    <string name="page_section_connects">Se conecta a</string>
+    <string name="page_section_source">De dónde viene</string>
+    <string name="page_section_details">Detalles</string>
+    <string name="page_section_manage">Gestionar</string>
+    <string name="page_no_permissions">No necesita nada especial. Solo funciona por su cuenta, en este teléfono.</string>
+    <string name="page_no_network">No se conecta a internet</string>
+    <string name="page_blocks_all">Kipkit bloquea todas las direcciones.</string>
+    <string name="page_blocks_others">Kipkit bloquea cualquier otra dirección.</string>
+    <string name="page_local_network">Dispositivos de tu red doméstica</string>
+    <string name="page_local_network_note">Como una impresora o un ordenador de casa</string>
+    <string name="page_subdomains">Cualquier subdominio de %1$s</string>
+    <string name="page_from_host">De %1$s</string>
+    <string name="page_author_key">Clave del autor %1$s</string>
+    <string name="page_sandboxed">Se instala dentro de Kipkit, no como una app de Android.</string>
+    <string name="page_show_details">Mostrar detalles</string>
+    <string name="page_hide_details">Ocultar detalles</string>
+    <string name="page_uninstall_app">Desinstalar %1$s</string>
+
+    <!-- What an app can do -->
+    <string name="permission_notifications">Enviarte notificaciones</string>
+    <string name="permission_notifications_exact">Avisarte en el minuto exacto</string>
+    <string name="permission_background">Buscar novedades de vez en cuando, incluso con la app cerrada</string>
+    <string name="permission_secrets">Guardar contraseñas y claves de forma segura en este teléfono</string>
+    <string name="permission_files_read">Abrir los archivos que elijas</string>
+    <string name="permission_files_write">Guardar archivos donde tú decidas</string>
+    <string name="permission_clipboard_write">Copiar texto por ti</string>
+    <string name="permission_auth">Ayudarte a iniciar sesión en otras webs</string>
+
+    <!-- Share -->
+    <string name="share_chooser">Compartir %1$s</string>
+    <string name="share_text">%1$s: una pequeña app para Kipkit. Abre este enlace para instalarla.\n%2$s</string>
+
+    <!-- Find apps -->
+    <string name="library_title">Buscar apps</string>
+    <string name="library_search">Buscar apps</string>
+    <string name="library_clear_search">Borrar búsqueda</string>
+    <string name="library_filter_all">Todas</string>
+    <string name="library_filter_not_installed">Sin instalar</string>
+    <string name="library_filter_installed">Instaladas</string>
+    <string name="library_new_for_you">Novedades para ti</string>
+    <string name="library_installed_before">Instaladas antes</string>
+    <plurals name="library_all_apps">
+        <item quantity="one">Todas las apps (%1$d)</item>
+        <item quantity="many">Todas las apps (%1$d)</item>
+        <item quantity="other">Todas las apps (%1$d)</item>
+    </plurals>
+    <string name="library_sort_a_z">Orden: A-Z</string>
+    <string name="library_sort_z_a">Orden: Z-A</string>
+    <string name="library_sort_option_a_z">De la A a la Z</string>
+    <string name="library_sort_option_z_a">De la Z a la A</string>
+    <string name="library_nothing_yet">Aún no hay nada por aquí.</string>
+    <string name="library_no_match">Ninguna app coincide con «%1$s».</string>
+    <string name="library_no_registry">Todavía no hay una lista de apps que mostrar. Pide un código a quien te dio Kipkit o elige dónde buscar apps en Ajustes.</string>
+    <string name="library_card_version">Versión %1$s</string>
+    <string name="library_from_host">De %1$s</string>
+    <string name="library_forget">Olvidar</string>
+    <string name="library_load_failed">No se pudieron cargar las apps de %1$s. %2$s</string>
+    <string name="library_no_catalog">%1$s no muestra una lista. Sus apps se instalan con un código, un enlace o un código QR.</string>
+
+    <!-- First run -->
+    <string name="intro_title">Te damos la bienvenida a Kipkit</string>
+    <string name="intro_body">Pequeñas apps para el día a día. Se instalan en segundos, funcionan sin internet y solo pueden hacer lo que tú permitas.</string>
+    <string name="intro_add_title">Añade una app</string>
+    <string name="intro_add_body">Escribe un código (como 9ED6ZA), pega un enlace o escanea un código QR. Quien haya hecho la app te dará uno de los tres.</string>
+    <string name="intro_enter_code">Escribir un código</string>
+    <string name="intro_samples_title">O prueba un ejemplo</string>
+    <string name="intro_samples_none">Los ejemplos aparecerán aquí cuando haya una lista de apps configurada en Ajustes.</string>
+    <string name="intro_samples_failed">No se pudieron cargar los ejemplos. Revisa tu conexión.</string>
+    <string name="intro_samples_empty">Aquí no hay ejemplos.</string>
+    <string name="intro_get_started">Empezar</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_look">Aspecto</string>
+    <string name="settings_theme_system">Igual que el teléfono</string>
+    <string name="settings_theme_system_body">Claro u oscuro, según tengas configurado el teléfono.</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_light_body">Fondo blanco.</string>
+    <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_theme_dark_body">Más cómodo para la vista por la noche.</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_body">Elige el idioma de Kipkit. Por defecto usa el del teléfono.</string>
+    <string name="settings_language_action">Cambiar idioma</string>
+    <string name="settings_about">Acerca de Kipkit</string>
+    <string name="settings_version">Versión %1$s</string>
+    <string name="settings_no_self_update">Esta versión no se actualiza sola.</string>
+    <string name="settings_channel_stable">Estable</string>
+    <string name="settings_channel_stable_body">Versiones probadas. Es la recomendada.</string>
+    <string name="settings_channel_beta">Beta</string>
+    <string name="settings_channel_beta_body">Recibes las novedades antes para ayudar a probarlas. Pueden tener errores.</string>
+    <string name="settings_check_updates">Buscar actualizaciones</string>
+    <string name="settings_checking">Comprobando…</string>
+    <string name="settings_up_to_date">Kipkit está al día.</string>
+    <string name="settings_update_ready">Kipkit %1$s está listo. Instálalo desde la pantalla de inicio.</string>
+    <string name="settings_check_failed">No se pudo comprobar: %1$s</string>
+    <string name="settings_registry_title">Dónde buscar apps</string>
+    <string name="settings_registry_address">Dirección</string>
+    <string name="settings_registry_saved">Guardado</string>
+    <string name="settings_registry_hint">Se usa cuando escribes un código sin web, p. ej. https://apps.kipkit.dev</string>
+    <string name="settings_help">Ayuda</string>
+    <string name="settings_show_intro">Ver la introducción</string>
+    <string name="settings_developers">Para desarrolladores</string>
+    <string name="settings_developer_mode">Modo desarrollador</string>
+    <string name="settings_developer_mode_body">Permite registros http://127.0.0.1 y la depuración del WebView</string>
+    <string name="settings_developer_warning_title">¿Activar el modo desarrollador?</string>
+    <string name="settings_developer_warning_body">El modo desarrollador permite instalar desde un registro sin cifrar en este dispositivo (http://127.0.0.1) y que un ordenador inspeccione las apps que ejecutas. Actívalo solo mientras creas apps.</string>
+    <string name="settings_turn_on">Activar</string>
+
+    <!-- Background task notice -->
+    <string name="task_stopped_title">Tarea en segundo plano detenida</string>
+    <string name="task_stopped_body">Kipkit ha desactivado «%1$s» tras %2$d fallos seguidos. Al actualizar la app se vuelve a activar.</string>
+</resources>
