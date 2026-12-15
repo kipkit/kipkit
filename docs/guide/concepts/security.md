@@ -19,7 +19,7 @@ The launcher assumes **every app, package and registry is untrusted** and is bui
 | **Permissions** | Declared, shown at install, revocable. See [Permissions](permissions.md). |
 | **Packages** | Strict ZIP rules (no zip bombs, no path tricks, no symlinks), verified signature, atomic install. |
 | **Updates** | Same author key and a greater version, or rejected. New permissions need consent. See [Signing](signing.md). |
-| **Sign-in** | Login pages open in the system browser, never inside an app, so an app never sees a provider password. See [Sign-in](../build/sign-in.md). |
+| **Sign-in** | Login pages open in the system browser, never inside an app, so an app never sees a provider password. See [Sign-in](../develop/sign-in.md). |
 | **Code** | No `eval`, no service workers, external scripts and styles never load. |
 
 ## What you must do as an author
@@ -33,7 +33,7 @@ The launcher assumes **every app, package and registry is untrusted** and is bui
 
 ## For your AI
 
-Tools that act for you follow the same rules. They never receive tokens or keys, can publish only to targets you configured, can touch only files inside your workspace, and the remote MCP server cannot sign or publish at all. See [MCP servers](../build/mcp.md).
+Tools that act for you follow the same rules. They never receive tokens or keys, can publish only to targets you configured, can touch only files inside your workspace, and the remote MCP server cannot sign or publish at all. See [MCP servers](../develop/mcp.md).
 
 ## Reporting a vulnerability
 

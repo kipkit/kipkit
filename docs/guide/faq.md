@@ -56,7 +56,7 @@ Yes. Build to static files and run `kipkit validate` and `kipkit publish` on the
 
 ## Can an app run code in the background?
 
-Yes, with the `background` permission and a task script, about every 15 minutes at best and at the system's discretion. See [Background tasks](build/background-tasks.md).
+Yes, with the `background` permission and a task script, about every 15 minutes at best and at the system's discretion. See [Background tasks](develop/background-tasks.md).
 
 ## Where is my data?
 

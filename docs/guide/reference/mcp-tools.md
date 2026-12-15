@@ -10,7 +10,7 @@ generated: docs/specs/mcp-server.md
 
 # MCP tools reference
 
-What the Kipkit MCP servers offer and the rules they follow. How to add them to your AI: [MCP servers](../build/mcp.md).
+What the Kipkit MCP servers offer and the rules they follow. How to add them to your AI: [MCP servers](../develop/mcp.md).
 
 ## Local server (`kipkit mcp`)
 

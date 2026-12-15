@@ -10,7 +10,7 @@ generated: docs/specs/sdk-api.md, packages/sdk/src/types.ts
 
 # SDK reference
 
-Everything an app can call through `host.*`. Import it as `import { host } from "@kipkit/sdk"` (or `./kipkit-sdk/index.js` in an app without a bundler). New to the SDK? Start with the [SDK overview](../build/sdk.md).
+Everything an app can call through `host.*`. Import it as `import { host } from "@kipkit/sdk"` (or `./kipkit-sdk/index.js` in an app without a bundler). New to the SDK? Start with the [SDK overview](../develop/sdk.md).
 
 > **What the launcher implements today.** The SDK implements `apiVersion`, `runtime`, `app`, `has`, `storage`, `notify`, `schedule`, `cancel`, `scheduled`, `on` and `auth`, and runs manifest `tasks` (below). The rest of this page is phase 2 (see [`../../MVP.md`](https://github.com/kipkit/kipkit/blob/main/MVP.md)).
 

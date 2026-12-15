@@ -22,12 +22,12 @@ Storage needs no permission: every app has a quota of its own.
 | --- | --- | --- |
 | `notifications` | Show and schedule notifications | Low |
 | `notifications.exact` | Ask for exact reminder times | Low |
-| `background` | Run [background tasks](../build/background-tasks.md) | Medium |
+| `background` | Run [background tasks](../develop/background-tasks.md) | Medium |
 | `secrets` | Encrypted storage for tokens and passwords | Medium |
 | `files.read` | Open files the user picks | Medium |
 | `files.write` | Save files where the user chooses | Medium |
 | `clipboard.write` | Copy text to the clipboard | Low |
-| `auth` | [Sign in](../build/sign-in.md) to other services through the system browser | Medium |
+| `auth` | [Sign in](../develop/sign-in.md) to other services through the system browser | Medium |
 
 The exact wording shown on the review sheet, and notes for each permission, are in the generated [permissions reference](../reference/permissions.md#catalog).
 

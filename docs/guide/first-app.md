@@ -100,6 +100,6 @@ Now `publish` also prints a link and a QR that anyone can open. Push the folder 
 ## Next
 
 - Learn what each [permission](concepts/permissions.md) does and how the [network allowlist](concepts/network.md) works.
-- Read the [SDK overview](build/sdk.md).
+- Read the [SDK overview](develop/sdk.md).
 - Copy one of the [sample apps](reference/examples.md).
-- Or let your AI do steps 3 to 6: [Build apps with AI](build/with-ai.md).
+- Or let your AI do steps 3 to 6: [Build apps with AI](develop/with-ai.md).

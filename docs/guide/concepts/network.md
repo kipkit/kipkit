@@ -36,7 +36,7 @@ Links to other sites ask for confirmation and open in the system browser. Servic
 
 - **Scripts, styles and fonts are never loaded from the network**, even from a listed host. Bundle them. `network.connect` covers data requests, images and media.
 - Background tasks use the same list: `ctx.fetch` reaches only the hosts you declared.
-- The sign-in helper needs the token endpoint host and the issuer host in the list. See [Sign-in](../build/sign-in.md).
+- The sign-in helper needs the token endpoint host and the issuer host in the list. See [Sign-in](../develop/sign-in.md).
 - Adding a host in an update triggers a new consent step, like a new permission.
 
 The full rules are in the [permissions reference](../reference/permissions.md#network).

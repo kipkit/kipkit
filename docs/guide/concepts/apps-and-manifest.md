@@ -49,7 +49,7 @@ Packing is deterministic: the same content always produces the same bytes. A pac
 | `version` | Semantic version. Every release must be **greater** than the one before; the launcher refuses a lower one. |
 | `permissions` | What the app may do. See [Permissions](permissions.md). |
 | `network.connect` | The only sites the app may reach. See [Network allowlist](network.md). |
-| `tasks` | Background jobs. See [Background tasks](../build/background-tasks.md). |
+| `tasks` | Background jobs. See [Background tasks](../develop/background-tasks.md). |
 | `minHostApi` | The oldest SDK version the app needs. |
 
 Every field, with its limits, is in the generated [manifest reference](../reference/manifest.md). `kipkit validate` checks all of it, plus rules a schema cannot express (the icon and entry files exist, tasks need the `background` permission, intervals are at least 15 minutes).

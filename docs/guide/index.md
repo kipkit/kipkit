@@ -9,7 +9,7 @@ description: What Kipkit is, how to install the launcher and your first app, and
 
 **Kipkit** is a launcher for small web apps. You describe an app to your AI (or write it yourself), publish it with one command, and open it on your Android phone with a six-character code, a link or a QR. There is no app store, no review queue and no server you have to run.
 
-A Kipkit app is an ordinary web app: plain HTML, React, Vue, Svelte, anything that builds to static files. The launcher installs it, runs it isolated in its own origin and, through an [SDK with permissions](build/sdk.md), gives it what the web lacks: reminders that fire with the app closed, background checks, storage that is never evicted, and updates that only the original author can sign.
+A Kipkit app is an ordinary web app: plain HTML, React, Vue, Svelte, anything that builds to static files. The launcher installs it, runs it isolated in its own origin and, through an [SDK with permissions](develop/sdk.md), gives it what the web lacks: reminders that fire with the app closed, background checks, storage that is never evicted, and updates that only the original author can sign.
 
 > Kipkit is in alpha and runs on Android today. Windows will follow.
 
@@ -17,8 +17,8 @@ A Kipkit app is an ordinary web app: plain HTML, React, Vue, Svelte, anything th
 
 - **I want to try an app.** [Install the launcher](install.md), then add one of the [sample apps](reference/examples.md) with its code.
 - **I want to build an app.** Follow [Your first app](first-app.md): five minutes from `kipkit new` to the app on your phone.
-- **I want my AI to build it.** Read [Build apps with AI](build/with-ai.md) and add the [MCP server](build/mcp.md).
-- **I already have a website.** See [Migrate an existing website](build/migrate.md).
+- **I want my AI to build it.** Read [Build apps with AI](develop/with-ai.md) and add the [MCP server](develop/mcp.md).
+- **I already have a website.** See [Migrate an existing website](develop/migrate.md).
 - **I want to know what an app can do to my phone.** Read [Permissions](concepts/permissions.md) and the [security model](concepts/security.md).
 
 ## How it fits together
