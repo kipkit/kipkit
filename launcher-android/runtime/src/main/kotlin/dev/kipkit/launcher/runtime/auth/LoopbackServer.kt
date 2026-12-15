@@ -122,6 +122,9 @@ internal class LoopbackServer private constructor(
 
     override fun close() = server.closeQuietly()
 
+    /** For tests: probing the port is racy, another test may bind the freed port at once. */
+    internal val isClosed: Boolean get() = server.isClosed
+
     companion object {
         fun start(onCallback: (callbackUrl: String) -> Unit): LoopbackServer {
             val socket = ServerSocket(0, BACKLOG, LOOPBACK_ADDRESS)

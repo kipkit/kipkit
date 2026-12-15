@@ -86,7 +86,7 @@ class LoopbackServerTest {
         get("/?code=first")
         callbacks.poll(WAIT_SECONDS, TimeUnit.SECONDS)
 
-        assertFalse(isListening())
+        assertTrue(server.isClosed)
         assertNull(callbacks.poll(200, TimeUnit.MILLISECONDS))
     }
 
@@ -172,6 +172,6 @@ class LoopbackServerTest {
     fun `closing the server frees the port`() {
         server.close()
 
-        assertFalse(isListening())
+        assertTrue(server.isClosed)
     }
 }

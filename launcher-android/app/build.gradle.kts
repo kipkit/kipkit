@@ -75,12 +75,6 @@ kotlin {
     jvmToolchain(17)
 }
 
-val buildFixtureRegistry =
-    tasks.register<Exec>("buildFixtureRegistry") {
-        workingDir = repositoryRoot.asFile
-        commandLine("node", "fixtures/registry/build.ts")
-    }
-
 dependencies {
     implementation(project(":core-package"))
     implementation(project(":core-registry"))
@@ -112,7 +106,8 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
-    dependsOn(buildFixtureRegistry)
+    // One fixture task for every module: two copies running in parallel overwrite each other's files.
+    dependsOn(":core-registry:buildFixtureRegistry")
     systemProperty("kipkit.fixtures.registry", repositoryRoot.dir("fixtures/registry").asFile.absolutePath)
     systemProperty("kipkit.fixtures.packages", repositoryRoot.dir("fixtures/packages").asFile.absolutePath)
     inputs.dir(repositoryRoot.dir("fixtures/registry")).withPropertyName("fixturesRegistry")
