@@ -1,6 +1,6 @@
 # Android launcher
 
-**Status:** Draft · **Version:** 1.11 · **Last updated:** 2026-12-15
+**Status:** Draft · **Version:** 1.12 · **Last updated:** 2026-12-15
 **Depends on:** all specs in `docs/specs/`, [`../02-security.md`](../02-security.md)
 
 > **Review sheet** in other documents means the install review step: today it is the app's own full screen page in its *Install?* state ([App page](#app-page)), not a pop-up. Every security check that was tied to the sheet (fingerprint, registry, permissions and addresses shown before anything is downloaded) lives on that page.
@@ -94,6 +94,9 @@ frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
 - **Barrier 1 — CSP:** decides what the app may request (covers `fetch`, XHR, WebSocket, images, fonts).
 - **Barrier 2 — interception:** `shouldInterceptRequest` blocks any request to a host that is neither the app origin nor allowed, in case a CSP bug lets it through.
 - **Service workers:** blocked in v1 (the `ServiceWorkerClient` returns 404 for their scripts). The app already works offline because it is installed.
+- **WebRTC removed:** a document-start script (`NetworkLockdown.kt`, injected with `addDocumentStartJavaScript` for every origin, so also `srcdoc`, `blob:` and sandboxed frames) deletes every `RTC*`/`webkitRTC*` constructor. CSP `connect-src` does not govern ICE: a page could send STUN packets (UDP) to any server (SEC-RT-28).
+- **Speculative loading off:** `WebSettingsCompat.setSpeculativeLoadingStatus(DISABLED)` and, where supported, attribution reporting disabled, so prefetch and prerender open nothing on their own (SEC-RT-27). Resource hints (`prefetch`, `prerender`, `modulepreload`, `preload`, `manifest`, `icon`) and speculation rules are blocked by the two barriers.
+- **Known limits:** `<link rel=preconnect>`/`dns-prefetch` and WebRTC in the initial window of a script-created frame cannot be stopped from the WebView API; see [`../02-security.md`](../02-security.md#network-egress-known-limits).
 - **Navigation:** only within the origin. External `https` links ask for confirmation and open in the system browser. `intent:`, `javascript:`, `file:`, `content:` and similar are blocked.
 
 ## WebView settings

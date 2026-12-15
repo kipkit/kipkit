@@ -26,12 +26,13 @@ Status is read from the command list the CLI itself prints, so a command shows a
 | Command | What it does | Status |
 | --- | --- | --- |
 | `kipkit new <dir> [--template vanilla\|react\|vue\|svelte\|angular] [--id] [--name]` | Creates a project with manifest, icon and SDK. Fails if `<dir>` is not empty. Defaults: id `dev.local.{folder}`, name = folder, version `0.1.0`, permission `notifications`. MVP: `vanilla` only (no build step; SDK copied to `kipkit-sdk/`) | Available |
-| `kipkit validate <dir\|file.kip>` | Validates container, schema and semantic rules. For a folder, lists every error; for a `.kip`, reports the first one in the order of `package-format.md` → Validation order | Available |
-| `kipkit pack <dir> [-o out.kip] [--key <fingerprint>]` | Validates, packs deterministically and signs. Prints id, version, size, SHA-256 and fingerprint. Dotfiles and dot-directories are left out; symlinks are refused (`E_PKG_BAD_ENTRY`). Default output: `{id}-{version}.kip` in the current directory | Available |
+| `kipkit validate <dir\|file.kip>` | Validates container, schema and semantic rules. For a folder, lists every error (including `E_UNDECLARED_HOST` for each host the files mention but `network.connect` does not declare, [publish-time host check](manifest.md#publish-time-host-check)); for a `.kip`, reports the first one in the order of `package-format.md` → Validation order | Available |
+| `kipkit pack <dir> [-o out.kip] [--key <fingerprint>]` | Validates (including the host check, so a folder with an undeclared host is refused), packs deterministically and signs. Prints id, version, size, SHA-256 and fingerprint. Dotfiles and dot-directories are left out; symlinks are refused (`E_PKG_BAD_ENTRY`). Default output: `{id}-{version}.kip` in the current directory | Available |
 | `kipkit keys new\|list\|export <file>\|import <file>\|rotate` | Author key management (see `signing.md`). `list` shows fingerprints only. The passphrase is asked without echo, or read as one line from stdin when it is piped. `rotate` is phase 2 | Available |
 | `kipkit dev <dir> [--port 5173] [--device]` | Serves the folder on `127.0.0.1` with the SDK polyfill, **the same CSP as the launcher** and a panel that emulates permissions. With `--device`, runs `adb reverse` and opens the app in the launcher's developer mode | Planned (phase 0/1) |
 | `kipkit registry init <folder> --name <name>` | Creates an empty static registry (`kipkit-registry.json`). Fails if one exists | Available |
-| `kipkit publish <dir\|file.kip> --to <target> [--key <fingerprint>] [--unlisted\|--listed] [--web]` | Packs if needed, assigns a code the first time, writes package, icon, `/i/{code}` page and, last, metadata, then rewrites the `apps.json` catalog. `--unlisted` keeps the app out of the catalog (it still installs by code, link or QR); the choice is kept for later versions until `--listed`. Refuses a version not greater than the published one (`E_DOWNGRADE`) and a different author key (`E_KEY_MISMATCH`). Prints code, and link + QR when the target has a public URL. `--web` is phase 2 | Available |
+| `kipkit registry check <folder> [--hosts error\|warn]` | Re-validates every package of a registry folder (the `public/` folder of a registry repository): container, schema, signature, the host check, and that each `apps/{code}.json` matches its package ([`registry-protocol.md`](registry.md#checking-a-registry)). Exits 1 on any problem; with `--hosts warn`, undeclared hosts are printed as warnings and do not fail. Used by the registries' CI | Available |
+| `kipkit publish <dir\|file.kip> --to <target> [--key <fingerprint>] [--unlisted\|--listed] [--web]` | Packs if needed, assigns a code the first time, writes package, icon, `/i/{code}` page and, last, metadata, then rewrites the `apps.json` catalog. `--unlisted` keeps the app out of the catalog (it still installs by code, link or QR); the choice is kept for later versions until `--listed`. Refuses a package that fails the host check, a version not greater than the published one (`E_DOWNGRADE`) and a different author key (`E_KEY_MISMATCH`). Prints code, and link + QR when the target has a public URL. `--web` is phase 2 | Available |
 | `kipkit serve <registry-folder> \| --target <name> [--port 8787]` | Serves a registry on `127.0.0.1` only (GET/HEAD, no directory listing, no paths outside the folder, `no-cache` + `ETag` for JSON, `immutable` for packages) with a QR for the phone. To reach it from the phone: `adb reverse` or `tailscale serve` (HTTPS) | Available |
 | `kipkit open <reference>` | Opens a reference in the launcher on the `adb`-connected device | Planned (phase 1) |
 | `kipkit targets add <name> <folder> [--url <https-base>]\|list\|remove <name>` | Manages allowed publish targets (below). `--url` is the base the phone uses (e.g. `https://pc.tailnet.ts.net`); it enables links and QR on publish | Available |
@@ -52,6 +53,7 @@ Commands:
   validate <dir|file.kip>                    Check an app folder or package
   pack <dir> [-o out.kip] [--key <fp>]       Validate, sign and pack
   registry init <folder> --name <name>        Create an empty static registry
+  registry check <folder> [--hosts warn]      Re-validate every package of a registry
   targets add <name> <folder> [--url <https>] Allow publishing to a registry folder
   targets list | remove <name>
   publish <dir|file.kip> --to <target>       Pack if needed and publish
@@ -79,6 +81,7 @@ Options:
 | `--template` | value | Project template of `new` (only `vanilla` today). |
 | `--id` | value | App id of `new`, for example `dev.me.notes`. |
 | `--listed` | switch | Show the app in the registry catalog (`publish`). |
+| `--hosts` | value | How `registry check` treats undeclared hosts: `error` (default) fails, `warn` only prints them. |
 | `--unlisted` | switch | Keep the app out of the catalog; it still installs by code, link or QR (`publish`). |
 | `--help`, `-h` | switch | Show the command list. |
 
@@ -107,4 +110,4 @@ Configuration: `config.json` in `%APPDATA%\kipkit` (Windows), `~/Library/Applica
 | 4 | Network or registry unreachable |
 | 5 | Internal error |
 
-`--json` error codes are the same `E_*` codes as the specs (`E_PKG_*`, `E_MANIFEST_INVALID`, `E_SIG_*`…), plus `E_TARGET_UNKNOWN`, `E_AUTH_REQUIRED`, `E_NO_AUTHOR_KEY`, `E_INVALID_ARGUMENT` (wrong usage, missing path) and `E_INTERNAL`. A folder with several problems returns the first as `code` and all of them in `error.details`.
+`--json` error codes are the same `E_*` codes as the specs (`E_PKG_*`, `E_MANIFEST_INVALID`, `E_SIG_*`…), plus `E_UNDECLARED_HOST`, `E_INTEGRITY`, `E_METADATA_MISMATCH`, `E_TARGET_UNKNOWN`, `E_AUTH_REQUIRED`, `E_NO_AUTHOR_KEY`, `E_INVALID_ARGUMENT` (wrong usage, missing path) and `E_INTERNAL`. A folder with several problems returns the first as `code` and all of them in `error.details`.

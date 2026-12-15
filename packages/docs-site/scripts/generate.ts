@@ -33,6 +33,8 @@ const FLAG_HELP: Record<string, string> = {
   json: 'Print one JSON object on stdout: `{ "ok": true, "data": … }` or `{ "ok": false, "error": { "code", "message", "hint" } }`.',
   out: 'Output file of `pack`.',
   key: 'Fingerprint of the author key to sign with (`pack`, `publish`) or export (`keys export`).',
+  hosts:
+    'How `registry check` treats undeclared hosts: `error` (default) fails, `warn` only prints them.',
   name: 'App name (`new`) or registry name (`registry init`).',
   to: 'Target name for `publish`; it must be configured with `targets add`.',
   url: 'Public HTTPS base URL of a target (`targets add`); enables the link and QR on publish.',
@@ -265,6 +267,8 @@ async function manifestPage(): Promise<void> {
     '',
     cut(spec, 'ZIP container rules'),
     '',
+    cut(spec, 'Publish-time host check'),
+    '',
     cut(spec, 'Framework compatibility'),
   ].join('\n');
   page(
@@ -373,6 +377,7 @@ async function registryPage(): Promise<void> {
     'Codes',
     'References accepted by the launcher',
     'Updates',
+    'Checking a registry',
     'HTTP requirements',
     '`/i/{code}` page',
   ];

@@ -136,6 +136,7 @@ Every validator (CLI, launcher, backend) MUST apply these rules and reject the p
 | Required files | `manifest.json`, the entry and the icon exist | `E_PKG_MISSING_FILE` |
 | Icon | PNG, square, at least 192×192 (read from the `IHDR` chunk) | `E_PKG_BAD_ICON` |
 | Manifest | Valid JSON, valid against the schema and the semantic rules below | `E_MANIFEST_INVALID` |
+| Hosts (publish-time only) | No text file mentions an undeclared host ([below](#publish-time-host-check)) | `E_UNDECLARED_HOST` |
 
 Extraction MUST go to a temporary directory and be moved to its final place only if the whole package is valid (atomic install).
 
@@ -150,10 +151,36 @@ A package can break several rules at once; every implementation MUST report the 
 5. `manifest.json` exists (`E_PKG_MISSING_FILE`), parses (`E_MANIFEST_INVALID`), passes the schema and the task rules (`E_MANIFEST_INVALID`).
 6. Entry, icon and task scripts exist (`E_PKG_MISSING_FILE`), then the icon check (`E_PKG_BAD_ICON`).
 7. Signature verification as in [`signing.md`](https://github.com/kipkit/kipkit/blob/main/docs/specs/signing.md) (`E_SIG_*`). A malformed `signature.json` counts as missing.
+8. Publishing tools only: the [publish-time host check](#publish-time-host-check) (`E_UNDECLARED_HOST`).
 
 Text is decoded as strict UTF-8 and a byte-order mark is **not** stripped: a `manifest.json` starting with a BOM is `E_MANIFEST_INVALID`.
 
 Duplicate comparison: NFC-normalise, then lowercase with the locale-independent Unicode mapping (`toLowerCase()` in JS, `lowercase(Locale.ROOT)` in Kotlin). Directory names keep their trailing `/` for this comparison.
+
+## Publish-time host check
+
+A deterrent, **not** the security boundary: the launcher enforces `network.connect` at run time (CSP and request interception, [`../02-security.md`](https://github.com/kipkit/kipkit/blob/main/docs/02-security.md)). It catches the mistake of using a host the manifest does not declare before the package is published, so the author fixes it instead of finding a blocked request on a phone.
+
+Tools that publish (`kipkit validate`, `pack`, `publish`, the MCP `kipkit_validate` tools, registry checks and a future hosted registry) scan every text file and fail with `E_UNDECLARED_HOST` when a file mentions an absolute `https`/`wss` URL whose host is neither declared nor an allowed non-network case. The message gives file, line and host. Launchers do **not** apply it: an installed package is never rejected for it (the runtime already blocks the request), and fixtures with `"scope": "publish"` in `expected.json` are skipped by the Kotlin contract test.
+
+| Scanned | How |
+| --- | --- |
+| `.html` `.htm` `.xhtml` `.svg` `.xml` | Tags are parsed. Attribute values (`src`, `srcset`, `href` of `<link>`, `action`, `data`, `content`, `ping`, `on*`, `style`…), `//host` protocol-relative URLs and the content of `<script>` and `<style>` are checked. Comments and text between tags are not |
+| `.js` `.mjs` `.cjs` `.ts` `.tsx` `.jsx` and background task scripts | Comments are skipped (strings, templates and regular expressions are tracked so a `//` inside a string is not taken for one); every URL in code and strings is checked, plus string literals that start with `//host.tld` |
+| `.css` | Comments skipped; `url()`, `@import` and any URL |
+| `.json` `.webmanifest` `.geojson` | Every string, including `https:\/\/` escapes |
+
+Not scanned: `manifest.json` (`author.url` and `$schema` are information), `_kipkit/`, images, fonts, WASM, `.md`, `.txt`, `.csv`, `.map` and any other extension.
+
+Allowed without being declared:
+
+- A host matching `network.connect` (wildcards cover subdomains, not the apex; a declared port must match; no port means 443) and, with `network.lan`, the local suffixes.
+- Cleartext `http://` and `ws://` URLs: the runtime refuses cleartext, so they reach nothing. This also covers XML namespaces and license links, which are nearly always `http://`.
+- Namespace, schema and documentation hosts that are never fetched (`www.w3.org`, `purl.org`, `schema.org`, `json-schema.org`, `schemas.openxmlformats.org`, `reactjs.org`…; the list lives in `packages/manifest/src/hosts.ts`), the placeholder hosts `example.com/net/org` and the `.example`, `.invalid` and `.test` names.
+- Text and navigation rather than requests: the `href` of `<a>` and `<area>` (an external link asks the user first, SEC-RT-08), `placeholder`, `title`, `alt` and `aria-label` values, a URL inside a sentence, one that ends in `…` or `...`, and the string given to `open(`, `location.href =`, `location.assign(` or `location.replace(`.
+- A host built at run time (`https://${host}/x`, `"https://" + host`) cannot be seen.
+
+Known false positives are bundled libraries that name an undeclared host in a string (an SDK that loads a script from `apis.google.com` for a feature the app never uses): declare the host, or leave the feature out. Known misses are anything the author builds dynamically or obfuscates; the runtime blocks those.
 
 ## Framework compatibility
 

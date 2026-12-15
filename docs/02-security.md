@@ -1,6 +1,6 @@
 # Security
 
-**Status:** Normative · **Version:** 1 · **Last updated:** 2026-12-12
+**Status:** Normative · **Version:** 1.1 · **Last updated:** 2026-12-15
 
 The launcher runs third-party code, often AI-generated, with access to native capabilities. Security is part of the architecture from day one. A single public incident (an app that steals data) can end trust in the project.
 
@@ -52,7 +52,8 @@ flowchart LR
 | Spoofed package or update | Transport SHA-256, Ed25519 signature, TOFU, anti-downgrade, manifest identical to the reviewed one | `SEC-SIG-*`, `SEC-REG-*` |
 | An app reads another app's data | Per-app origin, per-app KV and secrets, AAD in encryption | `SEC-RT-03`, `SEC-STO-01` |
 | An app uses the bridge without permission or from another origin | Origin-scoped bridge, per-message origin check, permissions from the host registry | `SEC-RT-01..02`, `SEC-RT-13..16` |
-| Data exfiltration | Network denied by default, CSP, interception, no service workers, external navigation behind confirmation | `SEC-RT-04..12` |
+| Data exfiltration | Network denied by default, CSP, interception, no service workers, WebRTC removed, speculative loading off, external navigation behind confirmation; [known limits](#network-egress-known-limits) | `SEC-RT-04..12`, `SEC-RT-26..29` |
+| An app names a host it did not declare | Publish-time scan of every text file; registries re-check what they hold. A deterrent: the runtime above is the barrier | `SEC-PKG-15`, `SEC-CLI-04` |
 | Resource abuse (spam, battery) | Quotas and rate limits, task limits | `SEC-STO-02`, `SEC-BG-*` |
 | An app steals another app's sign-in, or a login page is shown inside an app | Login only in the system browser; one session owned by the calling app; loopback on `127.0.0.1` for one request; `state` + PKCE in the app (RFC 8252 §8) | `SEC-RT-19..25` |
 | Tampered launcher update | https feed and download, asset size and SHA-256 from the feed, package name, version and signing certificate checked before install; Android rejects another key | `SEC-UPD-*` |
@@ -90,6 +91,7 @@ Each row is a mandatory test. The test name in code MUST start with its ID (`SEC
 | SEC-PKG-12 | Unknown permission in the manifest | `E_MANIFEST_INVALID` | T A B |
 | SEC-PKG-13 | Failure halfway through install | No partial app or stray files remain | A W |
 | SEC-PKG-14 | Automatic update that adds a permission or network host, is not newer, or has another app `id` | Not installed without the review sheet | A W |
+| SEC-PKG-15 | A text file (HTML, JS, CSS, JSON, SVG, task script…) mentions an `https`/`wss` host that `network.connect` does not declare; `kipkit validate`, `pack`, `publish` and both MCP `kipkit_validate` tools | `E_UNDECLARED_HOST` with file, line and host; nothing is packed or published. Cleartext, namespaces, comments, links, placeholders and `example.*` hosts are allowed. Publish-time only: launchers do not apply it | T B |
 
 ### Signature (`SEC-SIG`)
 
@@ -159,6 +161,22 @@ Each row is a mandatory test. The test name in code MUST start with its ID (`SEC
 | SEC-RT-23 | Second sign-in while one is pending; session past its timeout | `E_RATE_LIMITED`; `E_CANCELLED` and server closed | A W |
 | SEC-RT-24 | Sign-in URL opened by the host | Custom Tab or system browser, never a WebView | A W |
 | SEC-RT-25 | Callback whose `state` differs from the request (SDK helper) | Rejected, no code returned | SDK |
+| SEC-RT-26 | Every data channel to an undeclared host (`fetch`, XHR, `sendBeacon`, `EventSource`, `WebSocket`, `WebTransport`, `<img>`/`srcset`/`<picture>`, `<video>`/`<audio>`/poster/`<track>`, CSS `url()`/`@import`/`@font-face`, `<script>`, `<link rel=stylesheet>`, `<object>`, `<embed>`, `<iframe>`, `<a ping>`, `<base>`, workers of every kind, `importScripts`, dynamic `import()`, sub-frames of `srcdoc` and `blob:`) | No connection reaches a listener owned by the test | A W |
+| SEC-RT-27 | `<link rel=prefetch\|prerender\|modulepreload\|preload\|manifest\|icon>` and speculation rules to an undeclared host; speculative loading and attribution reporting in the WebView settings | No connection; both settings off | A |
+| SEC-RT-28 | WebRTC: `RTCPeerConnection` and every `RTC*` constructor in the page, in workers and in `srcdoc` and sandboxed frames; a STUN server named by the page | Constructors absent; no UDP packet reaches the listener | A |
+| SEC-RT-29 | `window.open`, `target=_blank`, `<meta http-equiv=refresh>`, `location` and a form post to an external `https` host | The page stays, the user is asked, no connection is made | A W |
+
+### Network egress: known limits
+
+What the controls above do **not** close, found when auditing every channel (2026-12-15). Each one needs a malicious or very careless author; none lets an app read another app's data.
+
+| Channel | Why it is open | Mitigation today |
+| --- | --- | --- |
+| `<link rel=preconnect>` and `rel=dns-prefetch`, created by the page or in its HTML | The engine opens a socket (and resolves the name) without a request, so neither CSP nor `shouldInterceptRequest` sees it. A test with a listener showed `preconnect` connecting despite `connect-src 'self'` (WebView 158); `dns-prefetch` could not be observed. It can carry a few hundred bytes per hint in the host name | The publish-time scan flags every absolute host in a `<link>`; nothing at run time. A complete fix needs all WebView traffic routed through a launcher-side proxy (`ProxyController`), a new component that needs its own ADR |
+| WebRTC in the initial empty window of a frame created by script (`document.createElement('iframe')`) | The document-start script that removes the constructors does not run there before the page can read `frame.contentWindow`; frames that load a document (`srcdoc`, sandboxed, `blob:`) are covered | None at run time. UDP cannot be filtered per app |
+| `host.auth.open` (permission `auth`) | It opens any `https` URL in the system browser, so the app can put data in that URL. The user accepted "sign you in to other services" at install and sees the browser tab; the host is not checked against `network.connect` because sign-in pages (`accounts.google.com`) rarely are in it | Consent at install, one session at a time, foreground only, never a WebView |
+| A declared host whose DNS name resolves to a private or loopback address | CSP and interception match names, not addresses (DNS rebinding reaches the local network without `network.lan`) | Needs a resolver hook the WebView does not offer; background `ctx.fetch` could check addresses (not done) |
+| `<a href>` to an external site | By design: asks first, opens the system browser (SEC-RT-08) | Confirmation |
 
 ### Storage and background (`SEC-STO`, `SEC-BG`)
 
@@ -181,6 +199,7 @@ Each row is a mandatory test. The test name in code MUST start with its ID (`SEC
 | SEC-CLI-01 | After `kipkit keys new`, search the config and temp directories for key material | None found |
 | SEC-CLI-02 | `kipkit publish --to` with an unconfigured target | `E_TARGET_UNKNOWN` |
 | SEC-CLI-03 | `kipkit pack` twice on the same content | Byte-identical files |
+| SEC-CLI-04 | `kipkit registry check` on a registry holding a package that differs from its metadata, or that mentions an undeclared host | `E_INTEGRITY` / `E_UNDECLARED_HOST`, exit 1; with `--hosts warn` hosts are only warnings |
 | SEC-MCP-01 | Static inspection of every tool input schema | No token, password or key fields |
 | SEC-MCP-02 | Run every tool with a session and key present and scan the output | No secrets (`kipkit_pat_` patterns, tokens, private keys) |
 | SEC-MCP-03 | `kipkit_publish` with an unconfigured target | `E_TARGET_UNKNOWN` |
