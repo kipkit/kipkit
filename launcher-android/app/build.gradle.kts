@@ -55,6 +55,10 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
+            // R8: shrink, optimise and obfuscate. Libraries ship their own keep rules; ours are in proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
             buildConfigField("String", "DEFAULT_REGISTRY", "\"$defaultRegistry\"")
         }

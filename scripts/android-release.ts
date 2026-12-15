@@ -180,6 +180,10 @@ function build(version: string): void {
   const signed = join(android, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
   if (!existsSync(signed)) fail('Gradle produced no signed APK (is the release key set up?)');
   copyFileSync(signed, apkPath(version));
+  // R8 mapping: needed to read crash traces of this build. Kept next to the APK, never uploaded.
+  const mapping = join(android, 'app', 'build', 'outputs', 'mapping', 'release', 'mapping.txt');
+  if (existsSync(mapping))
+    copyFileSync(mapping, apkPath(version).replace(/\.apk$/, '-mapping.txt'));
   const sha256 = createHash('sha256')
     .update(readFileSync(apkPath(version)))
     .digest('hex');
