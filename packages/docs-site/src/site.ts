@@ -149,7 +149,7 @@ export async function buildSite(options: BuildOptions): Promise<BuildResult> {
       order: Number(meta.order ?? '100'),
       description: meta.description ?? '',
       generated: meta.generated,
-      body: body.trim().replace(/^# .*\n+/, ''),
+      body: body.trim().replace(/^(<!--[\s\S]*?-->\s*)?# .*\n+/, '$1'),
       ids: new Set(),
       html: '',
       toc: [],

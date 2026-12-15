@@ -92,6 +92,14 @@ describe('output', () => {
     expect(index.map((entry) => entry.t)).toContain('Deep');
   });
 
+  it('renders the title once, also when a comment comes before the heading', async () => {
+    const { out } = await buildGuide({
+      'index.md': `${front('Home')}<!-- generated -->\n\n# Home\n\ntext\n`,
+    });
+    const html = await readFile(new URL('index.html', out), 'utf8');
+    expect(html.match(/<h1/g)).toHaveLength(1);
+  });
+
   it('escapes the page title', async () => {
     const { out } = await buildGuide({ 'index.md': front('A <b> & "c"') });
     expect(await readFile(new URL('index.html', out), 'utf8')).toContain(
