@@ -1,0 +1,74 @@
+name: Docs
+
+# Builds the documentation site (docs/guide) on every pull request and deploys it to GitHub Pages
+# (https://docs.kipkit.dev) on every push to main that touches its sources.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/guide/**'
+      - 'docs/specs/**'
+      - 'docs/schemas/**'
+      - 'packages/sdk/src/**'
+      - 'packages/cli/src/**'
+      - 'packages/docs-site/**'
+      - 'examples/*/manifest.json'
+      - 'skills/**'
+      - 'brand/kipkit-icon.svg'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths:
+      - 'docs/guide/**'
+      - 'docs/specs/**'
+      - 'docs/schemas/**'
+      - 'packages/sdk/src/**'
+      - 'packages/cli/src/**'
+      - 'packages/docs-site/**'
+      - 'examples/*/manifest.json'
+      - 'skills/**'
+      - 'brand/kipkit-icon.svg'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Fails when a generated reference page is older than the spec, types, schema or CLI it comes from.
+      - run: node packages/docs-site/scripts/generate.ts --check
+      # Fails on a broken internal link or anchor.
+      - run: pnpm docs:build
+      - uses: actions/configure-pages@v6
+        if: github.event_name != 'pull_request'
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: packages/docs-site/dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
