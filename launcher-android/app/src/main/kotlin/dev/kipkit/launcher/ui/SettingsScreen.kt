@@ -1,5 +1,9 @@
 package dev.kipkit.launcher.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +20,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -35,15 +41,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.kipkit.launcher.R
 import dev.kipkit.launcher.selfupdate.ReleaseChannel
 import dev.kipkit.launcher.selfupdate.UpdateCheck
+import dev.kipkit.launcher.text.UiText
+import dev.kipkit.launcher.text.asString
+import dev.kipkit.launcher.text.uiText
 import kotlinx.coroutines.launch
-
-private const val REGISTRY_HINT = "Used when you type a code without a website, e.g. https://apps.kipkit.dev"
 
 /** The launcher's own version and updates, as Settings shows them. */
 class LauncherUpdateSettings(
@@ -60,20 +70,21 @@ fun SettingsScreen(
     developerMode: Boolean,
     themeMode: ThemeMode,
     updates: LauncherUpdateSettings,
-    onSaveRegistry: suspend (String) -> String?,
+    onSaveRegistry: suspend (String) -> UiText?,
     onDeveloperMode: (Boolean) -> Unit,
     onThemeMode: (ThemeMode) -> Unit,
     onIntro: () -> Unit,
     onBack: () -> Unit,
 ) {
     var registry by rememberSaveable { mutableStateOf("") }
-    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<UiText?>(null) }
     var isSaved by rememberSaveable { mutableStateOf(false) }
     var isWarningOpen by rememberSaveable { mutableStateOf(false) }
+    val developerModeLabel = stringResource(R.string.settings_developer_mode)
     val scope = rememberCoroutineScope()
     LaunchedEffect(defaultRegistry) { if (registry.isEmpty()) registry = defaultRegistry.orEmpty() }
     Column(modifier = Modifier.fillMaxSize().background(kipkit.background).statusBarsPadding()) {
-        ScreenBar(title = "Settings", onBack = onBack)
+        ScreenBar(title = stringResource(R.string.settings_title), onBack = onBack)
         Column(
             modifier =
                 Modifier
@@ -83,9 +94,14 @@ fun SettingsScreen(
                     .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(Space.m),
         ) {
-            SettingsCard("Look") { AppearanceSection(themeMode, onThemeMode) }
-            SettingsCard("About Kipkit") { UpdatesSection(updates) }
-            SettingsCard("Where to find apps") {
+            SettingsCard(stringResource(R.string.settings_look)) { AppearanceSection(themeMode, onThemeMode) }
+            if (Build.VERSION.SDK_INT >=
+                Build.VERSION_CODES.TIRAMISU
+            ) {
+                SettingsCard(stringResource(R.string.settings_language)) { LanguageSection() }
+            }
+            SettingsCard(stringResource(R.string.settings_about)) { UpdatesSection(updates) }
+            SettingsCard(stringResource(R.string.settings_registry_title)) {
                 OutlinedTextField(
                     value = registry,
                     onValueChange = {
@@ -93,14 +109,19 @@ fun SettingsScreen(
                         isSaved = false
                         error = null
                     },
-                    label = { Text("Address") },
-                    supportingText = { Text(error ?: if (isSaved) "Saved" else REGISTRY_HINT) },
+                    label = { Text(stringResource(R.string.settings_registry_address)) },
+                    supportingText = {
+                        Text(
+                            error?.asString()
+                                ?: stringResource(if (isSaved) R.string.settings_registry_saved else R.string.settings_registry_hint),
+                        )
+                    },
                     isError = error != null,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 SecondaryButton(
-                    "Save",
+                    stringResource(R.string.action_save),
                     onClick = {
                         scope.launch {
                             error = onSaveRegistry(registry)
@@ -109,13 +130,17 @@ fun SettingsScreen(
                     },
                 )
             }
-            SettingsCard("Help") { SecondaryButton("Show the introduction", onIntro) }
-            SettingsCard("For developers") {
+            SettingsCard(stringResource(R.string.settings_help)) { SecondaryButton(stringResource(R.string.settings_show_intro), onIntro) }
+            SettingsCard(stringResource(R.string.settings_developers)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Developer mode", style = MaterialTheme.typography.titleSmall, color = kipkit.ink)
                         Text(
-                            "Allow http://127.0.0.1 registries and WebView debugging",
+                            stringResource(R.string.settings_developer_mode),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = kipkit.ink,
+                        )
+                        Text(
+                            stringResource(R.string.settings_developer_mode_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = kipkit.muted,
                         )
@@ -131,7 +156,7 @@ fun SettingsScreen(
                                 uncheckedThumbColor = kipkit.muted,
                                 uncheckedBorderColor = kipkit.muted,
                             ),
-                        modifier = Modifier.semantics { contentDescription = "Developer mode" },
+                        modifier = Modifier.semantics { contentDescription = developerModeLabel },
                     )
                 }
             }
@@ -169,53 +194,70 @@ private fun AppearanceSection(
 ) {
     Column(modifier = Modifier.selectableGroup()) {
         ChannelOption(
-            "Same as the phone",
-            "Light or dark, as your phone is set.",
+            stringResource(R.string.settings_theme_system),
+            stringResource(R.string.settings_theme_system_body),
             mode == ThemeMode.System,
             true,
         ) { onMode(ThemeMode.System) }
-        ChannelOption("Light", "White background.", mode == ThemeMode.Light, true) { onMode(ThemeMode.Light) }
-        ChannelOption("Dark", "Easier on the eyes at night.", mode == ThemeMode.Dark, true) { onMode(ThemeMode.Dark) }
+        ChannelOption(
+            stringResource(R.string.settings_theme_light),
+            stringResource(R.string.settings_theme_light_body),
+            mode == ThemeMode.Light,
+            true,
+        ) { onMode(ThemeMode.Light) }
+        ChannelOption(
+            stringResource(R.string.settings_theme_dark),
+            stringResource(R.string.settings_theme_dark_body),
+            mode == ThemeMode.Dark,
+            true,
+        ) { onMode(ThemeMode.Dark) }
     }
 }
 
 @Composable
 private fun UpdatesSection(updates: LauncherUpdateSettings) {
-    var result by remember { mutableStateOf<String?>(null) }
+    var result by remember { mutableStateOf<UiText?>(null) }
     var isChecking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     fun run(action: suspend () -> UpdateCheck) {
         scope.launch {
             isChecking = true
-            result = "Checking…"
+            result = UiText.Res(R.string.settings_checking)
             result = describe(action())
             isChecking = false
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Version ${updates.version}", style = MaterialTheme.typography.bodyLarge, color = kipkit.ink)
+        Text(stringResource(R.string.settings_version, updates.version), style = MaterialTheme.typography.bodyLarge, color = kipkit.ink)
         if (!updates.isOn) {
-            Text("This build does not update itself.", style = MaterialTheme.typography.bodySmall, color = kipkit.muted)
+            Text(stringResource(R.string.settings_no_self_update), style = MaterialTheme.typography.bodySmall, color = kipkit.muted)
             return@Column
         }
         Column(modifier = Modifier.selectableGroup()) {
             ChannelOption(
-                title = "Stable",
-                description = "Tested versions. Recommended.",
+                title = stringResource(R.string.settings_channel_stable),
+                description = stringResource(R.string.settings_channel_stable_body),
                 isSelected = updates.channel == ReleaseChannel.STABLE,
                 isEnabled = !isChecking,
             ) { run { updates.onChannel(ReleaseChannel.STABLE) } }
             ChannelOption(
-                title = "Beta",
-                description = "New versions first, to help test them. They may have bugs.",
+                title = stringResource(R.string.settings_channel_beta),
+                description = stringResource(R.string.settings_channel_beta_body),
                 isSelected = updates.channel == ReleaseChannel.BETA,
                 isEnabled = !isChecking,
             ) { run { updates.onChannel(ReleaseChannel.BETA) } }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            SecondaryButton("Check for updates", onClick = { run(updates.onCheck) }, enabled = !isChecking)
-            result?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = kipkit.muted, modifier = Modifier.weight(1f)) }
+            SecondaryButton(stringResource(R.string.settings_check_updates), onClick = { run(updates.onCheck) }, enabled = !isChecking)
+            result?.let {
+                Text(
+                    it.asString(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = kipkit.muted,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -250,12 +292,12 @@ private fun ChannelOption(
     }
 }
 
-private fun describe(check: UpdateCheck): String =
+internal fun describe(check: UpdateCheck): UiText =
     when (check) {
-        UpdateCheck.Off -> "This build does not update itself."
-        UpdateCheck.UpToDate -> "Kipkit is up to date."
-        is UpdateCheck.Ready -> "Kipkit ${check.version} is ready. Install it from the home screen."
-        is UpdateCheck.Failed -> "Could not check: ${check.message}"
+        UpdateCheck.Off -> UiText.Res(R.string.settings_no_self_update)
+        UpdateCheck.UpToDate -> UiText.Res(R.string.settings_up_to_date)
+        is UpdateCheck.Ready -> uiText(R.string.settings_update_ready, check.version)
+        is UpdateCheck.Failed -> uiText(R.string.settings_check_failed, check.message)
     }
 
 @Composable
@@ -265,14 +307,28 @@ private fun DeveloperModeWarning(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Turn on developer mode?") },
+        title = { Text(stringResource(R.string.settings_developer_warning_title)) },
         text = {
-            Text(
-                "Developer mode lets you install from an unencrypted registry on this device (http://127.0.0.1) " +
-                    "and lets a computer inspect the apps you run. Turn it on only while building apps.",
-            )
+            Text(stringResource(R.string.settings_developer_warning_body))
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Turn on") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.settings_turn_on)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** The system's own per-app language screen (Android 13+): the phone keeps the choice, Kipkit just follows it. */
+@Composable
+private fun LanguageSection() {
+    val context = LocalContext.current
+    Text(stringResource(R.string.settings_language_body), style = MaterialTheme.typography.bodyMedium, color = kipkit.muted)
+    SecondaryButton(
+        stringResource(R.string.settings_language_action),
+        onClick = {
+            val intent =
+                Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { context.startActivity(intent) }
+        },
+        icon = Icons.Default.Settings,
     )
 }

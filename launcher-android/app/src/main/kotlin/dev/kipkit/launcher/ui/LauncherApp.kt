@@ -18,9 +18,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kipkit.launcher.BuildConfig
 import dev.kipkit.launcher.LauncherViewModel
+import dev.kipkit.launcher.R
 import dev.kipkit.launcher.install.AppPageModel
 import dev.kipkit.launcher.install.InstallReview
 import dev.kipkit.launcher.install.InstallState
@@ -194,15 +196,26 @@ private fun Home(
             ),
     )
     val launcherFailure = (launcherUpdate as? LauncherUpdateState.Failed)?.message
+    val failureText = launcherFailure?.let { stringResource(R.string.launcher_update_failed, it) }
     LaunchedEffect(launcherFailure) {
-        if (launcherFailure == null) return@LaunchedEffect
-        snackbarHostState.showSnackbar("Kipkit was not updated: $launcherFailure", duration = SnackbarDuration.Long)
+        if (failureText == null) return@LaunchedEffect
+        snackbarHostState.showSnackbar(
+            failureText,
+            duration = SnackbarDuration.Long,
+        )
         viewModel.dismissLauncherNotice()
     }
     val installed = apps.orEmpty().firstOrNull { it.id == justInstalled }
+    val readyText = installed?.let { stringResource(R.string.home_app_ready, it.name) }
+    val openText = stringResource(R.string.action_open)
     LaunchedEffect(installed?.id) {
         val app = installed ?: return@LaunchedEffect
-        val result = snackbarHostState.showSnackbar("${app.name} is ready", "Open", duration = SnackbarDuration.Short)
+        val result =
+            snackbarHostState.showSnackbar(
+                readyText.orEmpty(),
+                openText,
+                duration = SnackbarDuration.Short,
+            )
         if (result == SnackbarResult.ActionPerformed) openApp(context, app.id)
     }
 }
@@ -212,7 +225,7 @@ private fun addToHomeScreen(
     viewModel: LauncherViewModel,
     app: StoredApp,
 ) {
-    if (!viewModel.addToHomeScreen(app)) Toast.makeText(context, "Could not add the shortcut", Toast.LENGTH_SHORT).show()
+    if (!viewModel.addToHomeScreen(app)) Toast.makeText(context, R.string.home_shortcut_failed, Toast.LENGTH_SHORT).show()
 }
 
 /** The page of an app that is on the phone: what is stored first, then the registry's description and author when they arrive. */
@@ -262,19 +275,25 @@ private fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = kipkit.surface,
-        title = { Text(if (isUninstall) "Uninstall ${app.name}?" else "Clear data of ${app.name}?", color = kipkit.ink) },
+        title = {
+            Text(
+                stringResource(if (isUninstall) R.string.confirm_uninstall_title else R.string.confirm_clear_title, app.name),
+                color = kipkit.ink,
+            )
+        },
         text = {
             Text(
-                if (isUninstall) {
-                    "${app.name} and everything it saved will be removed from this device. This cannot be undone."
-                } else {
-                    "Everything ${app.name} saved on this device will be deleted. The app stays installed. This cannot be undone."
-                },
+                stringResource(if (isUninstall) R.string.confirm_uninstall_body else R.string.confirm_clear_body, app.name),
                 color = kipkit.muted,
             )
         },
-        confirmButton = { QuietButton(if (isUninstall) "Uninstall" else "Clear data", onConfirm) },
-        dismissButton = { QuietButton("Cancel", onDismiss) },
+        confirmButton = {
+            QuietButton(
+                stringResource(if (isUninstall) R.string.menu_uninstall else R.string.confirm_clear_action),
+                onConfirm,
+            )
+        },
+        dismissButton = { QuietButton(stringResource(R.string.action_cancel), onDismiss) },
     )
 }
 

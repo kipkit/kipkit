@@ -31,9 +31,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.kipkit.launcher.R
 import dev.kipkit.launcher.storage.StoredApp
 import java.io.File
 
@@ -92,13 +94,22 @@ fun AppTile(
             )
         }
         DropdownMenu(expanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
-            MenuItem("Open", onDismiss = { isMenuOpen = false }) { actions.onOpen(app) }
-            MenuItem("About this app", onDismiss = { isMenuOpen = false }) { actions.onInfo(app) }
-            if (canShare) MenuItem("Share", onDismiss = { isMenuOpen = false }) { actions.onShare(app) }
-            if (update != null) MenuItem("Update to $update", onDismiss = { isMenuOpen = false }) { actions.onUpdate(app) }
-            if (canPin) MenuItem("Add to home screen", onDismiss = { isMenuOpen = false }) { actions.onAddToHomeScreen(app) }
-            MenuItem("Clear saved data", onDismiss = { isMenuOpen = false }) { actions.onClearData(app) }
-            MenuItem("Uninstall", onDismiss = { isMenuOpen = false }) { actions.onUninstall(app) }
+            MenuItem(stringResource(R.string.action_open), onDismiss = { isMenuOpen = false }) { actions.onOpen(app) }
+            MenuItem(stringResource(R.string.menu_about), onDismiss = { isMenuOpen = false }) { actions.onInfo(app) }
+            if (canShare) MenuItem(stringResource(R.string.action_share), onDismiss = { isMenuOpen = false }) { actions.onShare(app) }
+            if (update !=
+                null
+            ) {
+                MenuItem(stringResource(R.string.menu_update_to, update), onDismiss = { isMenuOpen = false }) { actions.onUpdate(app) }
+            }
+            if (canPin) {
+                MenuItem(
+                    stringResource(R.string.menu_add_to_home),
+                    onDismiss = { isMenuOpen = false },
+                ) { actions.onAddToHomeScreen(app) }
+            }
+            MenuItem(stringResource(R.string.menu_clear_data), onDismiss = { isMenuOpen = false }) { actions.onClearData(app) }
+            MenuItem(stringResource(R.string.menu_uninstall), onDismiss = { isMenuOpen = false }) { actions.onUninstall(app) }
         }
     }
 }

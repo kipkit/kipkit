@@ -39,9 +39,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.kipkit.launcher.R
 import dev.kipkit.launcher.coreregistry.CatalogEntry
 import dev.kipkit.launcher.library.CatalogState
 import dev.kipkit.launcher.library.RegistryShelf
@@ -52,11 +55,12 @@ import dev.kipkit.launcher.library.filterStore
 import dev.kipkit.launcher.library.newForYou
 import dev.kipkit.launcher.library.storeItems
 import dev.kipkit.launcher.storage.RemovedApp
+import dev.kipkit.launcher.text.asString
 import java.io.File
 import java.net.URI
 
 private val LIST_ICON = 56.dp
-private val CARD_WIDTH = 164.dp
+private val CARD_WIDTH = 208.dp
 
 /** Everything the library screen can ask for. */
 class LibraryActions(
@@ -95,7 +99,7 @@ fun LibraryScreen(
         if (item.isInstalled) actions.onOpenInstalled(item.entry.id) else actions.onInstall(item.base, item.entry.code)
     }
     Column(modifier = Modifier.fillMaxSize().background(kipkit.background).statusBarsPadding()) {
-        ScreenBar(title = "Find apps", onBack = actions.onBack)
+        ScreenBar(title = stringResource(R.string.library_title), onBack = actions.onBack)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding =
@@ -105,16 +109,26 @@ fun LibraryScreen(
             item { SearchField(query, onChange = { query = it }) }
             item { Filters(filter, onSelect = { filter = it }) }
             if (newRow.isNotEmpty()) {
-                item { SectionTitle("New for you") }
+                item { SectionTitle(stringResource(R.string.library_new_for_you)) }
                 item { NewRow(newRow, catalogIcon, open) }
             }
             if (!removed.isNullOrEmpty() && isBrowsing) {
-                item { SectionTitle("Installed before") }
+                item { SectionTitle(stringResource(R.string.library_installed_before)) }
                 items(removed, key = { "removed:${it.id}" }) { app -> RemovedRow(app, removedIcon(app.id), actions) }
             }
             if (all.isNotEmpty()) {
                 item { AllAppsHeader(shown.size, sort, onSort = { sort = it }) }
-                if (shown.isEmpty()) item { Note(if (query.isBlank()) "Nothing here yet." else "No app matches \"${query.trim()}\".") }
+                if (shown.isEmpty()) {
+                    item {
+                        Note(
+                            if (query.isBlank()) {
+                                stringResource(R.string.library_nothing_yet)
+                            } else {
+                                stringResource(R.string.library_no_match, query.trim())
+                            },
+                        )
+                    }
+                }
                 items(shown, key = { "${it.base}:${it.entry.code}" }) { item ->
                     StoreRow(item, hasSeveralSources, catalogIcon) { open(item) }
                 }
@@ -122,9 +136,7 @@ fun LibraryScreen(
             shelves.forEach { shelf -> shelfStatus(shelf, actions) }
             if (shelves.isEmpty() && removed.isNullOrEmpty()) {
                 item {
-                    Note(
-                        "There is no list of apps to show yet. Ask whoever gave you Kipkit for a code, or choose where to find apps in Settings.",
-                    )
+                    Note(stringResource(R.string.library_no_registry))
                 }
             }
         }
@@ -139,12 +151,12 @@ private fun SearchField(
     OutlinedTextField(
         value = query,
         onValueChange = onChange,
-        placeholder = { Text("Search apps", color = kipkit.muted) },
+        placeholder = { Text(stringResource(R.string.library_search), color = kipkit.muted) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = kipkit.muted) },
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onChange("") }, modifier = Modifier.size(Space.touch)) {
-                    Icon(Icons.Default.Clear, contentDescription = "Clear search", tint = kipkit.muted)
+                    Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.library_clear_search), tint = kipkit.muted)
                 }
             }
         },
@@ -175,9 +187,19 @@ private fun Filters(
                 .PaddingValues(horizontal = Space.m, vertical = Space.s),
         horizontalArrangement = Arrangement.spacedBy(Space.s),
     ) {
-        item { FilterPill("All", filter == StoreFilter.All, { onSelect(StoreFilter.All) }) }
-        item { FilterPill("Not installed", filter == StoreFilter.NotInstalled, { onSelect(StoreFilter.NotInstalled) }) }
-        item { FilterPill("Installed", filter == StoreFilter.Installed, { onSelect(StoreFilter.Installed) }) }
+        item { FilterPill(stringResource(R.string.library_filter_all), filter == StoreFilter.All, { onSelect(StoreFilter.All) }) }
+        item {
+            FilterPill(stringResource(R.string.library_filter_not_installed), filter == StoreFilter.NotInstalled, {
+                onSelect(StoreFilter.NotInstalled)
+            })
+        }
+        item {
+            FilterPill(
+                stringResource(R.string.library_filter_installed),
+                filter == StoreFilter.Installed,
+                { onSelect(StoreFilter.Installed) },
+            )
+        }
     }
 }
 
@@ -213,15 +235,23 @@ private fun AllAppsHeader(
         modifier = Modifier.fillMaxWidth().padding(start = Space.m, end = Space.xs, top = Space.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("All apps ($count)", style = MaterialTheme.typography.titleMedium, color = kipkit.ink, modifier = Modifier.weight(1f))
+        Text(
+            pluralStringResource(R.plurals.library_all_apps, count, count),
+            style = MaterialTheme.typography.titleMedium,
+            color = kipkit.ink,
+            modifier = Modifier.weight(1f),
+        )
         Box {
-            QuietButton(if (sort == StoreSort.AToZ) "Sort: A to Z" else "Sort: Z to A", onClick = { isOpen = true })
+            QuietButton(
+                stringResource(if (sort == StoreSort.AToZ) R.string.library_sort_a_z else R.string.library_sort_z_a),
+                onClick = { isOpen = true },
+            )
             DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
-                DropdownMenuItem(text = { Text("A to Z") }, onClick = {
+                DropdownMenuItem(text = { Text(stringResource(R.string.library_sort_option_a_z)) }, onClick = {
                     onSort(StoreSort.AToZ)
                     isOpen = false
                 })
-                DropdownMenuItem(text = { Text("Z to A") }, onClick = {
+                DropdownMenuItem(text = { Text(stringResource(R.string.library_sort_option_z_a)) }, onClick = {
                     onSort(StoreSort.ZToA)
                     isOpen = false
                 })
@@ -259,14 +289,16 @@ private fun NewRow(
                     item.entry.name,
                     style = MaterialTheme.typography.titleSmall,
                     color = kipkit.ink,
-                    maxLines = 1,
+                    maxLines = 2,
+                    minLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    item.entry.description ?: "Version ${item.entry.version}",
+                    item.entry.description ?: stringResource(R.string.library_card_version, item.entry.version),
                     style = MaterialTheme.typography.bodySmall,
                     color = kipkit.muted,
                     maxLines = 2,
+                    minLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -299,7 +331,7 @@ private fun StoreRow(
                 item.entry.name,
                 style = MaterialTheme.typography.titleSmall,
                 color = kipkit.ink,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             item.entry.description?.let {
@@ -307,7 +339,7 @@ private fun StoreRow(
             }
             if (showSource) {
                 Text(
-                    "From ${hostOf(item.base)}",
+                    stringResource(R.string.library_from_host, hostOf(item.base)),
                     style = MaterialTheme.typography.labelSmall,
                     color = kipkit.muted,
                     maxLines = 1,
@@ -315,9 +347,9 @@ private fun StoreRow(
             }
         }
         if (item.isInstalled) {
-            SecondaryButton("Open", onClick)
+            SecondaryButton(stringResource(R.string.action_open), onClick)
         } else {
-            PrimaryButton("Install", onClick)
+            PrimaryButton(stringResource(R.string.action_install), onClick)
         }
     }
 }
@@ -328,18 +360,30 @@ private fun RemovedRow(
     icon: File,
     actions: LibraryActions,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = Space.m, vertical = Space.s),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.s),
-    ) {
-        IconImage(icon, letterOf(app.name), LIST_ICON)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(app.name, style = MaterialTheme.typography.titleSmall, color = kipkit.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("From ${hostOf(app.registryBase)}", style = MaterialTheme.typography.bodySmall, color = kipkit.muted, maxLines = 1)
+    // The buttons sit under the name, so a long name or a large font never squeezes it.
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Space.m, vertical = Space.s)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+            IconImage(icon, letterOf(app.name), LIST_ICON)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    app.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = kipkit.ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    stringResource(R.string.library_from_host, hostOf(app.registryBase)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = kipkit.muted,
+                    maxLines = 1,
+                )
+            }
         }
-        QuietButton("Forget", { actions.onForget(app.id) })
-        PrimaryButton("Install", { actions.onInstall(app.registryBase, app.code) })
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s, Alignment.End)) {
+            QuietButton(stringResource(R.string.library_forget), { actions.onForget(app.id) })
+            PrimaryButton(stringResource(R.string.action_install), { actions.onInstall(app.registryBase, app.code) })
+        }
     }
 }
 
@@ -358,18 +402,18 @@ private fun androidx.compose.foundation.lazy.LazyListScope.shelfStatus(
             item(key = "failed:${shelf.base}") {
                 Column(modifier = Modifier.fillMaxWidth().padding(Space.m), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        "Could not load apps from ${hostOf(shelf.base)}. ${state.message}",
+                        stringResource(R.string.library_load_failed, hostOf(shelf.base), state.message.asString()),
                         style = MaterialTheme.typography.bodyMedium,
                         color = kipkit.muted,
                         textAlign = TextAlign.Center,
                     )
-                    QuietButton("Try again", actions.onRetry)
+                    QuietButton(stringResource(R.string.action_retry), actions.onRetry)
                 }
             }
         is CatalogState.NoCatalog ->
             item(key = "nocatalog:${shelf.base}") {
                 Text(
-                    "${hostOf(shelf.base)} does not show a list. Its apps come with a code, a link or a QR code.",
+                    stringResource(R.string.library_no_catalog, hostOf(shelf.base)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = kipkit.muted,
                     modifier = Modifier.padding(Space.m),

@@ -24,6 +24,7 @@ import dev.kipkit.launcher.selfupdate.UpdateCheck
 import dev.kipkit.launcher.storage.AppSource
 import dev.kipkit.launcher.storage.RemovedApp
 import dev.kipkit.launcher.storage.StoredApp
+import dev.kipkit.launcher.text.UiText
 import dev.kipkit.launcher.ui.ThemeMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -246,7 +247,7 @@ class LauncherViewModel(
     fun setDeveloperMode(enabled: Boolean) = settings.setDeveloperMode(enabled)
 
     /** Saves the default registry; returns a message for the user when [raw] is not acceptable. Blank clears it. */
-    suspend fun saveDefaultRegistry(raw: String): String? {
+    suspend fun saveDefaultRegistry(raw: String): UiText? {
         if (raw.isBlank()) {
             settings.setDefaultRegistry(null)
             return null

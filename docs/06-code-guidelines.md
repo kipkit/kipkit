@@ -55,6 +55,7 @@ Doc comments (TSDoc/KDoc): one line summary; params only when the name isn't eno
 - Coroutines with structured concurrency; no `GlobalScope`.
 - No `!!`. Handle nulls explicitly.
 - Rule-heavy code in modules without Android dependencies (see `launcher-android.md`).
+- No user-facing literal in Kotlin: use string resources (`stringResource`, `pluralStringResource`) and, from code without a `Context`, a `UiText` ([`launcher-android.md`](specs/launcher-android.md#languages)).
 
 ## 6. Dependencies
 

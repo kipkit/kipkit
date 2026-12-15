@@ -65,6 +65,11 @@ android {
         buildConfig = true
     }
 
+    lint {
+        // A sentence missing in a language would show in English there: never ship that (docs/specs/launcher-android.md#languages).
+        error += setOf("MissingTranslation", "ExtraTranslation")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

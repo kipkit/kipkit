@@ -18,7 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.kipkit.launcher.R
 import dev.kipkit.launcher.coreregistry.CatalogEntry
 import dev.kipkit.launcher.library.CatalogState
 import dev.kipkit.launcher.library.RegistryShelf
@@ -56,30 +58,29 @@ fun OnboardingScreen(
         ) {
             Column(modifier = Modifier.padding(horizontal = Space.l), verticalArrangement = Arrangement.spacedBy(Space.m)) {
                 TileMark(size = 96.dp)
-                Text("Welcome to Kipkit", style = MaterialTheme.typography.headlineMedium, color = kipkit.ink)
+                Text(stringResource(R.string.intro_title), style = MaterialTheme.typography.headlineMedium, color = kipkit.ink)
                 Text(
-                    "Small apps for everyday things. They install in seconds, work without internet, " +
-                        "and can only do what you allow.",
+                    stringResource(R.string.intro_body),
                     style = MaterialTheme.typography.bodyLarge,
                     color = kipkit.muted,
                 )
                 Text(
-                    "Add an app",
+                    stringResource(R.string.intro_add_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = kipkit.ink,
                     modifier = Modifier.padding(top = Space.s),
                 )
                 Text(
-                    "Type a code (like 9ED6ZA), paste a link, or scan a QR code. Whoever made the app gives you one of them.",
+                    stringResource(R.string.intro_add_body),
                     style = MaterialTheme.typography.bodyLarge,
                     color = kipkit.muted,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.s), modifier = Modifier.fillMaxWidth()) {
-                    PrimaryButton("Enter a code", actions.onAdd, Modifier.weight(1f))
-                    SecondaryButton("Scan QR", actions.onScan, Modifier.weight(1f))
+                    PrimaryButton(stringResource(R.string.intro_enter_code), actions.onAdd, Modifier.weight(1f))
+                    SecondaryButton(stringResource(R.string.add_scan), actions.onScan, Modifier.weight(1f))
                 }
                 Text(
-                    "Or try a sample",
+                    stringResource(R.string.intro_samples_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = kipkit.ink,
                     modifier = Modifier.padding(top = Space.s),
@@ -95,7 +96,7 @@ fun OnboardingScreen(
                     .navigationBarsPadding()
                     .padding(Space.m),
         ) {
-            PrimaryButton("Get started", actions.onDone, Modifier.fillMaxWidth())
+            PrimaryButton(stringResource(R.string.intro_get_started), actions.onDone, Modifier.fillMaxWidth())
         }
     }
 }
@@ -111,7 +112,7 @@ private fun Samples(
     when (val state = shelf?.state) {
         null ->
             Text(
-                "Sample apps appear here when a list of apps is set in Settings.",
+                stringResource(R.string.intro_samples_none),
                 style = MaterialTheme.typography.bodyMedium,
                 color = kipkit.muted,
                 modifier = padding,
@@ -123,14 +124,19 @@ private fun Samples(
         is CatalogState.Failed ->
             Column(modifier = padding) {
                 Text(
-                    "Could not load the samples. Check your connection.",
+                    stringResource(R.string.intro_samples_failed),
                     style = MaterialTheme.typography.bodyMedium,
                     color = kipkit.muted,
                 )
-                QuietButton("Try again", actions.onRetry)
+                QuietButton(stringResource(R.string.action_retry), actions.onRetry)
             }
         is CatalogState.NoCatalog ->
-            Text("There are no samples here.", style = MaterialTheme.typography.bodyMedium, color = kipkit.muted, modifier = padding)
+            Text(
+                stringResource(R.string.intro_samples_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = kipkit.muted,
+                modifier = padding,
+            )
         is CatalogState.Loaded ->
             state.entries.forEach { entry ->
                 CatalogRow(

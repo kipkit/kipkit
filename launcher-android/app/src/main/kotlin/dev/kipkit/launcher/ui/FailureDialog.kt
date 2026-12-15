@@ -10,8 +10,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import dev.kipkit.launcher.R
 import dev.kipkit.launcher.install.InstallFailure
 import dev.kipkit.launcher.install.describeFailure
+import dev.kipkit.launcher.text.asString
 
 @Composable
 fun FailureDialog(
@@ -21,17 +24,19 @@ fun FailureDialog(
     var showDetails by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Could not install") },
+        title = { Text(stringResource(R.string.failure_title)) },
         text = {
             Column {
-                Text(describeFailure(failure.code))
-                TextButton(onClick = { showDetails = !showDetails }) { Text(if (showDetails) "Hide details" else "Technical details") }
+                Text(describeFailure(failure.code).asString())
+                TextButton(onClick = {
+                    showDetails = !showDetails
+                }) { Text(stringResource(if (showDetails) R.string.failure_hide_details else R.string.failure_show_details)) }
                 if (showDetails) {
                     Text(failure.code, style = MaterialTheme.typography.labelLarge)
                     Text(failure.message, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) } },
     )
 }

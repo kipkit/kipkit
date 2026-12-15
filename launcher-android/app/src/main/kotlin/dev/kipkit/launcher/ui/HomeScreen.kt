@@ -34,9 +34,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.kipkit.launcher.R
 import dev.kipkit.launcher.corepackage.isNewerVersion
 import dev.kipkit.launcher.selfupdate.LauncherUpdateState
 import dev.kipkit.launcher.storage.StoredApp
@@ -94,7 +96,7 @@ fun HomeScreen(
                         }
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             Text(
-                                "Press and hold an app for more options.",
+                                stringResource(R.string.home_hint_long_press),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = kipkit.muted,
                                 textAlign = TextAlign.Center,
@@ -123,7 +125,7 @@ private fun TopBar(actions: HomeActions) {
     ) {
         Text("kipkit", style = MaterialTheme.typography.displaySmall, color = kipkit.ink, modifier = Modifier.weight(1f))
         IconButton(onClick = actions.onSettings, modifier = Modifier.size(Space.touch)) {
-            Icon(Icons.Default.Settings, contentDescription = "Settings", tint = kipkit.ink)
+            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.home_settings), tint = kipkit.ink)
         }
     }
 }
@@ -139,8 +141,8 @@ private fun BottomActions(actions: HomeActions) {
                 .padding(horizontal = Space.m, vertical = Space.m),
         horizontalArrangement = Arrangement.spacedBy(Space.s),
     ) {
-        SecondaryButton("Find apps", actions.onLibrary, Modifier.weight(1f), icon = Icons.Default.Search)
-        PrimaryButton("Add with a code", actions.onAdd, Modifier.weight(1.3f), icon = Icons.Default.Add)
+        SecondaryButton(stringResource(R.string.home_find_apps), actions.onLibrary, Modifier.weight(1f), icon = Icons.Default.Search)
+        PrimaryButton(stringResource(R.string.home_add_with_code), actions.onAdd, Modifier.weight(1.3f), icon = Icons.Default.Add)
     }
 }
 
@@ -160,14 +162,14 @@ private fun EmptyHome(
         }
         TileMark(size = 120.dp)
         Text(
-            "Your apps will be here",
+            stringResource(R.string.home_empty_title),
             style = MaterialTheme.typography.headlineSmall,
             color = kipkit.ink,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = Space.l),
         )
         Text(
-            "Choose one in Find apps, or add one with the code someone gave you.",
+            stringResource(R.string.home_empty_body),
             style = MaterialTheme.typography.bodyLarge,
             color = kipkit.muted,
             textAlign = TextAlign.Center,
@@ -226,14 +228,18 @@ private fun LauncherUpdateCard(
         ) {
             when (update) {
                 is LauncherUpdateState.Ready -> {
-                    Text("A new Kipkit (${update.version}) is ready", color = kipkit.ink, modifier = Modifier.weight(1f))
-                    PrimaryButton("Update", actions.onInstallLauncherUpdate)
+                    Text(stringResource(R.string.launcher_update_ready, update.version), color = kipkit.ink, modifier = Modifier.weight(1f))
+                    PrimaryButton(stringResource(R.string.action_update), actions.onInstallLauncherUpdate)
                 }
                 is LauncherUpdateState.Installing ->
-                    Text("Updating Kipkit to ${update.version}…", color = kipkit.ink, modifier = Modifier.padding(vertical = Space.m))
+                    Text(
+                        stringResource(R.string.launcher_update_installing, update.version),
+                        color = kipkit.ink,
+                        modifier = Modifier.padding(vertical = Space.m),
+                    )
                 is LauncherUpdateState.Updated -> {
-                    Text("Kipkit was updated to ${update.version}", color = kipkit.ink, modifier = Modifier.weight(1f))
-                    QuietButton("OK", actions.onDismissLauncherNotice)
+                    Text(stringResource(R.string.launcher_update_done, update.version), color = kipkit.ink, modifier = Modifier.weight(1f))
+                    QuietButton(stringResource(R.string.action_ok), actions.onDismissLauncherNotice)
                 }
                 is LauncherUpdateState.Failed -> Unit
             }

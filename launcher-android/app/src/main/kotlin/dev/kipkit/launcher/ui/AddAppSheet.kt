@@ -22,7 +22,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import dev.kipkit.launcher.R
 import kotlinx.coroutines.launch
 
 /** Asks for the code or link of an app. The one place the word "link" and "code" are explained. */
@@ -41,17 +43,17 @@ fun AddAppSheet(
             modifier = Modifier.padding(horizontal = Space.l).padding(bottom = Space.l).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(Space.m),
         ) {
-            Text("Add an app", style = MaterialTheme.typography.titleLarge, color = kipkit.ink)
+            Text(stringResource(R.string.add_title), style = MaterialTheme.typography.titleLarge, color = kipkit.ink)
             Text(
-                "Type the code you were given, or paste the link.",
+                stringResource(R.string.add_body),
                 style = MaterialTheme.typography.bodyLarge,
                 color = kipkit.muted,
             )
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
-                label = { Text("Code or link") },
-                supportingText = { Text("For example K7Q-2XM") },
+                label = { Text(stringResource(R.string.add_field_label)) },
+                supportingText = { Text(stringResource(R.string.add_field_example)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { if (input.isNotBlank()) onSubmit(input) }),
@@ -67,7 +69,7 @@ fun AddAppSheet(
                     ),
                 modifier = Modifier.fillMaxWidth(),
                 trailingIcon = {
-                    QuietButton("Paste", onClick = {
+                    QuietButton(stringResource(R.string.add_paste), onClick = {
                         scope.launch {
                             val text =
                                 clipboard
@@ -81,8 +83,8 @@ fun AddAppSheet(
                 },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s), modifier = Modifier.fillMaxWidth()) {
-                SecondaryButton("Scan QR", onScan, Modifier.weight(1f))
-                PrimaryButton("Continue", { onSubmit(input) }, Modifier.weight(1f), enabled = input.isNotBlank())
+                SecondaryButton(stringResource(R.string.add_scan), onScan, Modifier.weight(1f))
+                PrimaryButton(stringResource(R.string.add_continue), { onSubmit(input) }, Modifier.weight(1f), enabled = input.isNotBlank())
             }
         }
     }

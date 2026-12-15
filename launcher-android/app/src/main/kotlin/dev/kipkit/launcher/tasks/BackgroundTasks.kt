@@ -3,7 +3,6 @@ package dev.kipkit.launcher.tasks
 import dev.kipkit.launcher.runtime.AppKeyValueStore
 import dev.kipkit.launcher.runtime.TaskHostCalls
 import dev.kipkit.launcher.runtime.notify.NotificationBackend
-import dev.kipkit.launcher.scheduler.MAX_CONSECUTIVE_FAILURES
 import dev.kipkit.launcher.scheduler.TaskEngine
 import dev.kipkit.launcher.scheduler.TaskJob
 import dev.kipkit.launcher.scheduler.TaskOutcome
@@ -30,6 +29,8 @@ class BackgroundTasks(
     private val notifications: NotificationBackend,
     private val scheduling: TaskScheduling,
     private val engine: TaskEngine,
+    /** The title and body of the notice that a task was switched off, in the language the phone uses now. */
+    private val stoppedNotice: (taskId: String) -> Pair<String, String>,
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
     private val serial = Mutex()
@@ -58,12 +59,8 @@ class BackgroundTasks(
             tasks.recordRun(appId, taskId, now, state.failures, state.enabled)
             if (!state.enabled) {
                 // Tell the user first: syncing cancels this very work, which cancels this coroutine at its next suspension.
-                notifications.show(
-                    appId,
-                    "Background task stopped",
-                    "Kipkit turned off \"$taskId\" after $MAX_CONSECUTIVE_FAILURES failed runs in a row. Updating the app turns it on again.",
-                    "task-stopped:$taskId",
-                )
+                val (title, body) = stoppedNotice(taskId)
+                notifications.show(appId, title, body, "task-stopped:$taskId")
                 scheduling.sync(appId)
             }
         }

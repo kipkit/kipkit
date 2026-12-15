@@ -1,5 +1,8 @@
 package dev.kipkit.launcher.install
 
+import dev.kipkit.launcher.R
+import dev.kipkit.launcher.text.UiText
+import dev.kipkit.launcher.text.uiText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -15,7 +18,7 @@ class AppInfoTest {
 
     @Test
     fun `an unknown permission is shown by its own name instead of being hidden`() {
-        assertEquals("future.thing", plainPermission("future.thing").text)
+        assertEquals(UiText.Raw("future.thing"), plainPermission("future.thing").text)
     }
 
     @Test
@@ -29,7 +32,7 @@ class AppInfoTest {
         assertEquals("api.open-meteo.com", domains[0].pattern)
         assertNull(domains[0].note)
         assertEquals("*.atlassian.net", domains[1].pattern)
-        assertEquals("Any subdomain of atlassian.net", domains[1].note)
+        assertEquals(uiText(R.string.page_subdomains, "atlassian.net"), domains[1].note)
     }
 
     @Test
@@ -50,9 +53,16 @@ class AppInfoTest {
     }
 
     @Test
-    fun `the share text carries the name and the link`() {
-        val text = shareText("Focus Timer", "https://apps.kipkit.dev/i/9ED6ZA")
-        assertEquals(true, text.startsWith("Focus Timer"))
-        assertEquals(true, text.endsWith("https://apps.kipkit.dev/i/9ED6ZA"))
+    fun `sizes pick the largest readable unit and keep the number as an argument`() {
+        assertEquals(uiText(R.string.size_bytes, 512L), formatSize(512))
+        assertEquals(uiText(R.string.size_kilobytes, 2.0), formatSize(2048))
+        assertEquals(uiText(R.string.size_megabytes, 1.5), formatSize(1_572_864))
+    }
+
+    @Test
+    fun `a failure code maps to its sentence and unknown codes to the generic one`() {
+        assertEquals(UiText.Res(R.string.failure_key_mismatch), describeFailure("E_KEY_MISMATCH"))
+        assertEquals(UiText.Res(R.string.failure_package), describeFailure("E_PKG_TOO_BIG"))
+        assertEquals(UiText.Res(R.string.failure_generic), describeFailure("E_SOMETHING_NEW"))
     }
 }

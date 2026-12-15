@@ -7,6 +7,7 @@ import dev.kipkit.launcher.coreregistry.RegistryResult
 import dev.kipkit.launcher.install.describeFailure
 import dev.kipkit.launcher.storage.RemovedApp
 import dev.kipkit.launcher.storage.StoredApp
+import dev.kipkit.launcher.text.UiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
@@ -28,7 +29,7 @@ sealed interface CatalogState {
     ) : CatalogState
 
     data class Failed(
-        val message: String,
+        val message: UiText,
     ) : CatalogState
 }
 

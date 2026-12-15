@@ -39,12 +39,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.kipkit.launcher.R
 
 private val BUTTON_SHAPE = RoundedCornerShape(Corners.control)
 
@@ -107,6 +109,24 @@ fun SecondaryButton(
     }
 }
 
+/** A square outlined button with only a picture: for the second action of a bar that must not wrap at a large font. */
+@Composable
+fun SecondaryIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = BUTTON_SHAPE,
+        border = BorderStroke(1.5.dp, kipkit.line),
+        contentPadding = PaddingValues(0.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = kipkit.primary),
+        modifier = modifier.size(Space.button),
+    ) { Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(22.dp)) }
+}
+
 /** A text-only action with a 48 dp target. */
 @Composable
 fun QuietButton(
@@ -134,7 +154,7 @@ fun ScreenBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack, modifier = Modifier.size(Space.touch)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = kipkit.ink)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = kipkit.ink)
         }
         Text(
             title,

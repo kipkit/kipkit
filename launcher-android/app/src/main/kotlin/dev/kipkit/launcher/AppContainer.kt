@@ -19,6 +19,7 @@ import dev.kipkit.launcher.runtime.MiniAppActivity
 import dev.kipkit.launcher.runtime.MiniAppWebData
 import dev.kipkit.launcher.runtime.RuntimeHost
 import dev.kipkit.launcher.runtime.auth.SignIn
+import dev.kipkit.launcher.scheduler.MAX_CONSECUTIVE_FAILURES
 import dev.kipkit.launcher.scheduler.TaskEngine
 import dev.kipkit.launcher.selfupdate.LauncherUpdater
 import dev.kipkit.launcher.selfupdate.ReleaseChannel
@@ -78,6 +79,10 @@ class AppContainer(
             notifications,
             taskScheduling,
             TaskEngine(OkHttpClient()),
+            stoppedNotice = { taskId ->
+                application.getString(R.string.task_stopped_title) to
+                    application.getString(R.string.task_stopped_body, taskId, MAX_CONSECUTIVE_FAILURES)
+            },
         )
 
     val cleaner =
