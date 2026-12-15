@@ -92,7 +92,7 @@ async function sdkPage(): Promise<void> {
   const parts = [
     '# SDK reference',
     '',
-    'Everything an app can call through `host.*`. Import it as `import { host } from "@kipkit/sdk"` (or `./kipkit-sdk/index.js` in an app without a bundler). New to the SDK? Start with the [SDK overview](../build/sdk.md).',
+    'Everything an app can call through `host.*`. Import it as `import { host } from "@kipkit/sdk"` (or `./kipkit-sdk/index.js` in an app without a bundler). New to the SDK? Start with the [SDK overview](../develop/sdk.md).',
     '',
     `> **What the launcher implements today.** ${mvp.replace(/^- MVP: t/, 'T')}`,
     '',
@@ -408,7 +408,7 @@ async function mcpPage(): Promise<void> {
   const body = [
     '# MCP tools reference',
     '',
-    'What the Kipkit MCP servers offer and the rules they follow. How to add them to your AI: [MCP servers](../build/mcp.md).',
+    'What the Kipkit MCP servers offer and the rules they follow. How to add them to your AI: [MCP servers](../develop/mcp.md).',
     '',
     '## Local server (`kipkit mcp`)',
     '',
