@@ -15,23 +15,23 @@ Permissions are declared in `manifest.json` and shown to the user before an app 
 ## Model
 
 - **Declared, not requested.** An app declares all its permissions in the manifest. There is no runtime escalation: what is not declared does not exist for the app.
-- **Consent at install.** The review sheet shows each permission in plain language. The user accepts the whole set or cancels.
+- **Consent at install.** The app's page (the "Install X?" state, see [`launcher-android.md`](https://github.com/kipkit/kipkit/blob/main/docs/specs/launcher-android.md#app-page)) shows each permission in plain language, with the exact addresses it may contact. The user accepts the whole set or cancels.
 - **Revocable.** From each app's settings the user can revoke any permission. The matching API starts returning `E_PERMISSION_DENIED`; the app MUST keep working without it.
 - **Re-consent.** An update that adds permissions or network domains is NOT applied until the user accepts them. Meanwhile the previous version keeps running.
 - **Storage is always granted** with a quota (see `sdk-api.md`). It is not a permission.
 
 ## Catalog
 
-| Permission | Grants | Review sheet text | Risk | Notes |
+| Permission | Grants | App page text | Risk | Notes |
 | --- | --- | --- | --- | --- |
-| `notifications` | `host.notify`, `host.schedule`, `host.cancel` | "Send you notifications and reminders" | Low | On Android 13+ also needs the system `POST_NOTIFICATIONS` permission, which the launcher asks for once |
-| `notifications.exact` | `host.schedule` tries exact times | "Remind you at an exact time" | Low | Requires `notifications`. On Android 14+ the launcher sends the user to the exact-alarm settings; if not granted, an inexact window is used |
-| `background` | Run manifest `tasks` | "Run periodically in the background" | Medium | Time, memory and fetch limits per run, 5 failures in a row switch a task off (`sdk-api.md`); the install sheet shows it |
-| `secrets` | `host.secrets` | "Store passwords or tokens encrypted on this device" | Medium | Encrypted with the OS secure store. Never synced |
-| `files.read` | `host.files.open` (system picker) | "Open files you choose" | Medium | Only files picked by the user on each call |
+| `notifications` | `host.notify`, `host.schedule`, `host.cancel` | "Send you notifications" | Low | On Android 13+ also needs the system `POST_NOTIFICATIONS` permission, which the launcher asks for once |
+| `notifications.exact` | `host.schedule` tries exact times | "Remind you at the exact minute" | Low | Requires `notifications`. On Android 14+ the launcher sends the user to the exact-alarm settings; if not granted, an inexact window is used |
+| `background` | Run manifest `tasks` | "Check for news now and then, even when closed" | Medium | Time, memory and fetch limits per run, 5 failures in a row switch a task off (`sdk-api.md`); the app page shows it |
+| `secrets` | `host.secrets` | "Keep passwords and keys safe on this phone" | Medium | Encrypted with the OS secure store. Never synced |
+| `files.read` | `host.files.open` (system picker) | "Open files that you pick" | Medium | Only files picked by the user on each call |
 | `files.write` | `host.files.save` (save dialog) | "Save files where you choose" | Medium | Always user-mediated |
-| `clipboard.write` | `host.clipboard.write` | "Copy text to the clipboard" | Low | No clipboard read in v1 |
-| `auth` | `host.auth.open` | "Sign you in to other services through your browser" | Medium | The login page opens in the system browser, never inside the app; the app only gets the address the browser returns to. See [`sdk-api.md`](sdk.md) → Sign-in |
+| `clipboard.write` | `host.clipboard.write` | "Copy text for you" | Low | No clipboard read in v1 |
+| `auth` | `host.auth.open` | "Help you sign in to other websites" | Medium | The login page opens in the system browser, never inside the app; the app only gets the address the browser returns to. See [`sdk-api.md`](sdk.md) → Sign-in |
 
 ## Network
 
@@ -40,6 +40,6 @@ Network is not in the list but a separate field, because its risk depends on **w
 - **No connections by default.** Without `network.connect`, the app cannot `fetch`, use `XMLHttpRequest`, `WebSocket`, `EventSource` or load remote resources.
 - **Patterns:** `api.example.com` (exact) or `*.example.com` (any subdomain, **not** the apex). No wildcards elsewhere. Optional port.
 - **HTTPS and WSS only.** Cleartext HTTP is not allowed in v1.
-- **Local network (`network.lan: true`):** allows hosts under `.local`, `.lan`, `.home.arpa` and `.ts.net` (Tailscale). No IP literals: CSP cannot express IP ranges. The sheet shows "Connect to devices on your local network" with a warning. HTTPS is still required.
-- **Sheet text:** "Connect to: atlassian.net and its subdomains".
+- **Local network (`network.lan: true`):** allows hosts under `.local`, `.lan`, `.home.arpa` and `.ts.net` (Tailscale). No IP literals: CSP cannot express IP ranges. The app page lists "Devices on your home network" under *Connects to*. HTTPS is still required.
+- **App page text:** *Connects to* lists each pattern exactly as declared, with a note under wildcards ("Any subdomain of atlassian.net"); no `network.connect` shows "Doesn't connect to the internet". Both end with "Kipkit blocks any other address."
 - **Enforcement:** see [`launcher-android.md`](https://github.com/kipkit/kipkit/blob/main/docs/specs/launcher-android.md) → Network (CSP + request interception as a second barrier).

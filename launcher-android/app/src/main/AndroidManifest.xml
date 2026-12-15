@@ -50,6 +50,17 @@
                     android:scheme="kipkit"
                     android:host="install" />
             </intent-filter>
+            <!-- App Links: the install links of the public and beta registries open Kipkit directly
+                 (docs/specs/launcher-android.md#links). Verified through /.well-known/assetlinks.json on each host. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="apps.kipkit.dev" />
+                <data android:host="beta.kipkit.dev" />
+                <data android:pathPrefix="/i/" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

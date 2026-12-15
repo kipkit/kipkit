@@ -1,7 +1,9 @@
 # Android launcher
 
-**Status:** Draft · **Version:** 1.10 · **Last updated:** 2026-12-15
+**Status:** Draft · **Version:** 1.11 · **Last updated:** 2026-12-15
 **Depends on:** all specs in `docs/specs/`, [`../02-security.md`](../02-security.md)
+
+> **Review sheet** in other documents means the install review step: today it is the app's own full screen page in its *Install?* state ([App page](#app-page)), not a pop-up. Every security check that was tied to the sheet (fingerprint, registry, permissions and addresses shown before anything is downloaded) lives on that page.
 
 > The launcher is a **regular Android app** (normal icon in the phone's app drawer). It does not replace the system home screen. "App grid" below means the grid of installed mini apps **inside** the launcher. See [ADR 0008](../adr/0008-regular-android-app-and-pc-as-registry.md).
 
@@ -30,7 +32,7 @@ If `WebViewFeature.WEB_MESSAGE_LISTENER` is not supported, the launcher MUST NOT
 | `:storage` | Room, Keystore, KV, secrets | Partly (Robolectric only where it pays off) |
 | `:runtime` | WebView, resource server, CSP, bridge, navigation | No: E2E |
 | `:scheduler` | QuickJS task engine, task `fetch`, schedule maths (WorkManager lives in `:app`) | Yes (QuickJS JVM build) |
-| `:app` | Compose UI: app grid, installer, settings, developer mode | No: E2E |
+| `:app` | Compose UI: app grid, app page, store, installer, settings, developer mode | Pure parts only (permission text, share link, store filter, theme contrast) |
 
 Rule-heavy logic (validation, signing, parsing, permissions, CSP generation) MUST live in modules without Android dependencies so it can be tested fast against the shared fixtures.
 
@@ -126,28 +128,26 @@ States: `resolving → reviewing → downloading → verifying → installing �
 
 | State | UI |
 | --- | --- |
-| `resolving` | Card with a loading skeleton |
-| `reviewing` | Sheet: icon, name, author and fingerprint, source registry, version, size, permissions and network in plain language. *Install* / *Cancel* |
-| `downloading` | A grey copy of the icon appears in the grid at its final position and fills bottom to top with real progress; a ✕ badge marks it as cancellable |
-| `verifying` / `installing` | Full grey tile with a moving highlight |
-| `installed` | The tile pops (scale 1.15 → 1.0, spring), turns to full colour and becomes active; a snackbar offers *Add to home screen* on a first install |
-| `failed` (animation) | The tile shakes and fades out before the message |
-| `failed` | Plain-language message + expandable technical code |
+| `resolving` | Full screen skeleton of the app page ("Looking it up…"), back cancels the lookup |
+| `reviewing` | The app's page in its confirmation state: **"Install {name}?"** (or *Update {name} to {version}?*), then what it does, *What it can do* (one plain line with an icon per permission), *Connects to* (the exact `network.connect` patterns, or "Doesn't connect to the internet", then "Kipkit blocks any other address."), where it comes from (registry host, author key fingerprint, "Installed inside Kipkit, not as an Android app."). Bottom bar *Not now* / *Install*. Back also cancels. A link to an app that is already installed (same or older version) opens that app's page instead |
+| `downloading` / `verifying` / `installing` | The same page with its bar replaced by "Installing…". A linear progress bar appears **only if** this takes longer than 300 ms (installs normally finish in a blink); *Cancel* shows while downloading |
+| `installed` | The page closes and Home shows the new tile with a short "installed" moment (≤ 360 ms: the tile settles from 78 % to 100 % while a yellow check badge fades) and a snackbar *{name} is ready · Open* |
+| `failed` | Plain-language dialog + expandable technical code |
 
-With the system *remove animations* setting there is no pop, shake or highlight. An update shows the grey tile on the app's existing cell.
+With the system *remove animations* setting the tile simply appears, with no scale or badge. An update that needed consent is installed from the same page; the tile of an updated app has no moment.
 
 Rules the implementation fixes:
 
-- **Cancel:** tapping the downloading tile asks to confirm, then cancels the download. Cancel is honoured during download and verification; placing files is not cancellable and completes or rolls back. Either way nothing is left behind.
+- **Cancel:** *Cancel* on the page stops the download. Cancel is honoured during download and verification; placing files is not cancellable and completes or rolls back. Either way nothing is left behind.
 - The package's signing key MUST equal the key in the registry metadata, because the sheet showed that fingerprint (`E_METADATA_MISMATCH`).
 - TOFU pinning, downgrade and rotation follow [`signing.md`](signing.md) → Verification.
 - Disk or database failures while installing fail with `E_INSTALL_FAILED` and leave nothing behind (SEC-PKG-13). Updates write the new version directory, then the database, then delete the old directory; any failure rolls back.
 - At startup the launcher removes `cacheDir/install-*` and app directories with no database row before accepting installs.
-- **Updates** ([`registry-protocol.md`](registry-protocol.md#updates)): the check runs when the home screen starts and when an app window opens. An update with nothing new to consent to installs silently, with no tile and no sheet. If a window of the app is open, its old version directory stays until the next startup sweep, so the open page keeps working and the next open runs the new version. An update that needs consent shows a dot on the tile and an *Update to {version}* item in its menu, which resolves the code again and opens the review sheet; nothing is downloaded before consent.
+- **Updates** ([`registry-protocol.md`](registry-protocol.md#updates)): the check runs when the home screen starts and when an app window opens. An update with nothing new to consent to installs silently, with no page and no tile moment. If a window of the app is open, its old version directory stays until the next startup sweep, so the open page keeps working and the next open runs the new version. An update that needs consent shows a dot on the tile and an *Update to {version}* item in its menu, which resolves the code again and opens the app page in its *Update?* state; nothing is downloaded before consent.
 - **Known limits (v1):** no daily background check yet (it comes with background tasks); the `autoUpdate` column is not read, so every registry app updates (the per-app switch comes with the app settings screen); `pending_updates` is unused because consent re-downloads.
 - `allowBackup="false"`: the database and the files could otherwise be restored out of sync. Cleartext is allowed only to `127.0.0.1` (network security config) and only in developer mode.
 
-Inputs: paste field in the app grid, QR scanner, `kipkit://install` links, App Links on the production domain (phase 3), text shared to the launcher (`ACTION_SEND`), and opening `.kip` files through the system picker.
+Inputs: the *Add with a code* sheet, QR scanner, `kipkit://install` links, install links of the public registries ([Links](#links)), text shared to the launcher (`ACTION_SEND`), and opening `.kip` files through the system picker.
 
 ## Notifications and tasks
 
@@ -175,7 +175,7 @@ Normative behaviour of the scripts is in [`sdk-api.md`](sdk-api.md#background-ta
 
 ## First run
 
-The first time the launcher opens (the `onboarding_seen` preference is not set), it shows a full-screen introduction instead of the empty home screen, in plain English: what Kipkit is (small apps, offline, only the access you allow), how to add an app (a code, a link or a QR code, with *Enter a code* and *Scan QR*), and the **sample apps**: the catalog of the default registry ([registry protocol](registry-protocol.md#appsjson-catalog)), each with *Install* (review sheet as usual) or *Installed*. Release builds point at the public registry, so the samples are the ones on https://apps.kipkit.dev; with no default registry the screen says so, and a failed load offers *Try again*. *Get started*, the back button, scanning a QR code or finishing any install sets the preference, so it shows once. *Show the introduction* in Settings opens it again. Launchers updated from an earlier version show it once too.
+The first time the launcher opens (the `onboarding_seen` preference is not set), it shows a full-screen introduction instead of the empty home screen, in plain English: what Kipkit is (small apps, offline, only the access you allow), how to add an app (a code, a link or a QR code, with *Enter a code* and *Scan QR*), and the **sample apps**: the catalog of the default registry ([registry protocol](registry-protocol.md#appsjson-catalog)), each with *Install* (the app page asks "Install?" as usual) or *Open* when it is already installed. Release builds point at the public registry, so the samples are the ones on https://apps.kipkit.dev; with no default registry the screen says so, and a failed load offers *Try again*. *Get started*, the back button, scanning a QR code or finishing any install sets the preference, so it shows once. *Show the introduction* in Settings opens it again. Launchers updated from an earlier version show it once too.
 
 ## Developer mode
 
@@ -206,15 +206,51 @@ Implements `host.auth.open` ([`sdk-api.md`](sdk-api.md) → Sign-in, [ADR 0011](
 
 *Add to home screen* (per-app menu, and after a first install) pins a shortcut with `ShortcutManagerCompat.requestPinShortcut`, id `app:{appId}`, using the app's icon as an adaptive icon. It is hidden when the home launcher cannot pin. The shortcut opens a non-exported trampoline activity that checks the app is still installed and opens it **inside the launcher** (never as a separate Android app or PWA); otherwise it shows "This app is no longer installed". Uninstall disables the shortcut.
 
-## Library
+## Library ("Find apps")
 
-*Library* (home top bar) has two parts:
+*Find apps* (home bottom bar) is a small store over the registry catalogs. It says "apps", never "registry".
 
-- **Removed from this phone.** Uninstalling an app that came from a registry keeps its name, registry, code and a copy of its icon in `library` (icon in `filesDir/library/{appId}`); nothing the app stored survives (SEC-STO-03). *Install* opens the review sheet as the link `{registryBase}/i/{code}` would; *Forget* deletes the row and icon. Installing the app again by any route removes it from the library. Apps installed from a `.kip` file are not kept: there is nowhere to install them from.
-- **Default registry of release builds:** the build setting `kipkit.defaultRegistry` (Gradle property, `BuildConfig.DEFAULT_REGISTRY`) names a registry that the launcher saves as the default registry **once**, the first time it runs with none saved (release builds set `https://apps.kipkit.dev`, the public registry; debug builds leave it empty and have no default). After that the user's choice wins: a registry saved in Settings replaces it and clearing it stays cleared. Bare codes and the first section of the Library use the default registry.
-- **One section per registry:** the default registry first, then each registry an installed or removed app came from. Each shows the registry's `apps.json` catalog ([registry protocol](registry-protocol.md#appsjson-catalog)) with the registry host, using the same transport rules as installing (https, or `http://127.0.0.1` in developer mode). Installed apps say *Installed*; the others have *Install*, which opens the review sheet. A registry without a catalog says its apps install by code, link or QR. An invalid or oversized catalog is not shown (SEC-REG-09).
+- **Search** by name or description (every word must match), **filters** *All* / *Not installed* / *Installed*, and a **sort** menu (A to Z, Z to A). The registry metadata has no category and no publication date in the catalog, so there are no categories and no "newest" ordering; nothing is invented.
+- **New for you:** a horizontal row of up to 6 apps the user does not have yet (registry order), shown only on the unfiltered list and only when the catalog has at least 5 apps.
+- **All apps:** one row per app (icon, name, one-line description, *Install* or *Open*); apps listed by several registries show once, with the source host shown when more than one registry loaded. Tapping a not-installed app (anywhere on the row or card) resolves its link and opens its app page in the *Install?* state; tapping an installed app opens its page.
+- **Installed before:** apps removed from this phone that came from a registry keep their name, registry, code and a copy of the icon in `library` (icon in `filesDir/library/{appId}`); nothing the app stored survives (SEC-STO-03). *Install* opens the app page as the link `{registryBase}/i/{code}` would; *Forget* deletes the row and icon. Installing the app again by any route removes it from the library. Apps installed from a `.kip` file are not kept: there is nowhere to install them from.
+- **Sources:** the default registry first, then each registry an installed or removed app came from, using the same transport rules as installing (https, or `http://127.0.0.1` in developer mode). A registry without a catalog says its apps come with a code, a link or a QR code; a failed load says so with *Try again*; an invalid or oversized catalog is not shown (SEC-REG-09).
+- **Default registry of release builds:** the build setting `kipkit.defaultRegistry` (Gradle property, `BuildConfig.DEFAULT_REGISTRY`) names a registry that the launcher saves as the default registry **once**, the first time it runs with none saved (release builds set `https://apps.kipkit.dev`, the public registry; debug builds leave it empty and have no default). After that the user's choice wins: a registry saved in Settings replaces it and clearing it stays cleared. Bare codes and the first source of the Library use the default registry. In Settings it is called *Where to find apps*.
 
-The catalog is for browsing only: every install still reads `apps/{code}.json` and goes through the review sheet.
+The catalog is for browsing only: every install still reads `apps/{code}.json` and goes through the app page's *Install?* state.
+
+## App page
+
+Every app has its own full screen page, installed or not. It is built from one model (`AppPageModel`): from the registry metadata when the app is not installed (or an update is offered), and from what the phone stored for an installed app, enriched best-effort with the registry's description, author and size (a failed lookup just leaves those lines out).
+
+- **Header:** icon, name, "by {author}", version and size.
+- **What it does:** the manifest `description`, when there is one.
+- **What it can do:** one line per declared permission, in plain words with an icon ([`permissions.md`](permissions.md#catalog) lists the texts); unknown permissions show their own name so nothing is hidden; none shows "It needs nothing special."
+- **Connects to:** the exact `network.connect` patterns as declared (wildcards get "Any subdomain of {domain}"), "Devices on your home network" with `network.lan`, or "Doesn't connect to the internet"; always followed by "Kipkit blocks any other address." (or "…every address."). For an installed app the list is what the phone stored (`network_rules`), so it is what is enforced.
+- **Where it comes from:** registry host, author key fingerprint, and that it runs inside Kipkit.
+- **Buttons (bottom bar):** not installed: *Not now* / *Install* (*Update*); installed: *Open* and *Share*. Installed apps also list *Add to home screen* (when the home launcher can pin), *Clear saved data* and *Uninstall* (both ask first; uninstall returns to the previous screen).
+- **Share:** `Intent.ACTION_SEND`, `text/plain`, `Intent.createChooser`, text = app name plus the install link `https://{registry host}/i/{CODE}` (the share icon of the top bar in the *Install?* state, the *Share* button for installed apps, *Share* in the tile menu). Hidden when there is no public link: apps installed from a file, `http` registries and loopback hosts.
+- **Reached from:** Find apps (installed apps), the Home tile menu (*About this app*), install links, codes and QR codes.
+- Per-permission revocation does not exist yet; it arrives with [per-app settings](#per-app-settings) and will live on this page.
+
+## Home
+
+A wordmark and a *Settings* gear on top, the grid of apps (tap to open, press and hold for the menu: *Open*, *About this app*, *Share*, *Update to…*, *Add to home screen*, *Clear saved data*, *Uninstall*), a hint line under the grid, and a bottom bar with *Find apps* and *Add with a code* (a bottom sheet with a code or link field, *Paste*, *Scan QR*). With no apps the screen shows the tile mark and "Your apps will be here". Launcher updates appear as a card on top.
+
+## Look and feel
+
+- **Brand colours, no dynamic colour.** Tokens live in `ui/Theme.kt` (`KipkitColors`, `Space`, `Corners`, a type scale in `sp`). Light mode has a **white** background, cards in the brand paper tint, text in the brand ink (`#10154A`) and muted (`#474C78`), primary brand blue `#2E3CFF`. Dark mode uses a blue-grey between slate and midnight (`#121A2C`, surfaces `#1A2339` and `#243050`), light text `#EEF0FF`, muted `#A7AEDA` and the blue lightened to `#8D98FF` (dark text on it). The yellow `#FFC93C` is a spark, never text: the "Install?" marker, the installed badge and the tile mark.
+- **Contrast:** every text pair of both palettes is checked for WCAG AA (4.5:1) in `ThemeContrastTest`.
+- **Mode:** follows the phone; *Settings → Look* offers *Same as the phone* / *Light* / *Dark* (stored in `kipkit_ui` preferences). System bar icons follow the mode.
+- **Touch and text:** every tap target is at least 48 dp; text is in `sp` and screens scroll, so large font sizes work (checked at 1.5×).
+- **Language:** the launcher's own texts are English only today (no `strings.xml` translations exist); they are plain short sentences without technical words, ready to be moved to resources.
+- **The one flourish:** the tile mark (a block of tiles with one pulled out and a yellow spark), as in the app icon.
+
+## Links
+
+- `kipkit://install?...` keeps working.
+- **App Links:** `https://apps.kipkit.dev/i/{CODE}` and `https://beta.kipkit.dev/i/{CODE}` (`autoVerify="true"`, `https`, `pathPrefix="/i/"`) open Kipkit directly when it is installed. Verification needs `/.well-known/assetlinks.json` on both hosts with package `dev.kipkit.launcher` and the **release** signing certificate's SHA-256 (served as `application/json` by each registry's `_headers`). Debug builds use another key and are not verified: test them with `adb shell pm set-app-links-user-selection --user 0 --package dev.kipkit.launcher true apps.kipkit.dev` or `adb shell am start -n dev.kipkit.launcher/.MainActivity -a android.intent.action.VIEW -d <link>`. Rotating the release key means updating both `assetlinks.json` files first.
+- A link opens the app page whatever screen is open (also when Kipkit is already running). A link to a registry the user has not used before behaves as a link to any registry: the page shows the host it comes from, and installing records the registry. Other registries' links still open the browser (their install page offers the `kipkit://` link).
 
 ## Per-app settings
 
