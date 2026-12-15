@@ -7,7 +7,14 @@ const EXIT_USAGE = 2;
 const EXIT_INTERNAL = 5;
 
 function exitCodeFor(code: CoreErrorCode): number {
-  const isValidation = ['E_MANIFEST_INVALID', 'E_KEY_MISMATCH', 'E_DOWNGRADE'].includes(code);
+  const isValidation = [
+    'E_MANIFEST_INVALID',
+    'E_UNDECLARED_HOST',
+    'E_INTEGRITY',
+    'E_METADATA_MISMATCH',
+    'E_KEY_MISMATCH',
+    'E_DOWNGRADE',
+  ].includes(code);
   if (isValidation || code.startsWith('E_PKG_') || code.startsWith('E_SIG_')) {
     return EXIT_VALIDATION;
   }

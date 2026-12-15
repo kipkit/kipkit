@@ -1,0 +1,15 @@
+{
+  "manifestVersion": 1,
+  "id": "dev.kipkit.fixtures.declared-hosts",
+  "name": "Fixture",
+  "version": "1.0.0",
+  "author": {
+    "name": "Fixture Author",
+    "url": "https://author.example.org"
+  },
+  "icon": "icon.png",
+  "minHostApi": 1,
+  "network": {
+    "connect": ["api.example-weather.com", "*.cdn.example-weather.com"]
+  }
+}

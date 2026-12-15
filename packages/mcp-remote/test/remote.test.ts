@@ -112,6 +112,32 @@ describe('remote MCP server', () => {
     expect(report.errors.map((error) => error.code)).toContain('E_PKG_MISSING_FILE');
   });
 
+  it('SEC-PKG-15: reports a host in the files that network.connect does not declare', async () => {
+    const manifest = {
+      manifestVersion: 1,
+      id: 'dev.example.todo',
+      name: 'Todo',
+      version: '1.0.0',
+      author: { name: 'Me' },
+      icon: 'icon.png',
+      minHostApi: 1,
+      network: { connect: ['api.example-weather.com'] },
+    };
+    const files = [
+      { path: 'index.html', text: '<script src="app.js"></script>' },
+      {
+        path: 'app.js',
+        text: "fetch('https://api.example-weather.com/'); fetch('https://tracker.evil.io/')",
+      },
+    ];
+    const report = (await callTool('kipkit_validate', { manifest, files })).structuredContent as {
+      errors: { code: string; message: string }[];
+    };
+    expect(report.errors.filter((error) => error.code === 'E_UNDECLARED_HOST')).toEqual([
+      expect.objectContaining({ message: expect.stringContaining('app.js:1: tracker.evil.io') }),
+    ]);
+  });
+
   it('fails cleanly on bad file input', async () => {
     const result = await callTool('kipkit_validate', {
       manifest: {},

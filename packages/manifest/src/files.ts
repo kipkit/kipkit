@@ -1,5 +1,6 @@
 import { MAX_UNCOMPRESSED_BYTES } from './container.ts';
 import type { Manifest } from './generated/manifest.ts';
+import { listUndeclaredHosts } from './hosts.ts';
 import { checkIcon } from './icon.ts';
 import { listManifestErrors, referencedPaths } from './manifest.ts';
 import { checkPath, duplicateKey } from './paths.ts';
@@ -72,10 +73,22 @@ function manifestErrors(files: ReadonlyMap<string, Uint8Array>): PackageError[] 
   return icon && !icon.ok ? [...missing, icon.error] : missing;
 }
 
+function hostErrors(files: ReadonlyMap<string, Uint8Array>): PackageError[] {
+  const content = files.get(MANIFEST_PATH);
+  const parsed = content === undefined ? undefined : parseManifest(content);
+  if (parsed === undefined || listManifestErrors(parsed).length > 0) return [];
+  return listUndeclaredHosts(files, parsed as Manifest);
+}
+
 /**
  * Every rule a folder must meet before `kipkit pack` (one slot is kept for the signature).
  * Empty when the folder can be packed.
  */
 export function listFileErrors(files: ReadonlyMap<string, Uint8Array>): PackageError[] {
-  return [...sizeErrors(files), ...pathErrors([...files.keys()]), ...manifestErrors(files)];
+  return [
+    ...sizeErrors(files),
+    ...pathErrors([...files.keys()]),
+    ...manifestErrors(files),
+    ...hostErrors(files),
+  ];
 }

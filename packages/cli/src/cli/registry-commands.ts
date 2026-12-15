@@ -4,6 +4,7 @@ import { runDoctor } from '../core/doctor.ts';
 import { CoreError } from '../core/errors.ts';
 import { publish } from '../core/publish.ts';
 import { displayCode, initRegistry } from '../core/registry.ts';
+import { checkRegistry } from '../core/registry-check.ts';
 import { DEFAULT_PORT, serveRegistry } from '../core/serve.ts';
 import { addTarget, listTargets, removeTarget, resolveTarget } from '../core/targets.ts';
 import type { Output } from './output.ts';
@@ -17,16 +18,45 @@ export interface RegistryArguments {
   target: string | undefined;
   key: string | undefined;
   listed: boolean | undefined;
+  hosts?: string | undefined;
 }
 
 function terminalQr(text: string): Promise<string> {
   return QRCode.toString(text, { type: 'terminal', small: true });
 }
 
+async function runRegistryCheck(
+  output: Output,
+  folder: string,
+  hosts: string | undefined,
+): Promise<void> {
+  if (hosts !== undefined && hosts !== 'error' && hosts !== 'warn') {
+    throw new CoreError('E_INVALID_ARGUMENT', '--hosts must be "error" or "warn"');
+  }
+  const { apps, packages, problems, warnings } = await checkRegistry(folder, {
+    ...(hosts === undefined ? {} : { hosts }),
+  });
+  for (const warning of warnings) process.stderr.write(`Warning: ${warning.message}\n`);
+  const [first] = problems;
+  if (first !== undefined) {
+    throw new CoreError(first.code, first.message, { details: problems });
+  }
+  output.result(
+    { apps, packages, warnings },
+    `Registry OK: ${String(apps)} apps, ${String(packages)} packages${warnings.length > 0 ? `, ${String(warnings.length)} warnings` : ''}`,
+  );
+}
+
 export async function runRegistry(output: Output, args: RegistryArguments): Promise<void> {
   const [action, folder] = args.positionals;
+  if (action === 'check' && folder !== undefined) {
+    return runRegistryCheck(output, folder, args.hosts);
+  }
   if (action !== 'init' || folder === undefined || args.name === undefined) {
-    throw new CoreError('E_INVALID_ARGUMENT', 'Usage: kipkit registry init <folder> --name <name>');
+    throw new CoreError(
+      'E_INVALID_ARGUMENT',
+      'Usage: kipkit registry init <folder> --name <name> | kipkit registry check <folder>',
+    );
   }
   const description = await initRegistry(folder, args.name);
   output.result({ folder, ...description }, `Registry "${args.name}" created in ${folder}`);

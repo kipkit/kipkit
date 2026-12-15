@@ -20,6 +20,7 @@ Commands:
   validate <dir|file.kip>                    Check an app folder or package
   pack <dir> [-o out.kip] [--key <fp>]       Validate, sign and pack
   registry init <folder> --name <name>        Create an empty static registry
+  registry check <folder> [--hosts warn]      Re-validate every package of a registry
   targets add <name> <folder> [--url <https>] Allow publishing to a registry folder
   targets list | remove <name>
   publish <dir|file.kip> --to <target>       Pack if needed and publish
@@ -43,6 +44,7 @@ const OPTIONS = {
   template: { type: 'string' },
   id: { type: 'string' },
   listed: { type: 'boolean' },
+  hosts: { type: 'string' },
   unlisted: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
 } as const;
@@ -70,6 +72,7 @@ async function dispatch(context: CoreContext, output: Output, argv: string[]): P
     target: values.target,
     key: values.key,
     listed: values.unlisted ? false : values.listed ? true : undefined,
+    hosts: values.hosts,
   };
   switch (values.help ? 'help' : command) {
     case 'new':

@@ -3,6 +3,7 @@ import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { validateRegistryApp, validateRegistryCatalog } from '@kipkit/manifest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CoreContext } from '../src/core/context.ts';
@@ -47,6 +48,25 @@ async function startServer(): Promise<string> {
 }
 
 describe('publish to a folder target', () => {
+  it('SEC-PKG-15: refuses a folder or a package that mentions an undeclared host, publishing nothing', async () => {
+    const leaky = new URL('../../../fixtures/packages/invalid/undeclared-host/', import.meta.url);
+    const appDir = join(workDir, 'leaky');
+    await cp(new URL('src/', leaky), appDir, { recursive: true });
+
+    await expect(publish(context, { source: appDir, targetName: 'local' })).rejects.toMatchObject({
+      code: 'E_UNDECLARED_HOST',
+    });
+    await expect(
+      publish(context, {
+        source: fileURLToPath(new URL('package.kip', leaky)),
+        targetName: 'local',
+      }),
+    ).rejects.toMatchObject({ code: 'E_UNDECLARED_HOST' });
+    await expect(readFile(join(registryDir, 'apps.json'), 'utf8')).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+  });
+
   it('SEC-CLI-02: refuses a target that is not configured', async () => {
     await expect(
       publish(context, { source: await copyApp(), targetName: 'elsewhere' }),

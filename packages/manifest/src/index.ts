@@ -3,6 +3,7 @@ export type { RegistryApp } from './generated/registry-app.ts';
 export type { RegistryCatalog } from './generated/registry-catalog.ts';
 export { MAX_PACKAGE_BYTES, MAX_UNCOMPRESSED_BYTES } from './container.ts';
 export { listFileErrors } from './files.ts';
+export { listUndeclaredHosts } from './hosts.ts';
 export {
   listManifestErrors,
   validateManifest,

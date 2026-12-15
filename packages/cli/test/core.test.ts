@@ -95,6 +95,26 @@ describe('pack', () => {
   });
 });
 
+const UNDECLARED_HOST_APP = new URL(
+  '../../../fixtures/packages/invalid/undeclared-host/src/',
+  import.meta.url,
+);
+
+describe('undeclared hosts', () => {
+  it('SEC-PKG-15: validate lists the host with file and line, and pack refuses', async () => {
+    await createAuthorKey(context);
+    const appDir = join(workDir, 'leaky');
+    await cp(UNDECLARED_HOST_APP, appDir, { recursive: true });
+
+    const report = await validateTarget(appDir);
+    const packed = packDirectory(context, appDir);
+
+    expect(report.errors.map((error) => error.code)).toEqual(['E_UNDECLARED_HOST']);
+    expect(report.errors[0]?.message).toContain('index.html:5: collect.tracker-example.io');
+    await expect(packed).rejects.toMatchObject({ code: 'E_UNDECLARED_HOST' });
+  });
+});
+
 describe('validate', () => {
   it('lists every error of a folder, not just the first', async () => {
     const appDir = await copyFixtureApp();

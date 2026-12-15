@@ -12,6 +12,9 @@ export type PackageErrorCode =
   | 'E_PKG_MISSING_FILE'
   | 'E_PKG_BAD_ICON'
   | 'E_MANIFEST_INVALID'
+  | 'E_UNDECLARED_HOST'
+  | 'E_INTEGRITY'
+  | 'E_METADATA_MISMATCH'
   | 'E_SIG_MISSING'
   | 'E_SIG_DIGEST'
   | 'E_SIG_INVALID';

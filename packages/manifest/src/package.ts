@@ -1,5 +1,6 @@
 import { extractPackage } from './container.ts';
 import type { Manifest } from './generated/manifest.ts';
+import { listUndeclaredHosts } from './hosts.ts';
 import { checkIcon } from './icon.ts';
 import { referencedPaths, validateManifest } from './manifest.ts';
 import { fail, ok, type Result } from './result.ts';
@@ -46,8 +47,12 @@ function readManifest(files: Map<string, Uint8Array>): Result<Manifest> {
 /**
  * Validates a `.kip` file: container rules, manifest, then signature.
  * Pin (TOFU) and downgrade checks need install state and belong to the caller.
+ * `checkHosts: false` skips the publish-time host rule (docs/specs/package-format.md#publish-time-host-check).
  */
-export function validatePackage(bytes: Uint8Array): Result<ValidatedPackage> {
+export function validatePackage(
+  bytes: Uint8Array,
+  options: { checkHosts?: boolean } = {},
+): Result<ValidatedPackage> {
   const files = extractPackage(bytes);
   if (!files.ok) return files;
   const manifest = readManifest(files.value);
@@ -56,6 +61,9 @@ export function validatePackage(bytes: Uint8Array): Result<ValidatedPackage> {
   if (!signature.ok) return signature;
   const verified = verifySignature(signature.value, manifest.value, computeDigest(files.value));
   if (!verified.ok) return verified;
+  const [undeclared] =
+    options.checkHosts === false ? [] : listUndeclaredHosts(files.value, manifest.value);
+  if (undeclared !== undefined) return { ok: false, error: undeclared };
   return ok({
     manifest: manifest.value,
     files: files.value,
