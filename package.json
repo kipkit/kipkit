@@ -8,13 +8,15 @@
     "node": ">=24"
   },
   "scripts": {
-    "generate": "node packages/manifest/scripts/generate-types.ts && node packages/mcp-remote/scripts/generate.ts",
-    "check": "tsc -p tsconfig.json && node packages/manifest/scripts/generate-types.ts --check && node packages/mcp-remote/scripts/generate.ts --check && eslint . && prettier --check .",
+    "generate": "node packages/manifest/scripts/generate-types.ts && node packages/docs-site/scripts/generate.ts && node packages/mcp-remote/scripts/generate.ts",
+    "check": "tsc -p tsconfig.json && node packages/manifest/scripts/generate-types.ts --check && node packages/docs-site/scripts/generate.ts --check && node packages/mcp-remote/scripts/generate.ts --check && eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "pnpm fixtures && vitest run",
     "build": "pnpm -r --if-present build",
     "fixtures": "node fixtures/packages/build.ts",
     "kipkit": "node packages/cli/src/main.ts",
+    "docs:build": "node packages/docs-site/scripts/build.ts",
+    "docs:serve": "node packages/docs-site/scripts/serve.ts",
     "brand": "node brand/generate.ts",
     "android-release": "node scripts/android-release.ts"
   },

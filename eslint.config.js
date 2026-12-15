@@ -13,6 +13,7 @@ export default defineConfig(
       'fixtures/packages/**/src/',
       'packages/cli/templates/',
       'examples/',
+      'packages/docs-site/assets/',
       'packages/manifest/src/generated/validators.ts',
     ],
   },
