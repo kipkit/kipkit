@@ -25,7 +25,7 @@ Each fact lives in **one** document. Others link to it. This file says where eve
 | [`specs/launcher-android.md`](specs/launcher-android.md) | Android launcher design | Normative | Launcher change |
 | [`specs/launcher-windows.md`](specs/launcher-windows.md) | Windows launcher design | Draft | Phase 3 |
 | [`specs/cli.md`](specs/cli.md) | Commands, options, exit codes | Normative | New command or option |
-| [`specs/mcp-server.md`](specs/mcp-server.md) | MCP tools, auth, security rules | Normative | New tool or auth change |
+| [`specs/mcp-server.md`](specs/mcp-server.md) | MCP tools (local and remote server), auth, security rules | Normative | New tool or auth change |
 | [`specs/backend.md`](specs/backend.md) | Future hosted backend (registry, accounts, paid services) | Draft | When phase 4 starts |
 | [`schemas/`](schemas/) | JSON Schemas for manifest and registry metadata | Normative | Together with the spec that defines them |
 | [`adr/`](adr/) | Architecture decisions (immutable once accepted) | Historical | New decision → new ADR |
@@ -51,10 +51,11 @@ Each fact lives in **one** document. Others link to it. This file says where eve
 | Anything about signing or keys | `specs/signing.md`, `02-security.md`, ADR |
 | Anything about auth or tokens | `specs/auth.md`, `specs/mcp-server.md`, `specs/cli.md`, `02-security.md`, ADR |
 | A CLI command | `specs/cli.md`, skill (if an AI uses it), `CLAUDE.md` → Commands if it is a dev command |
-| An MCP tool | `specs/mcp-server.md`, skill |
+| An MCP tool | `specs/mcp-server.md`, skill; the remote server regenerates its prompts and docs (`pnpm generate`) |
 | A component or flow | `01-architecture.md` (diagram included) |
 | Test tools or a critical flow | `03-testing.md` |
 | A phase's scope | `05-roadmap.md`, `STATUS.md`, `MVP.md` while the MVP is open |
+| What the remote MCP server (`mcp.kipkit.dev`) receives or keeps | Privacy policy in every file of `src/i18n/` in the private repository `kipkit/kipkit-website` |
 | What the launcher sends over the network or stores | Privacy policy in every file of `src/i18n/` in the private repository `kipkit/kipkit-website` |
 | Website host, contact mailbox, cookies, analytics or any third-party script on kipkit.dev | Privacy policy in every file of `src/i18n/` in the private repository `kipkit/kipkit-website` (recipients, transfers outside the EU, retention) |
 | Positioning in `00-vision.md` | Hero, page titles and descriptions in every file of `src/i18n/` in the private repository `kipkit/kipkit-website`, then `pnpm og` there |

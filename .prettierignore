@@ -6,3 +6,4 @@ fixtures/packages/**/src/
 fixtures/registry/valid/
 fixtures/registry/invalid/
 examples/*/kipkit-sdk/
+packages/manifest/src/generated/validators.ts

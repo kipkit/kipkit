@@ -18,6 +18,8 @@ Each versioned component is tagged with a prefix: `[format]`, `[sdk]`, `[registr
 - `[all]` Project renamed from the working name `wapp` to **Kipkit** (ADR 0010): CLI `kipkit`, scope `@kipkit/*`, extension `.kip`, `kipkit://` links, `dev.kipkit.launcher`.
 
 ### Added
+- `[mcp]` Remote MCP server at `https://mcp.kipkit.dev/mcp` (package `packages/mcp-remote`, ADR 0017, `SEC-MCP-R01..08`): free, stateless Cloudflare Worker with `kipkit_docs`, `kipkit_scaffold` and `kipkit_validate`, prompts `build_app` and `migrate_site` generated from the skills, and resources (SDK types, manifest schema, specs). It helps build apps; it never signs or publishes. `kipkit_docs` gains topics `skill` and `migrate`.
+- `[format]` `@kipkit/manifest` schema validators are precompiled at `pnpm generate` (no run-time schema compilation).
 - `[android]` First-run introduction (what Kipkit is, how to add an app, sample apps from the default registry), shown once and reachable from Settings.
 - `[docs]` Five sample apps in `examples/` (Habit Streaks, Pill Reminders, Shared Expenses, Focus Timer, Rain Alert, the last one with a background task) published in the public registry https://apps.kipkit.dev and listed in its catalog.
 - `[android]` `[sdk]` Background tasks (ADR 0016, launcher spec 1.9, SDK spec 1.3, `SEC-BG-01..06`): manifest `tasks` run in QuickJS from WorkManager (about every 15 minutes or more, may be delayed) with `ctx.storage`, `ctx.notify` and `ctx.fetch` (HTTPS to the app's `network.connect` hosts only), 30 s and 32 MiB per run, 5 failed runs in a row switch a task off; cancelled on uninstall. `host.has("background")`, `TaskContext` types in `@kipkit/sdk`, skill section "Background tasks". New module `:scheduler`, `tasks` table (Room v3).

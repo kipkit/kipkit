@@ -8,8 +8,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "generate": "node packages/manifest/scripts/generate-types.ts",
-    "check": "tsc -p tsconfig.json && node packages/manifest/scripts/generate-types.ts --check && eslint . && prettier --check .",
+    "generate": "node packages/manifest/scripts/generate-types.ts && node packages/mcp-remote/scripts/generate.ts",
+    "check": "tsc -p tsconfig.json && node packages/manifest/scripts/generate-types.ts --check && node packages/mcp-remote/scripts/generate.ts --check && eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "pnpm fixtures && vitest run",
     "build": "pnpm -r --if-present build",

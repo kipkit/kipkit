@@ -62,6 +62,7 @@ packages/
   sdk/             host.js, host.d.ts and browser polyfill (TS)
   cli/             `kipkit` CLI (Node + TS)
   mcp-server/      Local MCP server (TS, reuses the CLI core)
+  mcp-remote/      Remote MCP server mcp.kipkit.dev (Cloudflare Worker, build help only, ADR 0017)
   vite-plugin/     Vite plugin (phase 2)
 launcher-android/  Android app (Kotlin)
 launcher-windows/  Windows app (C#, phase 3)
@@ -89,6 +90,7 @@ docs/              Documentation (see docs/README.md)
 | Contract and security tests (TS) | `pnpm test` |
 | Build TS packages | `pnpm build` (none yet: TS runs from source, ADR 0009) |
 | Regenerate types from schemas | `pnpm generate` |
+| Remote MCP server: run locally / deploy | `pnpm --filter @kipkit/mcp-remote run dev` · `… run deploy` (needs `wrangler login`); `pnpm generate` refreshes its prompts and docs |
 | Rebuild contract fixtures | `pnpm fixtures` |
 | Run the CLI from the repo | `pnpm kipkit <command>` |
 | Regenerate logo and app icons | `pnpm brand` (edit `brand/generate.ts`, never the generated files) |

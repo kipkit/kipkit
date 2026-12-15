@@ -20,5 +20,6 @@ Immutable records of why things are the way they are. To change a decision, writ
 | [0014](0014-open-core-license-and-business-model.md) | Open core: Apache-2.0 in public, paid enterprise features and cloud | Accepted |
 | [0015](0015-stable-and-beta-from-github-pre-release-flag.md) | Stable and beta channels from the GitHub pre-release flag (amends 0013) | Accepted |
 | [0016](0016-background-tasks-quickjs-and-workmanager.md) | Background tasks: QuickJS in a WorkManager worker | Accepted |
+| [0017](0017-remote-mcp-server-builds-never-publishes.md) | A free remote MCP server that helps build apps and never publishes | Accepted |
 
 Template: [`0000-template.md`](0000-template.md).

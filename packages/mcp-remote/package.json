@@ -1,0 +1,24 @@
+{
+  "name": "@kipkit/mcp-remote",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "@kipkit/cli": "workspace:*",
+    "@kipkit/manifest": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  },
+  "exports": {
+    ".": "./src/worker.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.ts",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  }
+}

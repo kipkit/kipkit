@@ -1,0 +1,13 @@
+// mcp.kipkit.dev: the remote, stateless MCP server (docs/specs/mcp-server.md#remote-server).
+// Deploy with `pnpm --filter @kipkit/mcp-remote run deploy` after `wrangler login`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kipkit-mcp",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "mcp.kipkit.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+}

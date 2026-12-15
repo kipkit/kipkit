@@ -14,7 +14,9 @@
     "kipkit": "./src/main.ts"
   },
   "exports": {
-    "./core": "./src/index.ts"
+    "./core": "./src/index.ts",
+    "./scaffold": "./src/core/scaffold.ts",
+    "./scaffold-assets": "./src/core/scaffold-assets.ts"
   },
   "devDependencies": {
     "@types/qrcode": "1.5.6"

@@ -187,6 +187,14 @@ Each row is a mandatory test. The test name in code MUST start with its ID (`SEC
 | SEC-MCP-04 | Path outside the workspace, including via symlink | `E_PATH_OUTSIDE_WORKSPACE` |
 | SEC-MCP-05 | Publish to a hosted registry without a session | `E_AUTH_REQUIRED` with the `kipkit login` hint |
 | SEC-MCP-06 | Inspect stdout and stderr during a full session | stdout protocol only; stderr without secrets |
+| SEC-MCP-R01 | Remote server: body over 1 MiB, declared or streamed without a length | `413`; the stream is cancelled at the cap |
+| SEC-MCP-R02 | Remote `kipkit_validate` with over 200 files, a path over 256 characters or a file over 512 KiB | Tool error `E_INVALID_ARGUMENT` or schema rejection; no crash |
+| SEC-MCP-R03 | Remote server run with `fetch` replaced by a failing stub, and inspection of its sources | No outbound request, no network API in the code |
+| SEC-MCP-R04 | Remote tool input schemas, and every tool, prompt and resource output | No token, password or key fields; no secret patterns |
+| SEC-MCP-R05 | Remote server with the console spied while handling content and malformed requests | Nothing logged; errors do not echo submitted content |
+| SEC-MCP-R06 | Remote HTTP surface: preflight, `GET`/`DELETE`/`PUT` on `/mcp`, unknown path, malformed JSON | `204` without credentials, `405`, `404`, `400`; CORS allows `POST, OPTIONS` only |
+| SEC-MCP-R07 | Remote tool list and sources | Exactly `kipkit_docs`, `kipkit_scaffold`, `kipkit_validate`, all read-only and closed-world; no disk, signing or publish code |
+| SEC-MCP-R08 | Two independent requests without `initialize` | Both answered, no `Mcp-Session-Id` |
 
 ### Authentication (`SEC-AUTH`, phase 4)
 

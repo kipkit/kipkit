@@ -1,28 +1,33 @@
-import { Ajv2020, type ErrorObject } from 'ajv/dist/2020.js';
-import addFormatsModule from 'ajv-formats';
-import manifestSchema from '../../../docs/schemas/manifest.schema.json' with { type: 'json' };
-import registryAppSchema from '../../../docs/schemas/registry-app.schema.json' with { type: 'json' };
-import registryCatalogSchema from '../../../docs/schemas/registry-catalog.schema.json' with { type: 'json' };
 import type { Manifest } from './generated/manifest.ts';
 import type { RegistryApp } from './generated/registry-app.ts';
 import type { RegistryCatalog } from './generated/registry-catalog.ts';
+import {
+  validateManifestSchema,
+  validateRegistryAppSchema,
+  validateRegistryCatalogSchema,
+} from './generated/validators.ts';
 import { fail, ok, type Result } from './result.ts';
 
-// ajv-formats is CommonJS: its default export arrives as the module namespace under NodeNext
-const addFormats = addFormatsModule as unknown as (ajv: Ajv2020) => Ajv2020;
+interface SchemaError {
+  keyword: string;
+  instancePath: string;
+  message?: string;
+  params: unknown;
+}
 
-const ajv = addFormats(new Ajv2020({ allErrors: true, strict: true }));
-ajv.addSchema(manifestSchema);
-const validateManifestSchema = ajv.compile<Manifest>(manifestSchema);
-const validateRegistryAppSchema = ajv.compile<RegistryApp>(registryAppSchema);
-const validateRegistryCatalogSchema = ajv.compile<RegistryCatalog>(registryCatalogSchema);
+type SchemaValidator<T> = ((value: unknown) => value is T) & { errors?: SchemaError[] | null };
+
+const checkManifestSchema = validateManifestSchema as unknown as SchemaValidator<Manifest>;
+const checkRegistryAppSchema = validateRegistryAppSchema as unknown as SchemaValidator<RegistryApp>;
+const checkRegistryCatalogSchema =
+  validateRegistryCatalogSchema as unknown as SchemaValidator<RegistryCatalog>;
 
 // docs/specs/package-format.md#semantic-rules-beyond-the-schema
 const DEFAULT_ENTRY = 'index.html';
 const MIN_TASK_MINUTES = 15;
 const MINUTES_PER_UNIT = { m: 1, h: 60, d: 1440 } as const;
 
-function describe(error: ErrorObject): string {
+function describe(error: SchemaError): string {
   const detail = error.keyword === 'enum' ? ` (${JSON.stringify(error.params)})` : '';
   return `${error.instancePath || '/'} ${error.message ?? 'is invalid'}${detail}`;
 }
@@ -54,8 +59,8 @@ function taskErrors(manifest: Manifest): string[] {
 
 /** Every schema and semantic error of a parsed manifest; empty when it is valid. */
 export function listManifestErrors(value: unknown): string[] {
-  if (!validateManifestSchema(value)) {
-    return (validateManifestSchema.errors ?? []).map((error) => `manifest.json ${describe(error)}`);
+  if (!checkManifestSchema(value)) {
+    return (checkManifestSchema.errors ?? []).map((error) => `manifest.json ${describe(error)}`);
   }
   return taskErrors(value);
 }
@@ -69,14 +74,14 @@ export function validateManifest(value: unknown): Result<Manifest> {
 
 /** Validates registry metadata (`/apps/{code}.json`) against its schema. */
 export function validateRegistryApp(value: unknown): Result<RegistryApp, string> {
-  if (validateRegistryAppSchema(value)) return { ok: true, value };
-  const [firstError] = validateRegistryAppSchema.errors ?? [];
+  if (checkRegistryAppSchema(value)) return { ok: true, value };
+  const [firstError] = checkRegistryAppSchema.errors ?? [];
   return { ok: false, error: firstError ? describe(firstError) : 'is invalid' };
 }
 
 export function validateRegistryCatalog(value: unknown): Result<RegistryCatalog, string> {
-  if (validateRegistryCatalogSchema(value)) return { ok: true, value };
-  const [firstError] = validateRegistryCatalogSchema.errors ?? [];
+  if (checkRegistryCatalogSchema(value)) return { ok: true, value };
+  const [firstError] = checkRegistryCatalogSchema.errors ?? [];
   return { ok: false, error: firstError ? describe(firstError) : 'is invalid' };
 }
 
