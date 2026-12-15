@@ -18,9 +18,9 @@ Every app in a registry has a **code**: six random characters from an alphabet t
 | `K7Q-2XM@host.example/path` | The code in `https://host.example/path` |
 | `https://apps.example.com/i/K7Q2XM` | The same, as a link |
 | `kipkit://install?r=…&c=K7Q2XM` | A deep link that opens the launcher |
-| A `.kip` file | Install without a registry. The sheet says "Installed from file"; there are no automatic updates |
+| A `.kip` file | Install without a registry. The app page says it was installed from a file; there are no automatic updates |
 
-A QR code simply encodes the install link. The launcher always shows which registry the app comes from on the review sheet.
+A QR code simply encodes the install link. The launcher always shows which registry the app comes from on the app page.
 
 ## The install page
 
@@ -29,7 +29,7 @@ A QR code simply encodes the install link. The launcher always shows which regis
 ## Safety
 
 - A bare code is never searched in other registries.
-- Nothing installs before you see the review sheet.
-- The package must match the sheet exactly: the manifest inside has to be identical to the copy in the registry metadata, or the install fails with `E_METADATA_MISMATCH`.
+- Nothing installs before you see the app page.
+- The package must match what the app page showed exactly: the manifest inside has to be identical to the copy in the registry metadata, or the install fails with `E_METADATA_MISMATCH`.
 
 Every accepted form and the error codes are in the [registry reference](../reference/registry.md#references-accepted-by-the-launcher).

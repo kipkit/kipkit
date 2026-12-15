@@ -7,7 +7,7 @@ description: Apps cannot reach the network unless the manifest lists the site. H
 
 # Network allowlist
 
-**An app has no network access by default.** Without `network.connect`, it cannot `fetch`, open a WebSocket or an `EventSource`, or load remote resources. The review sheet shows what the app asks for as a **Connects to** list, for example "Connects to: atlassian.net and its subdomains". Everything not on the list is blocked.
+**An app has no network access by default.** Without `network.connect`, it cannot `fetch`, open a WebSocket or an `EventSource`, or load remote resources. The app page shows what the app asks for as a **Connects to** list, for example "Any subdomain of atlassian.net", followed by "Kipkit blocks any other address". Everything not on the list is blocked.
 
 ```json
 {

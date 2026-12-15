@@ -19,21 +19,27 @@ Kipkit updates itself from GitHub releases. You choose the **stable** or **beta*
 
 ## Add an app
 
-Tap **Add app**. There are three ways in, and they all lead to the same review sheet:
+Tap **Add app**. There are three ways in, and they all lead to the same app page:
 
 | You have | Do this |
 | --- | --- |
 | A code such as `089-MMK` | Type it into **Code or link**. A bare code is looked up only in your default registry (`apps.kipkit.dev` unless you changed it). |
-| A link such as `https://apps.kipkit.dev/i/089MMK` | Open it, or paste it into **Code or link**. |
+| A link such as `https://apps.kipkit.dev/i/089MMK` | Tap it anywhere on your phone (it opens Kipkit), or paste it into **Code or link**. |
 | A QR code | Tap **Scan QR** and point the camera at it. |
 
 You can also use a code for another registry: `K7Q2XM@apps.example.com`. See [Codes, links and QR](concepts/codes-links-qr.md) for every accepted form.
 
-## The review sheet
+## Find apps
 
-Before anything is installed you see the app's icon, name, author, the **author key fingerprint**, the registry it comes from, its size, and **what it can do**: its [permissions](concepts/permissions.md) in plain language and the list of sites it may connect to. Accept the whole set or cancel. Nothing is installed until you confirm.
+Tap **Find apps** on the home screen to browse the apps of your registry. You can search by name or description, filter by *All*, *Not installed* or *Installed*, and sort A to Z or Z to A. Tap an app to open its page.
 
-After installing, the app appears in the grid inside the launcher. Each app has its own settings page in the launcher: revoke permissions, clear its data, see where it came from, or uninstall.
+## The app page
+
+Before anything is installed you see the app's own full-screen page: its icon, name, author, version and size, what it does, **what it can do** (its [permissions](concepts/permissions.md) in plain words), a **Connects to** list of the sites it may reach ("Kipkit blocks any other address"), and where it comes from, including the **author key fingerprint**. Tap **Install** to accept all of it, or **Not now**. Nothing is installed until you do.
+
+An installed app has the same page, with **Open** and **Share** buttons, plus *Add to home screen*, *Clear saved data* and *Uninstall*. **Share** opens the Android share sheet with the app's install link, such as `https://apps.kipkit.dev/i/089MMK`.
+
+Install links on `apps.kipkit.dev` and `beta.kipkit.dev` open Kipkit directly when it is installed (Android App Links), so tapping a link in a chat or an email goes straight to the app page.
 
 ## Try a sample app
 

@@ -83,7 +83,7 @@ This serves the registry on `127.0.0.1:8787` and prints a QR. To reach your PC f
 - **USB:** run `adb reverse tcp:8787 tcp:8787`, turn on **Developer mode** in the launcher's Settings (it allows `http://127.0.0.1`), then open `http://127.0.0.1:8787/i/K7Q2XM` on the phone.
 - **Anywhere, over HTTPS:** `tailscale serve --bg 8787` gives you `https://<pc>.<tailnet>.ts.net`; then a code works as `K7Q2XM@<pc>.<tailnet>.ts.net`.
 
-Review the sheet, tap install, and your app is in the grid. Change something, raise `version` in `manifest.json`, publish again, and the launcher offers the update.
+Check the app page, tap Install, and your app is in the grid. Change something, raise `version` in `manifest.json`, publish again, and the launcher offers the update.
 
 ## 8. Publish for other people
 

@@ -29,7 +29,7 @@ Only its own storage and what it declared in the manifest, which you approve at 
 
 ## An app asks for a permission I do not like.
 
-Decline it at install, or revoke it later in the app's settings. Well-made apps keep working without it. If an update adds a permission, it waits for your approval and the old version keeps running.
+Decline the install on the app page. Per-permission switches in the app's settings are planned but not in the launcher yet, so for now the choice is to install or not. Well-made apps keep working when a permission is missing. If an update adds a permission, it waits for your approval and the old version keeps running.
 
 ## Why does the install fail?
 

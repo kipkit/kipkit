@@ -30,12 +30,12 @@ Your AI (or you) builds the app
 Registry: static files on any host, or your own PC   ──►  code / link / QR
         │
         ▼
-Kipkit launcher: review sheet → download → verify signature → icon in the app grid
+Kipkit launcher: app page → download → verify signature → icon in the app grid
 ```
 
 1. The author builds the app and runs `kipkit pack`: a signed `.kip` file with the app and a [manifest](concepts/apps-and-manifest.md).
 2. `kipkit publish` copies it into a [registry](concepts/registries.md), which is just a folder of static files that any web host can serve.
-3. The user enters the [code, link or QR](concepts/codes-links-qr.md) in the launcher. The review sheet lists what the app asks for, and only then is it installed.
+3. The user enters the [code, link or QR](concepts/codes-links-qr.md) in the launcher. The app page lists what the app asks for, and only then is it installed.
 
 ## What is generated and what is written
 

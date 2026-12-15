@@ -29,7 +29,7 @@ kipkit keys import backup.json        # restore on another machine
 ```
 
 - The private key lives **only** in your operating system's secure store (Windows Credential Manager, macOS Keychain, Linux Secret Service). Never in a file, an environment variable or the repository.
-- The fingerprint, like `ABCD-EFGH-JKMN-PQRS`, is what the review sheet shows as "Author key".
+- The fingerprint, like `ABCD-EFGH-JKMN-PQRS`, is what the app page shows as "Author key".
 - **Back it up.** If you lose the key without a backup you cannot update your published apps; users would have to reinstall them after an "author changed" warning.
 - Tools that act for you (an AI, the MCP server) never see the key. They can only ask the CLI to sign.
 

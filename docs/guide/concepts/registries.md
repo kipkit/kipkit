@@ -15,7 +15,7 @@ A **registry** is where your published apps live. It is nothing more than a set 
 | --- | --- |
 | `kipkit-registry.json` | The registry's name and protocol version |
 | `apps/{code}.json` | Metadata of the latest version of one app, including a copy of its manifest |
-| `apps/{code}/icon.png` | The icon for the review sheet |
+| `apps/{code}/icon.png` | The icon for the app page |
 | `packages/{id}/{version}.kip` | The signed packages |
 | `i/{code}/` | A small install page with a QR for humans |
 | `apps.json` | Optional catalog, so the launcher can list the apps for browsing |
