@@ -136,7 +136,7 @@ Every validator (CLI, launcher, backend) MUST apply these rules and reject the p
 | Required files | `manifest.json`, the entry and the icon exist | `E_PKG_MISSING_FILE` |
 | Icon | PNG, square, at least 192×192 (read from the `IHDR` chunk) | `E_PKG_BAD_ICON` |
 | Manifest | Valid JSON, valid against the schema and the semantic rules below | `E_MANIFEST_INVALID` |
-| Hosts (publish-time only) | No text file mentions an undeclared host ([below](#publish-time-host-check)) | `E_UNDECLARED_HOST` |
+| Hosts (publish-time only) | No text file loads an undeclared host ([below](#publish-time-host-check)); other mentions are warnings | `E_UNDECLARED_HOST` |
 
 Extraction MUST go to a temporary directory and be moved to its final place only if the whole package is valid (atomic install).
 
@@ -161,26 +161,43 @@ Duplicate comparison: NFC-normalise, then lowercase with the locale-independent 
 
 A deterrent, **not** the security boundary: the launcher enforces `network.connect` at run time (CSP and request interception, [`../02-security.md`](https://github.com/kipkit/kipkit/blob/main/docs/02-security.md)). It catches the mistake of using a host the manifest does not declare before the package is published, so the author fixes it instead of finding a blocked request on a phone.
 
-Tools that publish (`kipkit validate`, `pack`, `publish`, the MCP `kipkit_validate` tools, registry checks and a future hosted registry) scan every text file and fail with `E_UNDECLARED_HOST` when a file mentions an absolute `https`/`wss` URL whose host is neither declared nor an allowed non-network case. The message gives file, line and host. Launchers do **not** apply it: an installed package is never rejected for it (the runtime already blocks the request), and fixtures with `"scope": "publish"` in `expected.json` are skipped by the Kotlin contract test.
+Tools that publish (`kipkit validate`, `pack`, `publish`, the MCP `kipkit_validate` tools, registry checks and a future hosted registry) scan every text file for absolute `https`/`wss` URLs (and `//host` protocol-relative ones) whose host is neither declared nor an allowed non-network case, and sort each finding by **where the URL sits**:
+
+| Severity | When | Effect |
+| --- | --- | --- |
+| **Error** `E_UNDECLARED_HOST` | The URL is in a **load position**: the WebView would fetch it | Blocks `validate`, `pack`, `publish` and `registry check` |
+| **Warning** `W_UNDECLARED_HOST` | Any other mention: a plain string, a link or embed builder, an OAuth endpoint, documentation or error text in a bundled library | Printed, never blocks. `validatePackage` returns it in `warnings`; MCP tools return a `warnings[]` array |
+
+A host is reported once per file, with the first line (file, line and host in the message; never file content). If a file loads a host anywhere, only the error is reported for it. Launchers do **not** apply the check: an installed package is never rejected for it (the runtime already blocks the request), and fixtures with `"scope": "publish"` in `expected.json` are skipped by the Kotlin contract test.
+
+Load positions (error):
+
+| Where | Positions |
+| --- | --- |
+| HTML and SVG attributes | `src`, `srcset`, `imagesrcset`, `poster`, `data` of `<object>`, `action`, `formaction`, `background`, `ping`, `href` of `<base>`, of `<link>` (unless its `rel` is only `canonical`, `alternate`, `author`, `license`, `help`, `bookmark`, `prev`, `next`, `me`, `search`, `external`, `nofollow`, `noopener`, `noreferrer`, `tag`, `privacy-policy`, `terms-of-service`) and of the SVG `image`, `use`, `script`, `feImage` and `mpath`, `content` of `<meta http-equiv="refresh">`, `manifest` of `<html>`, `style` attributes (`url()`, `@import`) |
+| CSS (`.css`, `<style>`) | `url()` and `@import` |
+| Script (`.js` `.mjs` `.cjs` `.ts`…, `<script>`, `on*` attributes, background task scripts) | A string or static-prefix template literal that is the first argument of `fetch(`, `new WebSocket(`, `new EventSource(`, `navigator.sendBeacon(`, `import(`, `importScripts(`, `new Worker(` / `new SharedWorker(` / `new Request(`, `axios(`, `$.get/post/ajax(`, or the URL of `xhr.open("GET", url)`; a static `import … from "url"`; the value of `.src`, `.srcset` or `.poster` assignments and of `setAttribute("src" …)`; `.href =` / `setAttribute("href" …)` only in a file that also gives some element a loading `rel` (`stylesheet`, `preload`, `icon`…); HTML text in a string (`<img src="…">`, `<link href="…">`); CSS `url(…)` in a string |
+
+Everything else is a warning: any other string in code (an `embedUrl()` builder that returns `null` in Kipkit, a Google Calendar link builder, `authorizationEndpoint` for `host.auth.open`), a `<link rel="canonical">` or `data-*` attribute, `<meta content>`, and every URL in `.json`, `.webmanifest`, `.geojson` and non-script `<script type>` data (the launcher does not read web manifests). Vendored and minified bundles (`vendor/`, `*.min.js`) follow the same rules: their documentation and error-message URLs are warnings, a request to an undeclared host would still be an error. `host.auth.open` URLs are never fetched by the WebView (they open in the system browser after consent), so the manifest declares no auth hosts and none are needed: they are warnings at most.
 
 | Scanned | How |
 | --- | --- |
-| `.html` `.htm` `.xhtml` `.svg` `.xml` | Tags are parsed. Attribute values (`src`, `srcset`, `href` of `<link>`, `action`, `data`, `content`, `ping`, `on*`, `style`…), `//host` protocol-relative URLs and the content of `<script>` and `<style>` are checked. Comments and text between tags are not |
-| `.js` `.mjs` `.cjs` `.ts` `.tsx` `.jsx` and background task scripts | Comments are skipped (strings, templates and regular expressions are tracked so a `//` inside a string is not taken for one); every URL in code and strings is checked, plus string literals that start with `//host.tld` |
+| `.html` `.htm` `.xhtml` `.svg` `.xml` | Tags are parsed. Attribute values, `//host` protocol-relative URLs and the content of `<script>` and `<style>` are checked. Comments and text between tags are not |
+| `.js` `.mjs` `.cjs` `.ts` `.tsx` `.jsx` and background task scripts | Comments are skipped (strings, templates and regular expressions are tracked so a `//` inside a string is not taken for one); every URL in code and strings is classified, plus string literals that start with `//host.tld` |
 | `.css` | Comments skipped; `url()`, `@import` and any URL |
-| `.json` `.webmanifest` `.geojson` | Every string, including `https:\/\/` escapes |
+| `.json` `.webmanifest` `.geojson` | Every string, including `https:\/\/` escapes (warnings only) |
 
 Not scanned: `manifest.json` (`author.url` and `$schema` are information), `_kipkit/`, images, fonts, WASM, `.md`, `.txt`, `.csv`, `.map` and any other extension.
 
-Allowed without being declared:
+Allowed without a finding:
 
 - A host matching `network.connect` (wildcards cover subdomains, not the apex; a declared port must match; no port means 443) and, with `network.lan`, the local suffixes.
 - Cleartext `http://` and `ws://` URLs: the runtime refuses cleartext, so they reach nothing. This also covers XML namespaces and license links, which are nearly always `http://`.
 - Namespace, schema and documentation hosts that are never fetched (`www.w3.org`, `purl.org`, `schema.org`, `json-schema.org`, `schemas.openxmlformats.org`, `reactjs.org`…; the list lives in `packages/manifest/src/hosts.ts`), the placeholder hosts `example.com/net/org` and the `.example`, `.invalid` and `.test` names.
-- Text and navigation rather than requests: the `href` of `<a>` and `<area>` (an external link asks the user first, SEC-RT-08), `placeholder`, `title`, `alt` and `aria-label` values, a URL inside a sentence, one that ends in `…` or `...`, and the string given to `open(`, `location.href =`, `location.assign(` or `location.replace(`.
+- Text and navigation rather than requests: the `href` of `<a>` and `<area>` (an external link asks the user first, SEC-RT-08), `placeholder`, `title`, `alt` and `aria-label` values, a URL inside a sentence, one that ends in `…` or `...`, and the string given to `open(` (`window.open`, `host.auth.open`), `location.href =`, `location.assign(` or `location.replace(`.
 - A host built at run time (`https://${host}/x`, `"https://" + host`) cannot be seen.
 
-Known false positives are bundled libraries that name an undeclared host in a string (an SDK that loads a script from `apis.google.com` for a feature the app never uses): declare the host, or leave the feature out. Known misses are anything the author builds dynamically or obfuscates; the runtime blocks those.
+Known misses are anything the author builds dynamically or obfuscates, and a URL that reaches `fetch` through a variable; the runtime blocks those. A warning is not an error to fix: declare the host only if the app really contacts it (declaring a host the app never uses shows users a host it never contacts).
 
 ## Framework compatibility
 

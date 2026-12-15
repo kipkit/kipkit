@@ -1,6 +1,6 @@
 # MCP server
 
-**Status:** Draft · **Version:** 1.4 · **Last updated:** 2026-12-15
+**Status:** Draft · **Version:** 1.5 · **Last updated:** 2026-12-15
 **Depends on:** [`cli.md`](cli.md), [`auth.md`](auth.md), [`../02-security.md`](../02-security.md)
 
 ## Summary
@@ -49,7 +49,7 @@ A free, **stateless** MCP server over Streamable HTTP at `https://mcp.kipkit.dev
 | --- | --- | --- |
 | Tool | `kipkit_docs` (`topic`: as the local one) | `package-format.md` + manifest schema, `sdk-api.md` + SDK types, `permissions.md`, the skills |
 | Tool | `kipkit_scaffold` (`template?`, `id?`, `name?`) | Files of a new vanilla app as `{ path, encoding: "utf8" \| "base64", content }`, from the CLI scaffold core; nothing is written |
-| Tool | `kipkit_validate` (`manifest`, `files?`) | `{ ok, errors[], checkedFiles }` with the validators of `@kipkit/manifest`; with `files` it also checks paths, the icon, referenced files and the [publish-time host check](package-format.md#publish-time-host-check) (`E_UNDECLARED_HOST`, never echoing file content beyond file, line and host) |
+| Tool | `kipkit_validate` (`manifest`, `files?`) | `{ ok, errors[], warnings[], checkedFiles }` with the validators of `@kipkit/manifest`; with `files` it also checks paths, the icon, referenced files and the [publish-time host check](package-format.md#publish-time-host-check) (`E_UNDECLARED_HOST` for loaded hosts in `errors`; `W_UNDECLARED_HOST` for hosts that are only mentioned in `warnings`, which never make `ok` false; never echoing file content beyond file, line and host) |
 | Prompt | `build_app` (`idea?`), `migrate_site` (`site?`) | `skills/kipkit-app-builder/SKILL.md`, `skills/kipkit-migrate/SKILL.md` |
 | Resource | `kipkit://sdk/types`, `kipkit://schema/manifest`, `kipkit://spec/{sdk-api,package-format,permissions}` | `packages/sdk/src/types.ts`, `docs/schemas/`, `docs/specs/` |
 

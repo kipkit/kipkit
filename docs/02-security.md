@@ -53,7 +53,7 @@ flowchart LR
 | An app reads another app's data | Per-app origin, per-app KV and secrets, AAD in encryption | `SEC-RT-03`, `SEC-STO-01` |
 | An app uses the bridge without permission or from another origin | Origin-scoped bridge, per-message origin check, permissions from the host registry | `SEC-RT-01..02`, `SEC-RT-13..16` |
 | Data exfiltration | Network denied by default, CSP, interception, no service workers, WebRTC removed, speculative loading off, external navigation behind confirmation; [known limits](#network-egress-known-limits) | `SEC-RT-04..12`, `SEC-RT-26..29` |
-| An app names a host it did not declare | Publish-time scan of every text file; registries re-check what they hold. A deterrent: the runtime above is the barrier | `SEC-PKG-15`, `SEC-CLI-04` |
+| An app names a host it did not declare | Publish-time scan of every text file; registries re-check what they hold. A deterrent: the runtime above is the barrier; only load positions block, other mentions warn | `SEC-PKG-15`, `SEC-CLI-04` |
 | Resource abuse (spam, battery) | Quotas and rate limits, task limits | `SEC-STO-02`, `SEC-BG-*` |
 | An app steals another app's sign-in, or a login page is shown inside an app | Login only in the system browser; one session owned by the calling app; loopback on `127.0.0.1` for one request; `state` + PKCE in the app (RFC 8252 §8) | `SEC-RT-19..25` |
 | Tampered launcher update | https feed and download, asset size and SHA-256 from the feed, package name, version and signing certificate checked before install; Android rejects another key | `SEC-UPD-*` |
@@ -91,7 +91,7 @@ Each row is a mandatory test. The test name in code MUST start with its ID (`SEC
 | SEC-PKG-12 | Unknown permission in the manifest | `E_MANIFEST_INVALID` | T A B |
 | SEC-PKG-13 | Failure halfway through install | No partial app or stray files remain | A W |
 | SEC-PKG-14 | Automatic update that adds a permission or network host, is not newer, or has another app `id` | Not installed without the review sheet | A W |
-| SEC-PKG-15 | A text file (HTML, JS, CSS, JSON, SVG, task script…) mentions an `https`/`wss` host that `network.connect` does not declare; `kipkit validate`, `pack`, `publish` and both MCP `kipkit_validate` tools | `E_UNDECLARED_HOST` with file, line and host; nothing is packed or published. Cleartext, namespaces, comments, links, placeholders and `example.*` hosts are allowed. Publish-time only: launchers do not apply it | T B |
+| SEC-PKG-15 | A text file (HTML, JS, CSS, SVG, task script…) **loads** an `https`/`wss` host that `network.connect` does not declare (`fetch`, `WebSocket`, `src`, CSS `url()`, `<link href>`…); `kipkit validate`, `pack`, `publish` and both MCP `kipkit_validate` tools | `E_UNDECLARED_HOST` with file, line and host; nothing is packed or published. A host that is only mentioned (plain string, link or embed builder, OAuth endpoint, vendor docs, JSON) is a `W_UNDECLARED_HOST` warning and passes. Cleartext, namespaces, comments, links, placeholders and `example.*` hosts are allowed. A deterrent, publish-time only: launchers do not apply it | T B |
 
 ### Signature (`SEC-SIG`)
 
@@ -199,7 +199,7 @@ What the controls above do **not** close, found when auditing every channel (202
 | SEC-CLI-01 | After `kipkit keys new`, search the config and temp directories for key material | None found |
 | SEC-CLI-02 | `kipkit publish --to` with an unconfigured target | `E_TARGET_UNKNOWN` |
 | SEC-CLI-03 | `kipkit pack` twice on the same content | Byte-identical files |
-| SEC-CLI-04 | `kipkit registry check` on a registry holding a package that differs from its metadata, or that mentions an undeclared host | `E_INTEGRITY` / `E_UNDECLARED_HOST`, exit 1; with `--hosts warn` hosts are only warnings |
+| SEC-CLI-04 | `kipkit registry check` on a registry holding a package that differs from its metadata, or that loads an undeclared host | `E_INTEGRITY` / `E_UNDECLARED_HOST`, exit 1; with `--hosts warn` loaded hosts are only warnings; mentioned hosts are always warnings |
 | SEC-MCP-01 | Static inspection of every tool input schema | No token, password or key fields |
 | SEC-MCP-02 | Run every tool with a session and key present and scan the output | No secrets (`kipkit_pat_` patterns, tokens, private keys) |
 | SEC-MCP-03 | `kipkit_publish` with an unconfigured target | `E_TARGET_UNKNOWN` |

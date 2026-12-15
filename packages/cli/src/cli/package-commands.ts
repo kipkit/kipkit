@@ -6,11 +6,21 @@ import { defaultPackageName, packDirectory } from '../core/pack.ts';
 import { validateTarget } from '../core/validate.ts';
 import type { Output } from './output.ts';
 
+/** Warnings go to stderr so stdout stays the result (JSON or the human line). */
+export function printWarnings(warnings: readonly { message: string }[]): void {
+  for (const warning of warnings) process.stderr.write(`Warning: ${warning.message}\n`);
+}
+
+function countNote(count: number): string {
+  return count === 0 ? '' : ` (${String(count)} warning${count === 1 ? '' : 's'})`;
+}
+
 /** `kipkit validate <dir|file.kip>`: lists every error of a folder. */
 export async function runValidate(output: Output, path: string | undefined): Promise<void> {
   if (path === undefined)
     throw new CoreError('E_INVALID_ARGUMENT', 'Usage: kipkit validate <dir|file.kip>');
   const report = await validateTarget(path);
+  printWarnings(report.warnings);
   if (!report.isValid) {
     const [first] = report.errors;
     throw new CoreError(first?.code ?? 'E_MANIFEST_INVALID', first?.message ?? 'Invalid', {
@@ -18,7 +28,10 @@ export async function runValidate(output: Output, path: string | undefined): Pro
     });
   }
   const { id, version } = report.manifest ?? { id: '?', version: '?' };
-  output.result({ kind: report.kind, id, version }, `Valid: ${id} ${version}`);
+  output.result(
+    { kind: report.kind, id, version, warnings: report.warnings },
+    `Valid: ${id} ${version}${countNote(report.warnings.length)}`,
+  );
 }
 
 /** `kipkit pack <dir> [-o out.kip]`. */
@@ -43,7 +56,9 @@ export async function runPack(
     size: packed.size,
     sha256: packed.sha256,
     fingerprint: packed.fingerprint,
+    warnings: packed.warnings,
   };
+  printWarnings(packed.warnings);
   const human = [
     `Packed ${data.id} ${data.version} → ${file}`,
     `  size ${String(data.size)} bytes`,

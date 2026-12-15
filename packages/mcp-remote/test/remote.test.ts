@@ -83,7 +83,7 @@ describe('remote MCP server', () => {
       }));
     const report = (await callTool('kipkit_validate', { manifest: scaffold.manifest, files }))
       .structuredContent;
-    expect(report).toEqual({ ok: true, errors: [], checkedFiles: true });
+    expect(report).toEqual({ ok: true, errors: [], warnings: [], checkedFiles: true });
   });
 
   it('reports every manifest error', async () => {

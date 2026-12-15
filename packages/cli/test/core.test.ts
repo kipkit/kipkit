@@ -113,6 +113,29 @@ describe('undeclared hosts', () => {
     expect(report.errors[0]?.message).toContain('index.html:5: collect.tracker-example.io');
     await expect(packed).rejects.toMatchObject({ code: 'E_UNDECLARED_HOST' });
   });
+
+  it('SEC-PKG-15: a host that is only mentioned is a warning; validate and pack still succeed', async () => {
+    await createAuthorKey(context);
+    const appDir = join(workDir, 'mentions');
+    await cp(
+      new URL('../../../fixtures/packages/valid/mentioned-host-string/src/', import.meta.url),
+      appDir,
+      {
+        recursive: true,
+      },
+    );
+
+    const report = await validateTarget(appDir);
+    const packed = await packDirectory(context, appDir);
+
+    expect(report.isValid).toBe(true);
+    expect(report.warnings.map((warning) => warning.code)).toEqual([
+      'W_UNDECLARED_HOST',
+      'W_UNDECLARED_HOST',
+    ]);
+    expect(report.warnings[0]?.message).toContain('index.html:4: help.tracker-example.io');
+    expect(packed.warnings).toEqual(report.warnings);
+  });
 });
 
 describe('validate', () => {

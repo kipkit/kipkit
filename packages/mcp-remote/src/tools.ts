@@ -1,5 +1,5 @@
 import { scaffoldFiles, type ScaffoldAssets } from '@kipkit/cli/scaffold';
-import { listFileErrors, listManifestErrors } from '@kipkit/manifest';
+import { listFileErrors, listFileWarnings, listManifestErrors } from '@kipkit/manifest';
 import { z } from 'zod';
 import { DOC_TOPICS, docsFor, type DocTopic } from './docs.ts';
 import { content } from './generated/content.ts';
@@ -112,16 +112,19 @@ function filesMap(
 }
 
 export function validate(args: z.infer<z.ZodObject<typeof validateInput>>) {
-  const errors =
-    args.files === undefined
-      ? listManifestErrors(args.manifest).map((message) => ({
-          code: 'E_MANIFEST_INVALID',
-          message,
-        }))
-      : listFileErrors(filesMap(args.manifest, args.files));
+  if (args.files === undefined) {
+    const errors = listManifestErrors(args.manifest).map((message) => ({
+      code: 'E_MANIFEST_INVALID',
+      message,
+    }));
+    return { ok: errors.length === 0, errors, warnings: [], checkedFiles: false };
+  }
+  const files = filesMap(args.manifest, args.files);
+  const errors = listFileErrors(files);
   return {
     ok: errors.length === 0,
     errors,
-    checkedFiles: args.files !== undefined,
+    warnings: listFileWarnings(files),
+    checkedFiles: true,
   };
 }

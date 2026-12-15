@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import {
-  listUndeclaredHosts,
+  checkUndeclaredHosts,
   sha256Hex,
   validatePackage,
   validateRegistryApp,
@@ -15,12 +15,17 @@ import { isRegistry } from './registry.ts';
 const LOCAL_PACKAGE_PREFIX = 'packages/';
 const PACKAGE_EXTENSION = '.kip';
 
+type Finding = Pick<PackageError, 'message'> & { code: string };
+
 export interface RegistryCheck {
   apps: number;
   packages: number;
   problems: PackageError[];
-  /** Undeclared hosts when `hosts` is `warn`: reported, but they do not fail the check. */
-  warnings: PackageError[];
+  /**
+   * Hosts that are only mentioned (`W_UNDECLARED_HOST`), plus, when `hosts` is `warn`, the loaded ones (`E_UNDECLARED_HOST`):
+   * reported, but they do not fail the check.
+   */
+  warnings: Finding[];
 }
 
 export interface RegistryCheckOptions {
@@ -56,54 +61,75 @@ async function readApp(folder: string, file: string): Promise<AppFile> {
   }
 }
 
-function packageProblems(app: RegistryApp, bytes: Uint8Array): PackageError[] {
+interface PackageFindings {
+  problems: PackageError[];
+  warnings: Finding[];
+}
+
+function packageProblems(app: RegistryApp, bytes: Uint8Array): PackageFindings {
   const where = `apps/${app.code}.json`;
   if (bytes.length !== app.size || sha256Hex(bytes) !== app.sha256) {
-    return [
-      { code: 'E_INTEGRITY', message: `${where}: the package differs from its size or SHA-256` },
-    ];
+    return {
+      problems: [
+        { code: 'E_INTEGRITY', message: `${where}: the package differs from its size or SHA-256` },
+      ],
+      warnings: [],
+    };
   }
   const validated = validatePackage(bytes, { checkHosts: false });
   if (!validated.ok) {
-    return [
-      { code: validated.error.code, message: `${app.packageUrl}: ${validated.error.message}` },
-    ];
+    return {
+      problems: [
+        { code: validated.error.code, message: `${app.packageUrl}: ${validated.error.message}` },
+      ],
+      warnings: [],
+    };
   }
   const { manifest, signature, files } = validated.value;
-  const hosts = listUndeclaredHosts(files, manifest).map(({ code, message }) => ({
-    code,
-    message: `${app.packageUrl}: ${message}`,
-  }));
+  const findings = checkUndeclaredHosts(files, manifest);
+  const prefixed = <T extends Finding>(list: T[]): T[] =>
+    list.map((item) => ({ ...item, message: `${app.packageUrl}: ${item.message}` }));
   const isSame =
     canonicalJson(manifest) === canonicalJson(app.manifest) &&
     canonicalJson(signature) === canonicalJson(app.signature);
-  return isSame
-    ? hosts
+  const mismatch: PackageError[] = isSame
+    ? []
     : [
         {
           code: 'E_METADATA_MISMATCH',
           message: `${where}: the package manifest or signature differs`,
         },
-        ...hosts,
       ];
+  return {
+    problems: [...mismatch, ...prefixed(findings.errors)],
+    warnings: prefixed(findings.warnings),
+  };
 }
 
 async function checkApp(
   folder: string,
   app: RegistryApp,
   checked: Set<string>,
-): Promise<PackageError[]> {
+): Promise<PackageFindings> {
   const where = `apps/${app.code}.json`;
   const path = resolve(folder, app.packageUrl);
   if (!app.packageUrl.startsWith(LOCAL_PACKAGE_PREFIX) || relative(folder, path).startsWith('..')) {
-    return [
-      { code: 'E_PKG_BAD_PATH', message: `${where}: packageUrl is not a file of this registry` },
-    ];
+    return {
+      problems: [
+        { code: 'E_PKG_BAD_PATH', message: `${where}: packageUrl is not a file of this registry` },
+      ],
+      warnings: [],
+    };
   }
   checked.add(path);
   const bytes = await readFile(path).catch(() => undefined);
   if (bytes === undefined) {
-    return [{ code: 'E_PKG_MISSING_FILE', message: `${where}: ${app.packageUrl} does not exist` }];
+    return {
+      problems: [
+        { code: 'E_PKG_MISSING_FILE', message: `${where}: ${app.packageUrl} does not exist` },
+      ],
+      warnings: [],
+    };
   }
   return packageProblems(app, bytes);
 }
@@ -134,7 +160,7 @@ async function checkOlderPackages(
 /**
  * Re-validates every package of a registry folder: container, schema, signature and the publish-time host rule for the
  * current version of each app, plus its metadata (size, SHA-256, manifest and signature copies). Older versions get the
- * same checks except the host rule.
+ * same checks except the host rule. Hosts that are only mentioned are always warnings.
  */
 export async function checkRegistry(
   folder: string,
@@ -151,6 +177,7 @@ export async function checkRegistry(
   );
   const checked = new Set<string>();
   const problems: PackageError[] = [];
+  const mentioned: Finding[] = [];
   let apps = 0;
   for (const file of files) {
     const read = await readApp(folder, file);
@@ -159,7 +186,9 @@ export async function checkRegistry(
       continue;
     }
     apps += 1;
-    problems.push(...(await checkApp(folder, read.app, checked)));
+    const found = await checkApp(folder, read.app, checked);
+    problems.push(...found.problems);
+    mentioned.push(...found.warnings);
   }
   const older = await checkOlderPackages(folder, checked);
   const all = [...problems, ...older.problems];
@@ -169,6 +198,6 @@ export async function checkRegistry(
     apps,
     packages: checked.size + older.packages,
     problems: warns ? all.filter((problem) => !isHost(problem)) : all,
-    warnings: warns ? all.filter(isHost) : [],
+    warnings: [...(warns ? all.filter(isHost) : []), ...mentioned],
   };
 }

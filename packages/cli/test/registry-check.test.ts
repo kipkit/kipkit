@@ -87,6 +87,18 @@ describe('registry check', () => {
     expect(warning.warnings[0]?.message).toContain('collect.tracker-example.io');
   });
 
+  it('SEC-CLI-04: a host that is only mentioned is a warning even in strict mode', async () => {
+    await addFixtureToRegistry('valid/mentioned-host-string');
+
+    const report = await checkRegistry(registryDir);
+
+    expect(report.problems).toEqual([]);
+    expect(report.warnings.map((warning) => warning.code)).toEqual([
+      'W_UNDECLARED_HOST',
+      'W_UNDECLARED_HOST',
+    ]);
+  });
+
   it('refuses a folder that is not a registry', async () => {
     await expect(checkRegistry(join(registryDir, '..'))).rejects.toMatchObject({
       code: 'E_INVALID_ARGUMENT',

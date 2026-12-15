@@ -1,5 +1,5 @@
 import type { Manifest } from './generated/manifest.ts';
-import type { PackageError } from './result.ts';
+import type { PackageError, PackageWarning } from './result.ts';
 import { findUrlMentions, type UrlMention } from './source-urls.ts';
 
 // docs/specs/package-format.md#publish-time-host-check
@@ -88,35 +88,72 @@ function lineOf(text: string, index: number): number {
   return line;
 }
 
+export interface HostFindings {
+  /** `E_UNDECLARED_HOST`: an undeclared host in a position the WebView loads. Blocks validate, pack and publish. */
+  errors: PackageError[];
+  /** `W_UNDECLARED_HOST`: any other mention of an undeclared host. Never blocks. */
+  warnings: PackageWarning[];
+}
+
+function capped<T extends { code: string }>(items: T[], make: (rest: number) => T): T[] {
+  if (items.length <= MAX_REPORTED_HOSTS) return items;
+  return [...items.slice(0, MAX_REPORTED_HOSTS), make(items.length - MAX_REPORTED_HOSTS)];
+}
+
 /**
- * Hosts that text files mention (HTML, CSS, JS, JSON, SVG…) but `network.connect` does not declare. The runtime is the real
- * barrier; this catches the mistake before publishing. One error per file and host, with the first line.
+ * Undeclared hosts that text files (HTML, CSS, JS, JSON, SVG…) mention. The runtime is the real barrier; this catches the
+ * mistake before publishing. A host in a load position (request call, resource attribute, CSS `url()`) is an error; any other
+ * mention (a plain string, a link builder, vendor code, an OAuth endpoint opened in the system browser) is a warning. One
+ * finding per file and host, with the first line; a host that is loaded somewhere in a file is only reported as an error.
  */
-export function listUndeclaredHosts(
+export function checkUndeclaredHosts(
   files: ReadonlyMap<string, Uint8Array>,
   manifest: Pick<Manifest, 'network'>,
-): PackageError[] {
+): HostFindings {
   const declared = parseDeclared(manifest.network?.connect ?? []);
   const allowsLan = manifest.network?.lan === true;
   const decoder = new TextDecoder();
   const errors: PackageError[] = [];
+  const warnings: PackageWarning[] = [];
   for (const [path, content] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) {
     if (path === 'manifest.json' || path.startsWith('_kipkit/')) continue;
     const text = decoder.decode(content);
-    const reported = new Set<string>();
+    const loaded = new Map<string, number>();
+    const mentioned = new Map<string, number>();
     for (const mention of findUrlMentions(path, text)) {
-      if (reported.has(mention.host) || isAllowed(mention, declared, allowsLan)) continue;
-      reported.add(mention.host);
+      if (isAllowed(mention, declared, allowsLan)) continue;
+      const seen = mention.isLoad ? loaded : mentioned;
+      if (!seen.has(mention.host)) seen.set(mention.host, mention.index);
+    }
+    for (const [host, index] of loaded) {
       errors.push({
         code: 'E_UNDECLARED_HOST',
-        message: `${path}:${String(lineOf(text, mention.index))}: ${mention.host} is not in network.connect; declare it or remove it`,
+        message: `${path}:${String(lineOf(text, index))}: ${host} is loaded but not in network.connect; declare it or remove it`,
+      });
+    }
+    for (const [host, index] of [...mentioned].filter(([host]) => !loaded.has(host))) {
+      warnings.push({
+        code: 'W_UNDECLARED_HOST',
+        message: `${path}:${String(lineOf(text, index))}: ${host} is mentioned but not in network.connect; the app cannot reach it unless declared`,
       });
     }
   }
-  if (errors.length <= MAX_REPORTED_HOSTS) return errors;
-  const rest = errors.length - MAX_REPORTED_HOSTS;
-  return [
-    ...errors.slice(0, MAX_REPORTED_HOSTS),
-    { code: 'E_UNDECLARED_HOST', message: `…and ${String(rest)} more undeclared hosts` },
-  ];
+  return {
+    errors: capped(errors, (rest) => ({
+      code: 'E_UNDECLARED_HOST',
+      message: `…and ${String(rest)} more undeclared hosts`,
+    })),
+    warnings: capped(warnings, (rest) => ({
+      code: 'W_UNDECLARED_HOST',
+      message: `…and ${String(rest)} more mentioned hosts`,
+    })),
+  };
+}
+
+/** The blocking part of {@link checkUndeclaredHosts}. */
+export function listUndeclaredHosts(
+  files: ReadonlyMap<string, Uint8Array>,
+  manifest: Pick<Manifest, 'network'>,
+): PackageError[] {
+  return checkUndeclaredHosts(files, manifest).errors;
 }

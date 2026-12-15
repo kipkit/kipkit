@@ -2,11 +2,13 @@ import {
   computeDigest,
   createSignature,
   listFileErrors,
+  listFileWarnings,
   packFiles,
   sha256Hex,
   SIGNATURE_PATH,
   validatePackage,
   type Manifest,
+  type PackageWarning,
 } from '@kipkit/manifest';
 import type { CoreContext } from './context.ts';
 import { CoreError } from './errors.ts';
@@ -19,6 +21,8 @@ export interface PackedPackage {
   size: number;
   sha256: string;
   fingerprint: string;
+  /** Findings that do not block (docs/specs/package-format.md#publish-time-host-check). */
+  warnings: PackageWarning[];
 }
 
 export interface PackOptions {
@@ -60,6 +64,7 @@ export async function packDirectory(
     size: bytes.length,
     sha256: sha256Hex(bytes),
     fingerprint: info.fingerprint,
+    warnings: listFileWarnings(files),
   };
 }
 

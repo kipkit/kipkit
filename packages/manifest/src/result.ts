@@ -25,6 +25,12 @@ export interface PackageError {
   message: string;
 }
 
+/** A finding that never blocks: shown to the author, kept out of `Result`. */
+export interface PackageWarning {
+  code: 'W_UNDECLARED_HOST';
+  message: string;
+}
+
 export type Result<T, E = PackageError> = { ok: true; value: T } | { ok: false; error: E };
 
 export function ok<T>(value: T): { ok: true; value: T } {

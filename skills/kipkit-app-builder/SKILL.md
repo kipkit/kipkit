@@ -126,7 +126,7 @@ host.on('resume', () => syncReminders(loadEvents()));   // also call it (debounc
 - Third-party API tokens the app needs (Jira, GitHub…) are entered by the end user inside the app and stored with `host.secrets`. Never hard-code them.
 - No `eval`, `new Function` or libraries that depend on them.
 - No CDNs: scripts, styles and fonts must be bundled (blocked even from declared domains). `network.connect` only covers `fetch`/WebSocket, images and media.
-- Declare every host the code names. `kipkit_validate`, `pack` and `publish` fail with `E_UNDECLARED_HOST` (file, line, host) when a file mentions an `https`/`wss` host that `network.connect` does not list. Remove the reference or declare the host; plain `<a href>` links, comments and `http://` namespace URLs are fine.
+- Declare every host the app loads. `kipkit_validate`, `pack` and `publish` fail with `E_UNDECLARED_HOST` (file, line, host) when a file loads an `https`/`wss` host that `network.connect` does not list (`fetch`, `WebSocket`, `src`, CSS `url()`, `<link href>`…): declare the host or remove the request. A host that is only mentioned (a plain string, an OAuth endpoint for `host.auth.open`, a link builder, a vendored library's docs) is a `W_UNDECLARED_HOST` warning: do not declare it unless the app really contacts it. Plain `<a href>` links, comments and `http://` namespace URLs are fine.
 - Migrating an existing site instead of building one: use the `kipkit-migrate` skill.
 - No server code: no SSR, no Node APIs (`fs`, `net`). Backends live elsewhere and are reached over HTTPS.
 - Apps must keep working when a capability is missing (`host.has()` false), e.g. in a plain browser.

@@ -5,6 +5,7 @@ import {
   sha256Hex,
   validatePackage,
   validateRegistryApp,
+  type PackageWarning,
   type RegistryApp,
   type ValidatedPackage,
 } from '@kipkit/manifest';
@@ -25,6 +26,8 @@ export interface PublishResult {
   link?: string;
   isNewApp: boolean;
   listed: boolean;
+  /** Findings that do not block (docs/specs/package-format.md#publish-time-host-check). */
+  warnings: PackageWarning[];
 }
 
 async function loadPackage(context: CoreContext, source: string, key?: string): Promise<Buffer> {
@@ -112,6 +115,7 @@ export async function publish(
     target: target.name,
     isNewApp: published === undefined,
     listed,
+    warnings: validated.value.warnings,
     ...(target.baseUrl ? { link: `${target.baseUrl}/i/${code}` } : {}),
   };
 }

@@ -1,10 +1,10 @@
 import { MAX_UNCOMPRESSED_BYTES } from './container.ts';
 import type { Manifest } from './generated/manifest.ts';
-import { listUndeclaredHosts } from './hosts.ts';
+import { checkUndeclaredHosts, type HostFindings } from './hosts.ts';
 import { checkIcon } from './icon.ts';
 import { listManifestErrors, referencedPaths } from './manifest.ts';
 import { checkPath, duplicateKey } from './paths.ts';
-import type { PackageError } from './result.ts';
+import type { PackageError, PackageWarning } from './result.ts';
 import { MAX_ENTRIES } from './zip-reader.ts';
 
 const MANIFEST_PATH = 'manifest.json';
@@ -73,11 +73,12 @@ function manifestErrors(files: ReadonlyMap<string, Uint8Array>): PackageError[] 
   return icon && !icon.ok ? [...missing, icon.error] : missing;
 }
 
-function hostErrors(files: ReadonlyMap<string, Uint8Array>): PackageError[] {
+function hostFindings(files: ReadonlyMap<string, Uint8Array>): HostFindings {
   const content = files.get(MANIFEST_PATH);
   const parsed = content === undefined ? undefined : parseManifest(content);
-  if (parsed === undefined || listManifestErrors(parsed).length > 0) return [];
-  return listUndeclaredHosts(files, parsed as Manifest);
+  if (parsed === undefined || listManifestErrors(parsed).length > 0)
+    return { errors: [], warnings: [] };
+  return checkUndeclaredHosts(files, parsed as Manifest);
 }
 
 /**
@@ -89,6 +90,11 @@ export function listFileErrors(files: ReadonlyMap<string, Uint8Array>): PackageE
     ...sizeErrors(files),
     ...pathErrors([...files.keys()]),
     ...manifestErrors(files),
-    ...hostErrors(files),
+    ...hostFindings(files).errors,
   ];
+}
+
+/** Findings that do not block `kipkit pack` (docs/specs/package-format.md#publish-time-host-check). */
+export function listFileWarnings(files: ReadonlyMap<string, Uint8Array>): PackageWarning[] {
+  return hostFindings(files).warnings;
 }

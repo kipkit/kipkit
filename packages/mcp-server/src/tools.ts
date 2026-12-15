@@ -43,6 +43,10 @@ export async function validate(environment: ToolEnvironment, args: { path: strin
   return {
     ok: report.isValid,
     errors: report.errors.map((error) => ({ code: error.code, message: untrusted(error.message) })),
+    warnings: report.warnings.map((warning) => ({
+      code: warning.code,
+      message: untrusted(warning.message),
+    })),
     ...(report.manifest
       ? {
           app: {
@@ -94,5 +98,9 @@ export async function publishApp(
     target: result.target,
     url: result.link ?? null,
     isNewApp: result.isNewApp,
+    warnings: result.warnings.map((warning) => ({
+      code: warning.code,
+      message: untrusted(warning.message),
+    })),
   };
 }

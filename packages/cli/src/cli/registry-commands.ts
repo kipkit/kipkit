@@ -8,6 +8,7 @@ import { checkRegistry } from '../core/registry-check.ts';
 import { DEFAULT_PORT, serveRegistry } from '../core/serve.ts';
 import { addTarget, listTargets, removeTarget, resolveTarget } from '../core/targets.ts';
 import type { Output } from './output.ts';
+import { printWarnings } from './package-commands.ts';
 
 export interface RegistryArguments {
   positionals: (string | undefined)[];
@@ -36,7 +37,7 @@ async function runRegistryCheck(
   const { apps, packages, problems, warnings } = await checkRegistry(folder, {
     ...(hosts === undefined ? {} : { hosts }),
   });
-  for (const warning of warnings) process.stderr.write(`Warning: ${warning.message}\n`);
+  printWarnings(warnings);
   const [first] = problems;
   if (first !== undefined) {
     throw new CoreError(first.code, first.message, { details: problems });

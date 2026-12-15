@@ -1,0 +1,10 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Fixture</title></head><body><p>Fixture app</p>
+<a href="https://calendar.tracker-example.io/render?action=TEMPLATE">Add to calendar</a>
+<script>
+  function calendarLink(title) {
+    return 'https://calendar.tracker-example.io/render?action=TEMPLATE&text=' + encodeURIComponent(title);
+  }
+  document.querySelector('a').href = calendarLink('Event');
+</script>
+</body></html>

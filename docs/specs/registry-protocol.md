@@ -1,6 +1,6 @@
 # Registry protocol
 
-**Status:** Draft · **Protocol:** 1 · **Version:** 1.4 · **Last updated:** 2026-12-15
+**Status:** Draft · **Protocol:** 1 · **Version:** 1.5 · **Last updated:** 2026-12-15
 **Depends on:** [`package-format.md`](package-format.md), [`signing.md`](signing.md) · **Schemas:** [`../schemas/registry-app.schema.json`](../schemas/registry-app.schema.json), [`../schemas/registry-catalog.schema.json`](../schemas/registry-catalog.schema.json)
 
 ## Summary
@@ -115,7 +115,7 @@ Package rule failures keep their `package-format.md` codes. Timeouts apply per r
 
 ## Checking a registry
 
-`kipkit registry check <folder>` ([`cli.md`](cli.md)) re-validates a static registry the way a publisher would, so a registry repository can run it in CI on every push: for each `apps/{code}.json` it checks the schema and that the file name is the code, then the package at `packageUrl` (a file of the registry): size and SHA-256 (`E_INTEGRITY`), the package rules and signature ([`package-format.md`](package-format.md), [`signing.md`](signing.md)), the [publish-time host check](package-format.md#publish-time-host-check) (`E_UNDECLARED_HOST`) and that its manifest and signature equal the metadata copy (`E_METADATA_MISMATCH`). Older versions under `packages/` that no metadata points at get the package rules and signature but not the host check, because they predate it and cannot change.
+`kipkit registry check <folder>` ([`cli.md`](cli.md)) re-validates a static registry the way a publisher would, so a registry repository can run it in CI on every push: for each `apps/{code}.json` it checks the schema and that the file name is the code, then the package at `packageUrl` (a file of the registry): size and SHA-256 (`E_INTEGRITY`), the package rules and signature ([`package-format.md`](package-format.md), [`signing.md`](signing.md)), the [publish-time host check](package-format.md#publish-time-host-check) (`E_UNDECLARED_HOST` for a host the package loads; hosts it only mentions are warnings) and that its manifest and signature equal the metadata copy (`E_METADATA_MISMATCH`). Older versions under `packages/` that no metadata points at get the package rules and signature but not the host check, because they predate it and cannot change.
 
 ## HTTP requirements
 

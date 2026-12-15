@@ -1,9 +1,9 @@
 import { extractPackage } from './container.ts';
 import type { Manifest } from './generated/manifest.ts';
-import { listUndeclaredHosts } from './hosts.ts';
+import { checkUndeclaredHosts } from './hosts.ts';
 import { checkIcon } from './icon.ts';
 import { referencedPaths, validateManifest } from './manifest.ts';
-import { fail, ok, type Result } from './result.ts';
+import { fail, ok, type PackageWarning, type Result } from './result.ts';
 import {
   computeDigest,
   fingerprint,
@@ -21,6 +21,8 @@ export interface ValidatedPackage {
   files: Map<string, Uint8Array>;
   signature: PackageSignature;
   fingerprint: string;
+  /** Findings that do not block (docs/specs/package-format.md#publish-time-host-check). Empty when the host check is skipped. */
+  warnings: PackageWarning[];
 }
 
 function parseJson(content: Uint8Array): unknown {
@@ -61,13 +63,17 @@ export function validatePackage(
   if (!signature.ok) return signature;
   const verified = verifySignature(signature.value, manifest.value, computeDigest(files.value));
   if (!verified.ok) return verified;
-  const [undeclared] =
-    options.checkHosts === false ? [] : listUndeclaredHosts(files.value, manifest.value);
+  const hosts =
+    options.checkHosts === false
+      ? { errors: [], warnings: [] }
+      : checkUndeclaredHosts(files.value, manifest.value);
+  const [undeclared] = hosts.errors;
   if (undeclared !== undefined) return { ok: false, error: undeclared };
   return ok({
     manifest: manifest.value,
     files: files.value,
     signature: verified.value,
     fingerprint: fingerprint(verified.value.publicKey),
+    warnings: hosts.warnings,
   });
 }
