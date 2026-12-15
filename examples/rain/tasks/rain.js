@@ -1,36 +1,38 @@
-// Background task: every ~30 minutes ask Open-Meteo about the next hours and notify when rain is likely.
+// Background task: every ~30 minutes ask Open-Meteo about tomorrow and, in the evening, notify when rain is likely.
 // One self-contained file (tasks cannot import other files). `decide` is exported so tests can run it without Kipkit.
 
-const COOLDOWN_MS = 3 * 60 * 60 * 1000;
+const EVENING_HOUR = 18;
 
 /**
- * hourly: Open-Meteo `hourly` object, hour 0 = the current hour.
- * Returns { alert, firstHour, maxProbability }: alert when some hour within `ahead` has a chance >= threshold (percent)
- * and no alert was sent in the last three hours.
+ * daily: Open-Meteo `daily` object for today (index 0) and tomorrow (index 1), in the place's time zone.
+ * Returns { alert, day, probability, millimetres } about tomorrow. `alert` is true when tomorrow's chance reaches the
+ * threshold (percent), it is evening at the place, and tomorrow was not already announced (`lastAlertDay`, one alert
+ * per forecast day however often the task runs).
  */
-export function decide({ hourly, threshold, ahead, now, lastAlertAt }) {
-  const chances = (hourly?.precipitation_probability ?? []).slice(0, ahead);
-  const finite = chances.filter((value) => Number.isFinite(value));
-  const maxProbability = finite.length === 0 ? null : Math.max(...finite);
-  const firstHour = chances.findIndex((value) => Number.isFinite(value) && value >= threshold);
-  const cooledDown = lastAlertAt === undefined || now - lastAlertAt >= COOLDOWN_MS;
+export function decide({ daily, threshold, now, utcOffsetSeconds = 0, lastAlertDay }) {
+  const day = daily?.time?.[1] ?? null;
+  const probability = daily?.precipitation_probability_max?.[1];
+  const millimetres = daily?.precipitation_sum?.[1];
+  const hasChance = Number.isFinite(probability);
+  const localHour = new Date(now + utcOffsetSeconds * 1000).getUTCHours();
   return {
-    alert: firstHour !== -1 && cooledDown,
-    firstHour: firstHour === -1 ? null : firstHour,
-    maxProbability,
+    alert:
+      day !== null &&
+      hasChance &&
+      probability >= threshold &&
+      localHour >= EVENING_HOUR &&
+      lastAlertDay !== day,
+    day,
+    probability: hasChance ? probability : null,
+    millimetres: Number.isFinite(millimetres) ? millimetres : null,
   };
 }
 
-export function messageFor(placeName, firstHour, probability) {
-  const when =
-    firstHour === 0
-      ? 'this hour'
-      : firstHour === 1
-        ? 'in about an hour'
-        : `in about ${firstHour} hours`;
+export function messageFor(placeName, probability, millimetres) {
+  const amount = millimetres === null ? '' : `, ${millimetres.toFixed(1)} mm expected`;
   return {
-    title: `Rain ${when}`,
-    body: `${probability}% chance in ${placeName}. Take an umbrella.`,
+    title: `Rain tomorrow in ${placeName}`,
+    body: `${probability}% chance${amount}. Take an umbrella.`,
   };
 }
 
@@ -41,7 +43,7 @@ export default async function run(ctx) {
 
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(place.latitude)}&longitude=${encodeURIComponent(place.longitude)}` +
-    '&hourly=precipitation_probability&forecast_hours=3&timezone=auto';
+    '&daily=precipitation_probability_max,precipitation_sum&forecast_days=2&timezone=auto';
   let response;
   try {
     response = await ctx.fetch(url);
@@ -54,23 +56,22 @@ export default async function run(ctx) {
     await ctx.storage.set('lastCheck', { at: ctx.now, error: `HTTP ${response.status}` });
     return;
   }
-  const { hourly } = await response.json();
-  const lastAlertAt = await ctx.storage.get('lastAlertAt');
+  const { daily, utc_offset_seconds: utcOffsetSeconds } = await response.json();
+  const lastAlertDay = await ctx.storage.get('lastAlertDay');
   const verdict = decide({
-    hourly,
+    daily,
     threshold: settings.threshold ?? 50,
-    ahead: settings.ahead ?? 2,
     now: ctx.now,
-    lastAlertAt,
+    utcOffsetSeconds,
+    lastAlertDay,
   });
-  await ctx.storage.set('lastCheck', { at: ctx.now, maxProbability: verdict.maxProbability });
+  await ctx.storage.set('lastCheck', { at: ctx.now, tomorrow: verdict.probability });
   if (!verdict.alert) return;
 
-  const message = messageFor(
-    place.name,
-    verdict.firstHour,
-    hourly.precipitation_probability[verdict.firstHour],
-  );
-  await ctx.notify({ ...message, tag: 'rain' });
+  await ctx.notify({
+    ...messageFor(place.name, verdict.probability, verdict.millimetres),
+    tag: 'rain',
+  });
+  await ctx.storage.set('lastAlertDay', verdict.day);
   await ctx.storage.set('lastAlertAt', ctx.now);
 }

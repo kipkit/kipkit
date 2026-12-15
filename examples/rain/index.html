@@ -11,7 +11,8 @@
     <main>
       <h1>Rain Alert</h1>
       <p class="sub">
-        A notification when rain is likely in the next hours at your place. Forecasts by Open-Meteo.
+        A notification the evening before when rain is likely tomorrow at your place. Forecasts by
+        Open-Meteo.
       </p>
 
       <h2>Place</h2>
@@ -22,6 +23,11 @@
           <button type="submit">Search</button>
         </form>
         <div class="results" id="results" style="margin-top: 8px"></div>
+      </div>
+
+      <h2>Tomorrow</h2>
+      <div class="card">
+        <div id="tomorrow"><span class="muted">Choose a place to see tomorrow.</span></div>
       </div>
 
       <h2>Next 12 hours</h2>
@@ -35,24 +41,14 @@
         <label class="switch"
           ><input id="enabled" type="checkbox" /> Alert me when rain is likely</label
         >
-        <div class="two">
-          <div>
-            <label for="threshold">Chance of rain</label>
-            <select id="threshold">
-              <option value="30">30% or more</option>
-              <option value="50">50% or more</option>
-              <option value="70">70% or more</option>
-              <option value="90">90% or more</option>
-            </select>
-          </div>
-          <div>
-            <label for="ahead">Look ahead</label>
-            <select id="ahead">
-              <option value="1">1 hour</option>
-              <option value="2">2 hours</option>
-              <option value="3">3 hours</option>
-            </select>
-          </div>
+        <div>
+          <label for="threshold">Chance of rain tomorrow</label>
+          <select id="threshold">
+            <option value="30">30% or more</option>
+            <option value="50">50% or more</option>
+            <option value="70">70% or more</option>
+            <option value="90">90% or more</option>
+          </select>
         </div>
       </form>
       <div class="card" id="check"></div>
@@ -62,8 +58,9 @@
       </div>
       <div class="row"><button type="button" id="test">Send a test alert</button></div>
       <p class="muted">
-        Android checks about every 30 minutes and may delay it when the phone is idle or in battery
-        saver, so treat alerts as a heads-up, not a guarantee.
+        You get one alert per day, from 6 pm at your place. Android checks about every 30 minutes
+        and may delay it when the phone is idle or in battery saver, so treat alerts as a heads-up,
+        not a guarantee.
       </p>
       <p class="status" id="status" role="status"></p>
     </main>

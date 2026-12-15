@@ -55,7 +55,7 @@ Dose reminders that ring even when the app is closed, with a log of what you too
 
 ## Rain Alert
 
-Rain heads-up: checks the forecast in the background and notifies you before it rains.
+Rain heads-up: checks tomorrow's forecast in the background and notifies you the evening before when rain is likely.
 
 - Code: **YXE-WFW** (installs from the default registry, `apps.kipkit.dev`)
 - Install link: <https://apps.kipkit.dev/i/YXEWFW>

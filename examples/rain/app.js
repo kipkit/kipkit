@@ -5,7 +5,7 @@ const FORECAST = 'https://api.open-meteo.com/v1/forecast';
 const GEOCODING = 'https://geocoding-api.open-meteo.com/v1/search';
 
 let place = await host.storage.get('place');
-let settings = { enabled: true, threshold: 50, ahead: 2, ...(await host.storage.get('settings')) };
+let settings = { enabled: true, threshold: 50, ...(await host.storage.get('settings')) };
 
 const say = (message) => {
   $('status').textContent = message;
@@ -30,8 +30,30 @@ function renderPlace() {
   );
 }
 
+async function renderTomorrow() {
+  if (!place) return;
+  try {
+    const url = `${FORECAST}?latitude=${encodeURIComponent(place.latitude)}&longitude=${encodeURIComponent(place.longitude)}&daily=precipitation_probability_max,precipitation_sum&forecast_days=2&timezone=auto`;
+    const { daily } = await getJson(url);
+    const chance = daily.precipitation_probability_max[1];
+    const millimetres = daily.precipitation_sum[1];
+    $('tomorrow').replaceChildren(
+      text(
+        'strong',
+        chance === null || chance === undefined ? 'No forecast yet' : `${chance}% chance of rain`,
+      ),
+      text('div', `${millimetres ?? 0} mm expected on ${daily.time[1]}`, 'muted'),
+    );
+  } catch {
+    $('tomorrow').replaceChildren(
+      text('span', 'Could not load tomorrow. Check your connection.', 'muted'),
+    );
+  }
+}
+
 async function renderForecast() {
   if (!place) return;
+  renderTomorrow();
   $('forecast-note').textContent = 'Loading...';
   try {
     const url = `${FORECAST}?latitude=${encodeURIComponent(place.latitude)}&longitude=${encodeURIComponent(place.longitude)}&hourly=precipitation_probability&forecast_hours=12&timezone=auto`;
@@ -69,7 +91,7 @@ async function renderCheck() {
   }
   lines.push(
     last
-      ? `Last check: ${new Date(last.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${last.error ? `failed (${last.error})` : `highest chance ${last.maxProbability ?? '?'}%`}`
+      ? `Last check: ${new Date(last.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${last.error ? `failed (${last.error})` : `tomorrow ${last.tomorrow ?? '?'}%`}`
       : 'Last check: not yet',
   );
   if (lastAlert)
@@ -122,7 +144,6 @@ async function saveSettings() {
   settings = {
     enabled: $('enabled').checked,
     threshold: Number($('threshold').value),
-    ahead: Number($('ahead').value),
   };
   await host.storage.set('settings', settings);
   say('Saved.');
@@ -132,7 +153,6 @@ async function saveSettings() {
 $('settings').addEventListener('change', saveSettings);
 $('enabled').checked = settings.enabled;
 $('threshold').value = String(settings.threshold);
-$('ahead').value = String(settings.ahead);
 
 $('test').addEventListener('click', async () => {
   try {
