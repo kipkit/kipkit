@@ -31,6 +31,7 @@ Each fact lives in **one** document. Others link to it. This file says where eve
 | [`adr/`](adr/) | Architecture decisions (immutable once accepted) | Historical | New decision → new ADR |
 | [`../skills/kipkit-app-builder/SKILL.md`](../skills/kipkit-app-builder/SKILL.md) | How an AI should build and publish apps | Normative | SDK, CLI, MCP or format change |
 | [`../skills/kipkit-migrate/SKILL.md`](../skills/kipkit-migrate/SKILL.md) | How an AI turns an existing website into a kipkit app | Normative | Format, CSP, network or SDK change |
+| [`guide/`](guide/) | The public documentation site https://docs.kipkit.dev for app developers and curious users: getting started, concepts, SDK, CLI, MCP, AI, FAQ. Hand-written pages (`index.md`, `install.md`, `first-app.md`, `concepts/`, `build/`, `faq.md`, `changelog.md`) plus **generated** pages in `guide/reference/` (SDK, CLI, permissions, manifest, registry, MCP tools, sample apps) built from the specs, `packages/sdk/src/types.ts`, the manifest schema, the CLI source and `examples/`; never edit those, run `pnpm generate`. Built by `packages/docs-site` (`pnpm docs:build`, `pnpm docs:serve`) and deployed to GitHub Pages by `.github/workflows/docs.yml` | Living | With any user-visible change (see the table below) |
 | [`../examples/`](../examples/) | The five sample apps published in the public registry (https://apps.kipkit.dev): Habit Streaks, Pill Reminders, Shared Expenses, Focus Timer, Rain Alert. Each folder is exactly what `kipkit new` produces plus the app (SDK copy included, so republish only when the app changes); tests of their logic in `examples/tests/` | Living | When a sample app changes (bump its `version`, `kipkit publish --to public`, deploy `kipkit/registry`) |
 | [`../brand/generate.ts`](../brand/generate.ts) | Logo geometry, palette and the generator of every logo file (master SVG, Android icons, brand colours) | Living | When the logo or brand colours change; run `pnpm brand`, then copy `brand/kipkit-icon.svg` to `assets/` in `kipkit/kipkit-website` |
 | [`../README.md`](../README.md) | Public front page of the repository: what Kipkit is, folders, how to try it, where to report | Living | When positioning, folders or reporting channels change |
@@ -60,6 +61,11 @@ Each fact lives in **one** document. Others link to it. This file says where eve
 | Website host, contact mailbox, cookies, analytics or any third-party script on kipkit.dev | Privacy policy in every file of `src/i18n/` in the private repository `kipkit/kipkit-website` (recipients, transfers outside the EU, retention) |
 | Positioning in `00-vision.md` | Hero, page titles and descriptions in every file of `src/i18n/` in the private repository `kipkit/kipkit-website`, then `pnpm og` there |
 | The Kipkit vs PWA table in `00-vision.md` | Comparison table in every file of `src/i18n/` in the private repository `kipkit/kipkit-website` |
+| The SDK, CLI, permissions, manifest, registry or MCP tools | Run `pnpm generate`: the matching `guide/reference/` page is rebuilt from the spec or source and CI fails when it is stale. Then update the hand-written page that teaches it (`guide/build/…`, `guide/concepts/…`, `guide/first-app.md`) |
+| User-visible launcher behaviour (install flow, review sheet, settings, updates, channels, sign-in) | `guide/install.md`, `guide/concepts/updates.md`, `guide/concepts/permissions.md` or `guide/faq.md`, whichever teaches it |
+| A sample app in `examples/`, or a new code in the public registry | `SAMPLE_CODES` in `packages/docs-site/scripts/generate.ts`, then `pnpm generate` |
+| A new guide page or section | Front matter (`title`, `section`, `order`, `description`) in the page; sections are listed in `packages/docs-site/src/site.ts` |
+| Where the guide is hosted (docs.kipkit.dev, GitHub Pages) | Privacy policy in every file of `src/i18n/` in the private repository `kipkit/kipkit-website` |
 | Anything | `STATUS.md` when closing the session |
 
 ## Prior study

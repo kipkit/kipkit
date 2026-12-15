@@ -48,7 +48,7 @@ A task is done only if:
 - [ ] It meets the relevant spec (or the spec was updated in the same change).
 - [ ] Strict types and linter pass.
 - [ ] Affected contract and `SEC-*` tests pass; E2E smoke tests pass if a critical flow was touched.
-- [ ] Documentation updated per the "If you change X → update Y" table.
+- [ ] Documentation updated per the "If you change X → update Y" table, **including the user guide** (`docs/guide/`, published at https://docs.kipkit.dev): run `pnpm generate` for the reference pages and update the hand-written page that teaches the change.
 - [ ] `docs/STATUS.md` and `CHANGELOG.md` updated.
 - [ ] No secrets, debug `console.log` or TODOs without an issue.
 
@@ -75,7 +75,8 @@ fixtures/
 skills/kipkit-app-builder/  Skill for AIs that build apps
 brand/             Logo geometry and generator (master SVG + Android icons)
 scripts/           Repo tooling (Android release build)
-docs/              Documentation (see docs/README.md)
+docs/              Documentation (see docs/README.md); docs/guide/ is the public user guide
+                   (the guide is built by packages/docs-site and deployed to docs.kipkit.dev)
 ```
 
 ## Commands
@@ -89,7 +90,8 @@ docs/              Documentation (see docs/README.md)
 | Format | `pnpm format` |
 | Contract and security tests (TS) | `pnpm test` |
 | Build TS packages | `pnpm build` (none yet: TS runs from source, ADR 0009) |
-| Regenerate types from schemas | `pnpm generate` |
+| Regenerate types, guide reference pages and remote MCP content | `pnpm generate` |
+| Build / preview the docs site | `pnpm docs:build` · `pnpm docs:serve` (http://127.0.0.1:4173) |
 | Remote MCP server: run locally / deploy | `pnpm --filter @kipkit/mcp-remote run dev` · `… run deploy` (needs `wrangler login`); `pnpm generate` refreshes its prompts and docs |
 | Rebuild contract fixtures | `pnpm fixtures` |
 | Run the CLI from the repo | `pnpm kipkit <command>` |
