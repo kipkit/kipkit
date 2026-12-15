@@ -1,6 +1,6 @@
 # Android launcher
 
-**Status:** Draft · **Version:** 1.12 · **Last updated:** 2026-12-15
+**Status:** Draft · **Version:** 1.13 · **Last updated:** 2026-12-15
 **Depends on:** all specs in `docs/specs/`, [`../02-security.md`](../02-security.md)
 
 > **Review sheet** in other documents means the install review step: today it is the app's own full screen page in its *Install?* state ([App page](#app-page)), not a pop-up. Every security check that was tied to the sheet (fingerprint, registry, permissions and addresses shown before anything is downloaded) lives on that page.
@@ -178,7 +178,7 @@ Normative behaviour of the scripts is in [`sdk-api.md`](sdk-api.md#background-ta
 
 ## First run
 
-The first time the launcher opens (the `onboarding_seen` preference is not set), it shows a full-screen introduction instead of the empty home screen, in plain English: what Kipkit is (small apps, offline, only the access you allow), how to add an app (a code, a link or a QR code, with *Enter a code* and *Scan QR*), and the **sample apps**: the catalog of the default registry ([registry protocol](registry-protocol.md#appsjson-catalog)), each with *Install* (the app page asks "Install?" as usual) or *Open* when it is already installed. Release builds point at the public registry, so the samples are the ones on https://apps.kipkit.dev; with no default registry the screen says so, and a failed load offers *Try again*. *Get started*, the back button, scanning a QR code or finishing any install sets the preference, so it shows once. *Show the introduction* in Settings opens it again. Launchers updated from an earlier version show it once too.
+The first time the launcher opens (the `onboarding_seen` preference is not set), it shows a full-screen introduction instead of the empty home screen, in plain words, in the phone's language: what Kipkit is (small apps, offline, only the access you allow), how to add an app (a code, a link or a QR code, with *Enter a code* and *Scan QR*), and the **sample apps**: the catalog of the default registry ([registry protocol](registry-protocol.md#appsjson-catalog)), each with *Install* (the app page asks "Install?" as usual) or *Open* when it is already installed. Release builds point at the public registry, so the samples are the ones on https://apps.kipkit.dev; with no default registry the screen says so, and a failed load offers *Try again*. *Get started*, the back button, scanning a QR code or finishing any install sets the preference, so it shows once. *Show the introduction* in Settings opens it again. Launchers updated from an earlier version show it once too.
 
 ## Developer mode
 
@@ -230,7 +230,7 @@ Every app has its own full screen page, installed or not. It is built from one m
 - **What it does:** the manifest `description`, when there is one.
 - **What it can do:** one line per declared permission, in plain words with an icon ([`permissions.md`](permissions.md#catalog) lists the texts); unknown permissions show their own name so nothing is hidden; none shows "It needs nothing special."
 - **Connects to:** the exact `network.connect` patterns as declared (wildcards get "Any subdomain of {domain}"), "Devices on your home network" with `network.lan`, or "Doesn't connect to the internet"; always followed by "Kipkit blocks any other address." (or "…every address."). For an installed app the list is what the phone stored (`network_rules`), so it is what is enforced.
-- **Where it comes from:** registry host, author key fingerprint, and that it runs inside Kipkit.
+- **Where it comes from:** before installing (and when an update is offered) the registry host, the author key fingerprint (small print, labelled *Author key*) and that it runs inside Kipkit stay on the page: the author and the fingerprint must be seen before anything is installed ([`../02-security.md`](../02-security.md)). Once the app is installed they fold into a small *Details* section, collapsed by default.
 - **Buttons (bottom bar):** not installed: *Not now* / *Install* (*Update*); installed: *Open* and *Share*. Installed apps also list *Add to home screen* (when the home launcher can pin), *Clear saved data* and *Uninstall* (both ask first; uninstall returns to the previous screen).
 - **Share:** `Intent.ACTION_SEND`, `text/plain`, `Intent.createChooser`, text = app name plus the install link `https://{registry host}/i/{CODE}` (the share icon of the top bar in the *Install?* state, the *Share* button for installed apps, *Share* in the tile menu). Hidden when there is no public link: apps installed from a file, `http` registries and loopback hosts.
 - **Reached from:** Find apps (installed apps), the Home tile menu (*About this app*), install links, codes and QR codes.
@@ -246,8 +246,16 @@ A wordmark and a *Settings* gear on top, the grid of apps (tap to open, press an
 - **Contrast:** every text pair of both palettes is checked for WCAG AA (4.5:1) in `ThemeContrastTest`.
 - **Mode:** follows the phone; *Settings → Look* offers *Same as the phone* / *Light* / *Dark* (stored in `kipkit_ui` preferences). System bar icons follow the mode.
 - **Touch and text:** every tap target is at least 48 dp; text is in `sp` and screens scroll, so large font sizes work (checked at 1.5×).
-- **Language:** the launcher's own texts are English only today (no `strings.xml` translations exist); they are plain short sentences without technical words, ready to be moved to resources.
+- **Language:** the launcher follows the phone's language, in six languages ([Languages](#languages)); the texts are plain short sentences without technical words.
+- **QR scanner:** the camera fills the screen, dimmed around a square frame with yellow corners; the title and a close button sit on top and a hint at the bottom. Without the camera permission it is a normal page (tile mark, a sentence, *Allow camera*).
 - **The one flourish:** the tile mark (a block of tiles with one pulled out and a yellow spark), as in the app icon.
+
+## Languages
+
+- **Supported:** English (default), Spanish (Spain, informal *tú*), Portuguese (neutral between Portugal and Brazil), French (*vous*), German (*du*) and Italian (*tu*): the languages of the website. The launcher follows the phone. On Android 13+ Kipkit also appears in the system's *App languages* list (`res/xml/locales_config.xml`, `android:localeConfig`) and *Settings → Language* opens that screen (`Settings.ACTION_APP_LOCALE_SETTINGS`); below Android 13 the row is hidden and the phone's language applies. Any other language falls back to English.
+- **Where the texts are:** every user-facing sentence is a string resource (`res/values/strings.xml`, translations in `values-es`, `-pt`, `-fr`, `-de`, `-it`). Sentences are whole, with `%1$s` placeholders and never built by concatenation; counts use `plurals`. Code without a `Context` (the view model, install checks, catalogs) returns a `UiText` (`Res`, `Plural` or `Raw`) and the screen resolves it, so logic is tested on resource ids and arguments and a language change shows at once. Text built outside the UI (the *Background task stopped* notice) goes through `Context.getString` when it is shown.
+- **Not translated:** the brand name, text that comes from an app or a registry (names, descriptions, catalog entries, an app's own notifications), technical details (`E_*` codes, hosts, author key fingerprints) and the system's own dialogs.
+- **Meaning is normative:** the permission lines ([`permissions.md`](permissions.md#catalog)), "Kipkit blocks any other address.", the install question and its detail, the failure for an update signed by another author (`E_KEY_MISMATCH`) and the confirmations that delete data must say the same in every language: a translation never softens or drops a warning. Every language has the same keys: `lintDebug` fails on `MissingTranslation` and `ExtraTranslation`.
 
 ## Links
 
