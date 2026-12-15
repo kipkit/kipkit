@@ -10,6 +10,7 @@ class InstallReview(
     val version: String,
     val authorName: String,
     val authorFingerprint: String,
+    val description: String?,
     val sizeBytes: Long,
     val permissions: List<String>,
     val networkHosts: List<String>,

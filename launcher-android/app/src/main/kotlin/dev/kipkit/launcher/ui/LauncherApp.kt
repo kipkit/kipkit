@@ -2,16 +2,18 @@ package dev.kipkit.launcher.ui
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -19,9 +21,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kipkit.launcher.BuildConfig
 import dev.kipkit.launcher.LauncherViewModel
+import dev.kipkit.launcher.install.AppPageModel
+import dev.kipkit.launcher.install.InstallReview
 import dev.kipkit.launcher.install.InstallState
-import dev.kipkit.launcher.install.InstallTile
-import dev.kipkit.launcher.install.TilePhase
+import dev.kipkit.launcher.install.appPageOf
+import dev.kipkit.launcher.install.isAlreadyInstalled
 import dev.kipkit.launcher.openApp
 import dev.kipkit.launcher.selfupdate.LauncherUpdateState
 import dev.kipkit.launcher.storage.StoredApp
@@ -32,6 +36,9 @@ private enum class Screen {
     Settings,
     Library,
     Scan,
+
+    /** The page of an app that is on the phone. */
+    App,
 }
 
 private enum class Confirmation {
@@ -42,33 +49,44 @@ private enum class Confirmation {
 @Composable
 fun LauncherApp(viewModel: LauncherViewModel) {
     var screen by rememberSaveable { mutableStateOf(if (viewModel.isOnboardingSeen) Screen.Home else Screen.Onboarding) }
+    var pageAppId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pageFrom by rememberSaveable { mutableStateOf(Screen.Home) }
     var isAddOpen by rememberSaveable { mutableStateOf(false) }
+    var pending by rememberSaveable { mutableStateOf<Pair<Confirmation, String>?>(null) }
     val installState by viewModel.installState.collectAsStateWithLifecycle()
+    val apps by viewModel.apps.collectAsStateWithLifecycle()
     val closeOnboarding = {
         viewModel.finishOnboarding()
         screen = Screen.Home
     }
-    BackHandler(enabled = screen != Screen.Home) { if (screen == Screen.Onboarding) closeOnboarding() else screen = Screen.Home }
+    val openPage = { appId: String ->
+        pageFrom = if (screen == Screen.App) pageFrom else screen
+        pageAppId = appId
+        screen = Screen.App
+    }
+    BackHandler(enabled = screen != Screen.Home) {
+        when (screen) {
+            Screen.Onboarding -> closeOnboarding()
+            Screen.App -> screen = pageFrom
+            else -> screen = Screen.Home
+        }
+    }
     when (screen) {
         Screen.Onboarding ->
-            Onboarding(
-                viewModel,
-                onAdd = { isAddOpen = true },
-                onScan = {
-                    viewModel.finishOnboarding()
-                    screen = Screen.Scan
-                },
-                onDone = closeOnboarding,
-            )
+            Onboarding(viewModel, onAdd = { isAddOpen = true }, onScan = {
+                viewModel.finishOnboarding()
+                screen = Screen.Scan
+            }, onOpenInstalled = openPage, onDone = closeOnboarding)
         Screen.Home ->
             Home(
                 viewModel,
-                installState,
                 onSettings = { screen = Screen.Settings },
                 onLibrary = { screen = Screen.Library },
                 onAdd = { isAddOpen = true },
+                onInfo = { openPage(it.id) },
+                onConfirm = { action, app -> pending = action to app.id },
             )
-        Screen.Library -> Library(viewModel, onBack = { screen = Screen.Home })
+        Screen.Library -> Library(viewModel, onBack = { screen = Screen.Home }, onOpenInstalled = openPage)
         Screen.Settings -> Settings(viewModel, onBack = { screen = Screen.Home }, onIntro = { screen = Screen.Onboarding })
         Screen.Scan ->
             QrScannerScreen(
@@ -77,6 +95,13 @@ fun LauncherApp(viewModel: LauncherViewModel) {
                     viewModel.submit(it)
                 },
                 onClose = { screen = Screen.Home },
+            )
+        Screen.App ->
+            InstalledAppPage(
+                viewModel,
+                appId = pageAppId,
+                onBack = { screen = pageFrom },
+                onConfirm = { action, app -> pending = action to app.id },
             )
     }
     if (isAddOpen) {
@@ -92,7 +117,36 @@ fun LauncherApp(viewModel: LauncherViewModel) {
             onDismiss = { isAddOpen = false },
         )
     }
-    InstallOverlay(installState, viewModel)
+    pending?.let { (action, appId) ->
+        val app = apps.orEmpty().firstOrNull { it.id == appId }
+        if (app == null) {
+            pending = null
+        } else {
+            ConfirmDialog(
+                action = action,
+                app = app,
+                onConfirm = {
+                    if (action == Confirmation.Uninstall) {
+                        viewModel.uninstall(appId)
+                        if (screen == Screen.App) screen = pageFrom
+                    } else {
+                        viewModel.clearData(appId)
+                    }
+                    pending = null
+                },
+                onDismiss = { pending = null },
+            )
+        }
+    }
+    InstallOverlay(
+        installState,
+        viewModel,
+        onShowInstalled = {
+            viewModel.dismissInstall()
+            openPage(it)
+        },
+        onInstalled = { screen = Screen.Home },
+    )
     // An app was added: the introduction has done its job even if the user never taps "Get started".
     LaunchedEffect(installState is InstallState.Installed) { if (installState is InstallState.Installed) viewModel.finishOnboarding() }
 }
@@ -100,31 +154,27 @@ fun LauncherApp(viewModel: LauncherViewModel) {
 @Composable
 private fun Home(
     viewModel: LauncherViewModel,
-    installState: InstallState,
     onSettings: () -> Unit,
     onLibrary: () -> Unit,
     onAdd: () -> Unit,
+    onInfo: (StoredApp) -> Unit,
+    onConfirm: (Confirmation, StoredApp) -> Unit,
 ) {
     val context = LocalContext.current
     val apps by viewModel.apps.collectAsStateWithLifecycle()
-    val installTile by viewModel.installTile.collectAsStateWithLifecycle()
+    val justInstalled by viewModel.justInstalled.collectAsStateWithLifecycle()
     val updates by viewModel.updatesAwaitingConsent.collectAsStateWithLifecycle()
     val launcherUpdate by viewModel.launcherUpdate.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val canPin = remember { viewModel.isPinSupported }
-    var pending by rememberSaveable { mutableStateOf<Pair<Confirmation, String>?>(null) }
-    var isCancelOpen by rememberSaveable { mutableStateOf(false) }
-    val addToHomeScreen = { app: StoredApp ->
-        if (!viewModel.addToHomeScreen(app)) Toast.makeText(context, "Could not add the shortcut", Toast.LENGTH_SHORT).show()
-    }
     HomeScreen(
         apps = apps,
         updates = updates,
         launcherUpdate = launcherUpdate,
-        installTile = installTile,
-        isResolving = installState is InstallState.Resolving,
+        justInstalled = justInstalled,
         iconFileOf = viewModel::iconFile,
         canPin = canPin,
+        canShare = { viewModel.shareLinkOf(it) != null },
         snackbarHostState = snackbarHostState,
         actions =
             HomeActions(
@@ -132,11 +182,12 @@ private fun Home(
                 onSettings = onSettings,
                 onLibrary = onLibrary,
                 onOpen = { openApp(context, it.id) },
-                onAddToHomeScreen = addToHomeScreen,
-                onClearData = { pending = Confirmation.ClearData to it.id },
-                onUninstall = { pending = Confirmation.Uninstall to it.id },
+                onInfo = onInfo,
+                onShare = { app -> viewModel.shareLinkOf(app)?.let { shareApp(context, app.name, it) } },
+                onAddToHomeScreen = { addToHomeScreen(context, viewModel, it) },
+                onClearData = { onConfirm(Confirmation.ClearData, it) },
+                onUninstall = { onConfirm(Confirmation.Uninstall, it) },
                 onUpdate = viewModel::reviewUpdate,
-                onCancelInstall = { isCancelOpen = true },
                 onTileAnimationEnd = viewModel::finishTileAnimation,
                 onInstallLauncherUpdate = viewModel::installLauncherUpdate,
                 onDismissLauncherNotice = viewModel::dismissLauncherNotice,
@@ -148,57 +199,55 @@ private fun Home(
         snackbarHostState.showSnackbar("Kipkit was not updated: $launcherFailure", duration = SnackbarDuration.Long)
         viewModel.dismissLauncherNotice()
     }
-    val installed = installTile?.takeIf { it.phase == TilePhase.Done && !it.isUpdate }
-    var offer by remember { mutableStateOf<InstallTile?>(null) }
-    LaunchedEffect(installed?.appId) { if (installed != null) offer = installed }
-    LaunchedEffect(offer) {
-        val offered = offer ?: return@LaunchedEffect
-        val action = if (canPin) "Add to home screen" else null
-        val result = snackbarHostState.showSnackbar("${offered.name} installed", action, duration = SnackbarDuration.Long)
-        if (result == SnackbarResult.ActionPerformed) apps.orEmpty().firstOrNull { it.id == offered.appId }?.let(addToHomeScreen)
-        offer = null
-    }
-    val downloading = installTile?.takeIf { it.phase == TilePhase.Downloading }
-    if (downloading != null && isCancelOpen) {
-        CancelInstallDialog(
-            name = downloading.name,
-            onConfirm = {
-                isCancelOpen = false
-                viewModel.cancelInstall()
-            },
-            onDismiss = { isCancelOpen = false },
-        )
-    }
-    pending?.let { (action, appId) ->
-        val app = apps.orEmpty().firstOrNull { it.id == appId }
-        if (app == null) {
-            pending = null
-        } else {
-            ConfirmDialog(
-                action = action,
-                app = app,
-                onConfirm = {
-                    if (action == Confirmation.Uninstall) viewModel.uninstall(appId) else viewModel.clearData(appId)
-                    pending = null
-                },
-                onDismiss = { pending = null },
-            )
-        }
+    val installed = apps.orEmpty().firstOrNull { it.id == justInstalled }
+    LaunchedEffect(installed?.id) {
+        val app = installed ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar("${app.name} is ready", "Open", duration = SnackbarDuration.Short)
+        if (result == SnackbarResult.ActionPerformed) openApp(context, app.id)
     }
 }
 
-@Composable
-private fun CancelInstallDialog(
-    name: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
+private fun addToHomeScreen(
+    context: android.content.Context,
+    viewModel: LauncherViewModel,
+    app: StoredApp,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Cancel installing $name?") },
-        text = { Text("The download stops and nothing is kept on this device.") },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Cancel install") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep installing") } },
+    if (!viewModel.addToHomeScreen(app)) Toast.makeText(context, "Could not add the shortcut", Toast.LENGTH_SHORT).show()
+}
+
+/** The page of an app that is on the phone: what is stored first, then the registry's description and author when they arrive. */
+@Composable
+private fun InstalledAppPage(
+    viewModel: LauncherViewModel,
+    appId: String?,
+    onBack: () -> Unit,
+    onConfirm: (Confirmation, StoredApp) -> Unit,
+) {
+    val context = LocalContext.current
+    val apps by viewModel.apps.collectAsStateWithLifecycle()
+    val app = apps.orEmpty().firstOrNull { it.id == appId }
+    // Uninstalled from here (or from elsewhere): there is no page left to show.
+    LaunchedEffect(apps != null && app == null) { if (apps != null && app == null) onBack() }
+    if (app == null) return
+    val model by produceState<AppPageModel?>(null, app.id, app.version) {
+        val local = viewModel.localPage(app)
+        value = local
+        value = viewModel.describedPage(app) ?: local
+    }
+    val shown = model ?: return
+    AppPage(
+        model = shown,
+        iconFile = viewModel.iconFile(app),
+        progress = InstallProgress.Idle,
+        actions =
+            AppPageActions(
+                onBack = onBack,
+                onOpen = { openApp(context, app.id) },
+                onShare = { shown.shareLink?.let { shareApp(context, app.name, it) } },
+                onAddToHomeScreen = if (viewModel.isPinSupported) ({ addToHomeScreen(context, viewModel, app) }) else null,
+                onClearData = { onConfirm(Confirmation.ClearData, app) },
+                onUninstall = { onConfirm(Confirmation.Uninstall, app) },
+            ),
     )
 }
 
@@ -212,7 +261,8 @@ private fun ConfirmDialog(
     val isUninstall = action == Confirmation.Uninstall
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isUninstall) "Uninstall ${app.name}?" else "Clear data of ${app.name}?") },
+        containerColor = kipkit.surface,
+        title = { Text(if (isUninstall) "Uninstall ${app.name}?" else "Clear data of ${app.name}?", color = kipkit.ink) },
         text = {
             Text(
                 if (isUninstall) {
@@ -220,10 +270,11 @@ private fun ConfirmDialog(
                 } else {
                     "Everything ${app.name} saved on this device will be deleted. The app stays installed. This cannot be undone."
                 },
+                color = kipkit.muted,
             )
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(if (isUninstall) "Uninstall" else "Clear data") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { QuietButton(if (isUninstall) "Uninstall" else "Clear data", onConfirm) },
+        dismissButton = { QuietButton("Cancel", onDismiss) },
     )
 }
 
@@ -232,6 +283,7 @@ private fun Onboarding(
     viewModel: LauncherViewModel,
     onAdd: () -> Unit,
     onScan: () -> Unit,
+    onOpenInstalled: (String) -> Unit,
     onDone: () -> Unit,
 ) {
     val shelves by viewModel.shelves.collectAsStateWithLifecycle()
@@ -247,6 +299,7 @@ private fun Onboarding(
                 onAdd = onAdd,
                 onScan = onScan,
                 onInstall = viewModel::installFromLibrary,
+                onOpenInstalled = onOpenInstalled,
                 onRetry = viewModel::loadLibrary,
                 onDone = onDone,
             ),
@@ -257,6 +310,7 @@ private fun Onboarding(
 private fun Library(
     viewModel: LauncherViewModel,
     onBack: () -> Unit,
+    onOpenInstalled: (String) -> Unit,
 ) {
     val removed by viewModel.removedApps.collectAsStateWithLifecycle()
     val shelves by viewModel.shelves.collectAsStateWithLifecycle()
@@ -271,6 +325,7 @@ private fun Library(
         actions =
             LibraryActions(
                 onInstall = viewModel::installFromLibrary,
+                onOpenInstalled = onOpenInstalled,
                 onForget = viewModel::forget,
                 onRetry = viewModel::loadLibrary,
                 onBack = onBack,
@@ -287,9 +342,11 @@ private fun Settings(
     val defaultRegistry by viewModel.defaultRegistry.collectAsStateWithLifecycle()
     val developerMode by viewModel.developerMode.collectAsStateWithLifecycle()
     val channel by viewModel.launcherChannel.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     SettingsScreen(
         defaultRegistry = defaultRegistry,
         developerMode = developerMode,
+        themeMode = themeMode,
         updates =
             LauncherUpdateSettings(
                 version = BuildConfig.VERSION_NAME,
@@ -300,20 +357,83 @@ private fun Settings(
             ),
         onSaveRegistry = viewModel::saveDefaultRegistry,
         onDeveloperMode = viewModel::setDeveloperMode,
+        onThemeMode = viewModel::setThemeMode,
         onIntro = onIntro,
         onBack = onBack,
     )
 }
 
+/**
+ * The install flow, full screen above whatever is open: a lookup skeleton, then the app's page asking "Install X?",
+ * then the page again with a bar while it installs. A link to an app that is already here opens that app's page instead.
+ */
 @Composable
 private fun InstallOverlay(
     state: InstallState,
     viewModel: LauncherViewModel,
+    onShowInstalled: (appId: String) -> Unit,
+    onInstalled: () -> Unit,
 ) {
+    val context = LocalContext.current
     when (state) {
-        is InstallState.Reviewing -> ReviewSheet(state.review, onInstall = viewModel::confirmInstall, onCancel = viewModel::dismissInstall)
+        InstallState.Resolving -> {
+            BackHandler { viewModel.dismissInstall() }
+            AppPageLoading(onBack = viewModel::dismissInstall)
+        }
+        is InstallState.Reviewing -> {
+            if (isAlreadyInstalled(state.review)) {
+                LaunchedEffect(state.review.appId) { onShowInstalled(state.review.appId) }
+            } else {
+                BackHandler { viewModel.dismissInstall() }
+                ReviewPage(state.review, InstallProgress.Idle, viewModel, context)
+            }
+        }
+        is InstallState.Downloading -> {
+            BackHandler {}
+            ReviewPage(state.review, InstallProgress.Downloading, viewModel, context)
+        }
+        is InstallState.Verifying -> {
+            BackHandler {}
+            ReviewPage(state.review, InstallProgress.Placing, viewModel, context)
+        }
+        is InstallState.Installing -> {
+            BackHandler {}
+            ReviewPage(state.review, InstallProgress.Placing, viewModel, context)
+        }
         is InstallState.Failed -> FailureDialog(state.failure, onDismiss = viewModel::dismissInstall)
-        is InstallState.Installed -> LaunchedEffect(state) { viewModel.dismissInstall() }
-        else -> Unit
+        is InstallState.Installed ->
+            LaunchedEffect(state) {
+                viewModel.dismissInstall()
+                onInstalled()
+            }
+        InstallState.Idle -> Unit
+    }
+}
+
+@Composable
+private fun ReviewPage(
+    review: InstallReview,
+    progress: InstallProgress,
+    viewModel: LauncherViewModel,
+    context: android.content.Context,
+) {
+    val model = remember(review) { appPageOf(review) }
+    Box(
+        modifier =
+            androidx.compose.ui.Modifier
+                .fillMaxSize(),
+    ) {
+        AppPage(
+            model = model,
+            iconFile = null,
+            progress = progress,
+            actions =
+                AppPageActions(
+                    onBack = viewModel::dismissInstall,
+                    onInstall = viewModel::confirmInstall,
+                    onShare = { model.shareLink?.let { shareApp(context, model.name, it) } },
+                    onCancelInstall = viewModel::cancelInstall,
+                ),
+        )
     }
 }

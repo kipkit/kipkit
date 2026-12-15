@@ -1,21 +1,20 @@
 package dev.kipkit.launcher.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +28,7 @@ class OnboardingActions(
     val onAdd: () -> Unit,
     val onScan: () -> Unit,
     val onInstall: (base: String, code: String) -> Unit,
+    val onOpenInstalled: (appId: String) -> Unit,
     val onRetry: () -> Unit,
     val onDone: () -> Unit,
 )
@@ -44,42 +44,58 @@ fun OnboardingScreen(
     catalogIcon: suspend (String, CatalogEntry) -> ByteArray?,
     actions: OnboardingActions,
 ) {
-    Scaffold(
-        bottomBar = {
-            Button(
-                onClick = actions.onDone,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-            ) { Text("Get started") }
-        },
-    ) { contentPadding ->
+    Column(modifier = Modifier.fillMaxSize().background(kipkit.background)) {
         Column(
             modifier =
                 Modifier
-                    .fillMaxSize()
-                    .padding(contentPadding)
+                    .weight(1f)
+                    .statusBarsPadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(top = Space.l, bottom = Space.m),
+            verticalArrangement = Arrangement.spacedBy(Space.s),
         ) {
-            Column(modifier = Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Welcome to Kipkit", style = MaterialTheme.typography.headlineMedium)
+            Column(modifier = Modifier.padding(horizontal = Space.l), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+                TileMark(size = 96.dp)
+                Text("Welcome to Kipkit", style = MaterialTheme.typography.headlineMedium, color = kipkit.ink)
                 Text(
-                    "Kipkit runs small apps that you or an AI made. They install in seconds, work offline, " +
-                        "and can only do what you allow when you install them.",
+                    "Small apps for everyday things. They install in seconds, work without internet, " +
+                        "and can only do what you allow.",
                     style = MaterialTheme.typography.bodyLarge,
+                    color = kipkit.muted,
                 )
-                Text("Add an app", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+                Text(
+                    "Add an app",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = kipkit.ink,
+                    modifier = Modifier.padding(top = Space.s),
+                )
                 Text(
                     "Type a code (like 9ED6ZA), paste a link, or scan a QR code. Whoever made the app gives you one of them.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = kipkit.muted,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    Button(onClick = actions.onAdd, modifier = Modifier.weight(1f)) { Text("Enter a code") }
-                    OutlinedButton(onClick = actions.onScan, modifier = Modifier.weight(1f)) { Text("Scan QR") }
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.s), modifier = Modifier.fillMaxWidth()) {
+                    PrimaryButton("Enter a code", actions.onAdd, Modifier.weight(1f))
+                    SecondaryButton("Scan QR", actions.onScan, Modifier.weight(1f))
                 }
-                Text("Try a sample app", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+                Text(
+                    "Or try a sample",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = kipkit.ink,
+                    modifier = Modifier.padding(top = Space.s),
+                )
             }
             Samples(shelf, installedIds, catalogIcon, actions)
+        }
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(kipkit.background)
+                    .navigationBarsPadding()
+                    .padding(Space.m),
+        ) {
+            PrimaryButton("Get started", actions.onDone, Modifier.fillMaxWidth())
         }
     }
 }
@@ -91,27 +107,30 @@ private fun Samples(
     catalogIcon: suspend (String, CatalogEntry) -> ByteArray?,
     actions: OnboardingActions,
 ) {
-    val padding = Modifier.padding(horizontal = 24.dp)
+    val padding = Modifier.padding(horizontal = Space.l)
     when (val state = shelf?.state) {
         null ->
             Text(
-                "Sample apps appear here once a default registry is set in Settings.",
+                "Sample apps appear here when a list of apps is set in Settings.",
                 style = MaterialTheme.typography.bodyMedium,
+                color = kipkit.muted,
                 modifier = padding,
             )
         CatalogState.Loading ->
-            Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            Box(modifier = Modifier.fillMaxWidth().padding(Space.m), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = kipkit.primary)
+            }
         is CatalogState.Failed ->
             Column(modifier = padding) {
-                Text("Could not load the sample apps. Check your connection.", style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = actions.onRetry) { Text("Try again") }
+                Text(
+                    "Could not load the samples. Check your connection.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = kipkit.muted,
+                )
+                QuietButton("Try again", actions.onRetry)
             }
         is CatalogState.NoCatalog ->
-            Text(
-                "This registry does not list sample apps.",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = padding,
-            )
+            Text("There are no samples here.", style = MaterialTheme.typography.bodyMedium, color = kipkit.muted, modifier = padding)
         is CatalogState.Loaded ->
             state.entries.forEach { entry ->
                 CatalogRow(
@@ -119,7 +138,14 @@ private fun Samples(
                     entry = entry,
                     isInstalled = entry.id in installedIds,
                     catalogIcon = catalogIcon,
-                    actions = LibraryActions(actions.onInstall, onForget = {}, onRetry = actions.onRetry, onBack = {}),
+                    actions =
+                        LibraryActions(
+                            onInstall = actions.onInstall,
+                            onOpenInstalled = actions.onOpenInstalled,
+                            onForget = {},
+                            onRetry = actions.onRetry,
+                            onBack = {},
+                        ),
                 )
             }
     }

@@ -9,7 +9,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.kipkit.launcher.ui.KipkitTheme
@@ -30,7 +32,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
-            KipkitTheme {
+            val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+            KipkitTheme(themeMode) {
                 LauncherApp(viewModel)
             }
         }

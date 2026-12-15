@@ -30,6 +30,7 @@ import dev.kipkit.launcher.shortcut.AppShortcuts
 import dev.kipkit.launcher.storage.LauncherStorage
 import dev.kipkit.launcher.tasks.BackgroundTasks
 import dev.kipkit.launcher.tasks.TaskScheduling
+import dev.kipkit.launcher.ui.UiPreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -46,6 +47,7 @@ class AppContainer(
     private val application: Application,
 ) {
     val storage = LauncherStorage(application)
+    val uiPreferences = UiPreferences(application)
     private val directories = InstallDirectories(storage.apps.appsDirectory, application.cacheDir)
 
     val installer =

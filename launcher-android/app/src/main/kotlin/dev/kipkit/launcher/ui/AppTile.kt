@@ -1,288 +1,166 @@
 package dev.kipkit.launcher.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.kipkit.launcher.install.GridEntry
-import dev.kipkit.launcher.install.InstallTile
-import dev.kipkit.launcher.install.TilePhase
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import dev.kipkit.launcher.storage.StoredApp
 import java.io.File
 
 private val ICON_SIZE = 64.dp
-private val TILE_SIZE = 76.dp
-private val CANCEL_BADGE_SIZE = 22.dp
-private val CANCEL_CROSS_SIZE = 9.dp
 private val UPDATE_BADGE_SIZE = 14.dp
-private const val CROSS_STROKE_PX = 3f
-private const val UNFILLED_SCRIM_ALPHA = 0.7f
-private const val FILL_SMOOTHING_MILLIS = 300
-private const val SHIMMER_MILLIS = 1400
-private const val SHIMMER_ALPHA = 0.35f
-private const val POP_PEAK_SCALE = 1.15f
-private const val POP_RISE_MILLIS = 90
-private const val SHAKE_STEP_MILLIS = 55
-private const val FADE_OUT_MILLIS = 150
-private val SHAKE_OFFSETS_DP = listOf(-9f, 9f, -7f, 7f, -3f, 0f)
-private val GREYSCALE = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+private val SPARK_BADGE_SIZE = 24.dp
 
-private val InstallTile?.isGrey get() =
-    this != null &&
-        (phase == TilePhase.Downloading || phase == TilePhase.Working || phase == TilePhase.Failed)
+/** The whole "installed" moment: the tile settles into place while a yellow spark shows and fades. */
+private const val INSTALLED_MOMENT_MILLIS = 360
+private const val START_SCALE = 0.78f
+private val SETTLE = CubicBezierEasing(0.2f, 0.9f, 0.3f, 1.25f)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppTile(
-    entry: GridEntry,
-    iconFile: File?,
+    app: StoredApp,
+    iconFile: File,
     canPin: Boolean,
+    canShare: Boolean,
     /** A newer version that waits for consent, or `null`. */
     update: String?,
+    /** Just installed: play the short "installed" moment. */
+    isNew: Boolean,
     actions: HomeActions,
 ) {
-    val tile = entry.tile
-    val app = entry.app
     var isMenuOpen by remember { mutableStateOf(false) }
-    val motion = rememberTileMotion(tile, actions.onTileAnimationEnd)
-    val openable = app?.takeIf { !tile.isGrey }
-    val onClick: () -> Unit =
-        when {
-            openable != null -> {
-                { actions.onOpen(openable) }
-            }
-            tile?.phase == TilePhase.Downloading -> actions.onCancelInstall
-            else -> {
-                {}
-            }
-        }
+    val moment = rememberInstalledMoment(isNew, actions.onTileAnimationEnd)
     Box {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 8.dp)
+                    .padding(vertical = Space.xs)
                     .graphicsLayer {
-                        scaleX = motion.scale
-                        scaleY = motion.scale
-                        translationX = motion.shake.dp.toPx()
-                        alpha = motion.alpha
-                    }.combinedClickable(onClick = onClick, onLongClick = { if (openable != null) isMenuOpen = true }),
+                        scaleX = moment.scale
+                        scaleY = moment.scale
+                    }.clip(MaterialTheme.shapes.medium)
+                    .combinedClickable(onClick = { actions.onOpen(app) }, onLongClick = { isMenuOpen = true })
+                    .heightIn(min = Space.touch)
+                    .padding(vertical = Space.s),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(TILE_SIZE)) {
-                TileIcon(entry, iconFile)
-                if (tile?.phase == TilePhase.Downloading) CancelBadge()
-                if (update != null && tile == null) UpdateBadge()
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(ICON_SIZE + 8.dp)) {
+                IconImage(iconFile, app.name.take(1), ICON_SIZE)
+                if (moment.spark > 0f) SparkBadge(moment.spark)
+                if (update != null && !isNew) UpdateBadge()
             }
             Text(
-                text = entry.name,
+                text = app.name,
                 style = MaterialTheme.typography.labelMedium,
+                color = kipkit.ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier.padding(top = Space.xs),
             )
         }
-        if (app != null) {
-            DropdownMenu(expanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
-                MenuItem("Open", onDismiss = { isMenuOpen = false }) { actions.onOpen(app) }
-                if (update != null) MenuItem("Update to $update", onDismiss = { isMenuOpen = false }) { actions.onUpdate(app) }
-                if (canPin) MenuItem("Add to home screen", onDismiss = { isMenuOpen = false }) { actions.onAddToHomeScreen(app) }
-                MenuItem("Clear data", onDismiss = { isMenuOpen = false }) { actions.onClearData(app) }
-                MenuItem("Uninstall", onDismiss = { isMenuOpen = false }) { actions.onUninstall(app) }
-            }
+        DropdownMenu(expanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
+            MenuItem("Open", onDismiss = { isMenuOpen = false }) { actions.onOpen(app) }
+            MenuItem("About this app", onDismiss = { isMenuOpen = false }) { actions.onInfo(app) }
+            if (canShare) MenuItem("Share", onDismiss = { isMenuOpen = false }) { actions.onShare(app) }
+            if (update != null) MenuItem("Update to $update", onDismiss = { isMenuOpen = false }) { actions.onUpdate(app) }
+            if (canPin) MenuItem("Add to home screen", onDismiss = { isMenuOpen = false }) { actions.onAddToHomeScreen(app) }
+            MenuItem("Clear saved data", onDismiss = { isMenuOpen = false }) { actions.onClearData(app) }
+            MenuItem("Uninstall", onDismiss = { isMenuOpen = false }) { actions.onUninstall(app) }
         }
     }
 }
 
-/** What the tile animations currently apply to its layer. */
-private class TileMotion(
+private class InstalledMoment(
     val scale: Float,
-    val shake: Float,
-    val alpha: Float,
+    /** 0 when the spark is hidden, else its opacity. */
+    val spark: Float,
 )
 
-/** Pop when the install is done, shake and fade when it failed; both end with [onEnd]. No motion when animations are off. */
+/** Plays once when [isNew] turns on, in [INSTALLED_MOMENT_MILLIS]; with the system *remove animations* setting there is none. */
 @Composable
-private fun rememberTileMotion(
-    tile: InstallTile?,
+private fun rememberInstalledMoment(
+    isNew: Boolean,
     onEnd: () -> Unit,
-): TileMotion {
+): InstalledMoment {
     val animationsEnabled = rememberAnimationsEnabled()
-    val scale = remember { Animatable(1f) }
-    val shake = remember { Animatable(0f) }
-    val alpha = remember { Animatable(1f) }
-    val phase = tile?.phase
-    LaunchedEffect(phase) {
-        when {
-            phase != TilePhase.Done && phase != TilePhase.Failed -> Unit
-            !animationsEnabled -> onEnd()
-            phase == TilePhase.Done -> {
-                scale.animateTo(POP_PEAK_SCALE, tween(POP_RISE_MILLIS))
-                scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
-                onEnd()
-            }
-            else -> {
-                SHAKE_OFFSETS_DP.forEach { shake.animateTo(it, tween(SHAKE_STEP_MILLIS)) }
-                alpha.animateTo(0f, tween(FADE_OUT_MILLIS))
-                onEnd()
-            }
+    val progress = remember { Animatable(1f) }
+    LaunchedEffect(isNew) {
+        if (!isNew) return@LaunchedEffect
+        if (animationsEnabled) {
+            progress.snapTo(0f)
+            progress.animateTo(1f, tween(INSTALLED_MOMENT_MILLIS, easing = SETTLE))
         }
+        onEnd()
     }
-    return TileMotion(scale.value, shake.value, alpha.value)
+    val running = isNew && animationsEnabled && progress.value < 1f
+    val scale = if (running) START_SCALE + (1f - START_SCALE) * progress.value else 1f
+    val spark = if (running) (1f - progress.value * progress.value).coerceIn(0.15f, 1f) else 0f
+    return InstalledMoment(scale, spark)
 }
 
 @Composable
-private fun TileIcon(
-    entry: GridEntry,
-    iconFile: File?,
-) {
-    val tile = entry.tile
-    val bitmap = rememberIcon(tile?.icon, iconFile)
-    val shape = RoundedCornerShape(ICON_SIZE / 4)
-    Box(modifier = Modifier.size(ICON_SIZE).clip(shape)) {
-        val greyscale = if (tile.isGrey) Modifier.graphicsLayer { colorFilter = GREYSCALE } else Modifier
-        IconBox(bitmap, entry.name.take(1), ICON_SIZE, greyscale)
-        when (tile?.phase) {
-            TilePhase.Downloading -> Unfilled(tile.fraction)
-            TilePhase.Working -> if (rememberAnimationsEnabled()) Shimmer()
-            else -> Unit
-        }
-    }
-}
-
-/** Decodes from [bytes] (the registry icon) or [file] (the stored one); keeps showing the last icon while the other loads. */
-@Composable
-private fun rememberIcon(
-    bytes: ByteArray?,
-    file: File?,
-): ImageBitmap? =
-    produceState<ImageBitmap?>(initialValue = null, bytes, file) {
-        val decoded =
-            withContext(Dispatchers.IO) {
-                bytes?.let(::decodeIcon) ?: file?.takeIf { it.isFile }?.let { decodeIcon(it.readBytes()) }
-            }
-        if (decoded != null) value = decoded
-    }.value
-
-/** Veils the part of the grey icon the download has not reached yet; the veil sinks as bytes arrive. */
-@Composable
-private fun Unfilled(fraction: Float) {
-    val filled by animateFloatAsState(fraction, tween(FILL_SMOOTHING_MILLIS, easing = LinearEasing), label = "download fill")
-    Box(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(1f - filled)
-                    .align(Alignment.TopStart)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = UNFILLED_SCRIM_ALPHA)),
-        )
-    }
-}
-
-@Composable
-private fun Shimmer() {
-    val sweep by rememberInfiniteTransition(label = "shimmer").animateFloat(
-        initialValue = -0.5f,
-        targetValue = 1.5f,
-        animationSpec = infiniteRepeatable(tween(SHIMMER_MILLIS, easing = LinearEasing), RepeatMode.Restart),
-        label = "shimmer sweep",
-    )
-    Box(
-        modifier =
-            Modifier.fillMaxSize().drawBehind {
-                val centre = size.width * sweep
-                val band = size.width * 0.5f
-                drawRect(
-                    Brush.horizontalGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = SHIMMER_ALPHA), Color.Transparent),
-                        startX = centre - band,
-                        endX = centre + band,
-                    ),
-                    topLeft = Offset.Zero,
-                )
-            },
-    )
-}
-
-@Composable
-private fun BoxScope.CancelBadge() {
+private fun BoxScope.SparkBadge(alpha: Float) {
     Box(
         contentAlignment = Alignment.Center,
         modifier =
             Modifier
                 .align(Alignment.TopEnd)
-                .size(CANCEL_BADGE_SIZE)
+                .size(SPARK_BADGE_SIZE)
+                .graphicsLayer { this.alpha = alpha }
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.inverseSurface),
+                .background(kipkit.spark),
     ) {
-        val stroke = MaterialTheme.colorScheme.inverseOnSurface
-        Canvas(Modifier.size(CANCEL_CROSS_SIZE)) {
-            drawLine(stroke, Offset.Zero, Offset(size.width, size.height), strokeWidth = CROSS_STROKE_PX)
-            drawLine(stroke, Offset(size.width, 0f), Offset(0f, size.height), strokeWidth = CROSS_STROKE_PX)
-        }
+        Icon(Icons.Default.Check, contentDescription = null, tint = Brand.ink, modifier = Modifier.size(16.dp))
     }
 }
 
-/** A dot on the icon: a newer version waits for the user to review it (long press → Update). */
+/** A dot on the icon: a newer version waits for the user to review it (long press, then Update). */
 @Composable
 private fun BoxScope.UpdateBadge() {
     Box(
         modifier =
             Modifier
                 .align(Alignment.TopEnd)
-                .size(UPDATE_BADGE_SIZE)
+                .size(UPDATE_BADGE_SIZE + 4.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-    )
+                .background(kipkit.background),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(modifier = Modifier.size(UPDATE_BADGE_SIZE).clip(CircleShape).background(kipkit.primary))
+    }
 }
 
 @Composable
@@ -292,7 +170,8 @@ private fun MenuItem(
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
-        text = { Text(label) },
+        text = { Text(label, style = MaterialTheme.typography.bodyLarge) },
+        modifier = Modifier.heightIn(min = Space.touch),
         onClick = {
             onDismiss()
             onClick()

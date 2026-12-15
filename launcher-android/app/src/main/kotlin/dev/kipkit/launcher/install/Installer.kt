@@ -160,6 +160,32 @@ class Installer(
         }
     }
 
+    /**
+     * What the registry says about an installed [app] now (description, author, size), for its page. Changes no state and
+     * returns `null` when the registry cannot be reached: the page then shows what is stored on this phone.
+     */
+    suspend fun describe(app: StoredApp): InstallReview? {
+        val base = app.registryBase
+        val code = app.code
+        if (app.source != AppSource.REGISTRY || base == null || code == null) return null
+        return withContext(io) {
+            try {
+                val client = clientFor(settings.isDeveloperMode())
+                val offered = (client.fetchApp(base, code) as? RegistryResult.Success)?.value
+                val registry = (client.fetchRegistry(base) as? RegistryResult.Success)?.value
+                if (offered == null || offered.manifest.id != app.id) {
+                    null
+                } else {
+                    reviewOf(RegistryReference(base, code), registry?.name ?: base, offered, null, app)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
     private suspend fun checkAndUpdate(
         app: StoredApp,
         reference: RegistryReference,
@@ -228,6 +254,7 @@ class Installer(
             version = app.manifest.version,
             authorName = app.manifest.author.name,
             authorFingerprint = authorFingerprint(app.signature.publicKey),
+            description = app.manifest.description,
             sizeBytes = app.size,
             permissions = app.manifest.permissions,
             networkHosts = app.manifest.network.connect,

@@ -8,7 +8,6 @@ import dev.kipkit.launcher.storage.StoredApp
 import dev.kipkit.launcher.storage.TaskRule
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -150,18 +149,5 @@ class SupportTest {
         assertEquals(listOf("image_cache"), cacheDirectory.list().orEmpty().toList())
         assertEquals(listOf(appLabel("a.b")), appsDirectory.list().orEmpty().toList())
         assertEquals(listOf("2.0.0"), File(appsDirectory, appLabel("a.b")).list().orEmpty().toList())
-    }
-
-    @Test
-    fun `network text puts wildcard patterns in plain words and warns about the local network`() {
-        assertEquals(
-            listOf(
-                "Connect to: api.example.com",
-                "Connect to: atlassian.net and its subdomains",
-                "Connect to devices on your local network",
-            ),
-            describeNetwork(listOf("api.example.com", "*.atlassian.net"), allowsLocalNetwork = true),
-        )
-        assertFalse(describeNetwork(emptyList(), allowsLocalNetwork = false).isNotEmpty())
     }
 }

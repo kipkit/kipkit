@@ -4,15 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,9 +22,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.ImeAction
 import kotlinx.coroutines.launch
 
+/** Asks for the code or link of an app. The one place the word "link" and "code" are explained. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddAppSheet(
@@ -34,38 +36,53 @@ fun AddAppSheet(
     var input by rememberSaveable { mutableStateOf("") }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = kipkit.background) {
         Column(
-            modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = Space.l).padding(bottom = Space.l).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(Space.m),
         ) {
-            Text("Add app", style = MaterialTheme.typography.titleLarge)
+            Text("Add an app", style = MaterialTheme.typography.titleLarge, color = kipkit.ink)
+            Text(
+                "Type the code you were given, or paste the link.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = kipkit.muted,
+            )
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
                 label = { Text("Code or link") },
-                supportingText = { Text("K7Q-2XM, K7Q2XM@host, or a link") },
+                supportingText = { Text("For example K7Q-2XM") },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { if (input.isNotBlank()) onSubmit(input) }),
+                colors =
+                    OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = kipkit.primary,
+                        unfocusedBorderColor = kipkit.line,
+                        focusedTextColor = kipkit.ink,
+                        unfocusedTextColor = kipkit.ink,
+                        focusedLabelColor = kipkit.primary,
+                        unfocusedLabelColor = kipkit.muted,
+                        cursorColor = kipkit.primary,
+                    ),
                 modifier = Modifier.fillMaxWidth(),
                 trailingIcon = {
-                    TextButton(
-                        onClick = {
-                            scope.launch {
-                                val text =
-                                    clipboard
-                                        .getClipEntry()
-                                        ?.clipData
-                                        ?.getItemAt(0)
-                                        ?.text
-                                if (text != null) input = text.toString()
-                            }
-                        },
-                    ) { Text("Paste") }
+                    QuietButton("Paste", onClick = {
+                        scope.launch {
+                            val text =
+                                clipboard
+                                    .getClipEntry()
+                                    ?.clipData
+                                    ?.getItemAt(0)
+                                    ?.text
+                            if (text != null) input = text.toString()
+                        }
+                    })
                 },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = onScan, modifier = Modifier.weight(1f)) { Text("Scan QR") }
-                Button(onClick = { onSubmit(input) }, enabled = input.isNotBlank(), modifier = Modifier.weight(1f)) { Text("Continue") }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s), modifier = Modifier.fillMaxWidth()) {
+                SecondaryButton("Scan QR", onScan, Modifier.weight(1f))
+                PrimaryButton("Continue", { onSubmit(input) }, Modifier.weight(1f), enabled = input.isNotBlank())
             }
         }
     }

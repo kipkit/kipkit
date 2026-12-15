@@ -8,20 +8,23 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.kipkit.launcher.coreregistry.CatalogEntry
 import dev.kipkit.launcher.coreregistry.RegistryResult
 import dev.kipkit.launcher.coreregistry.parseRegistryBase
+import dev.kipkit.launcher.install.AppPageModel
 import dev.kipkit.launcher.install.InstallReview
 import dev.kipkit.launcher.install.InstallState
-import dev.kipkit.launcher.install.InstallTile
-import dev.kipkit.launcher.install.TilePhase
+import dev.kipkit.launcher.install.appPageOf
+import dev.kipkit.launcher.install.authorFingerprint
 import dev.kipkit.launcher.install.describeFailure
-import dev.kipkit.launcher.install.nextTile
+import dev.kipkit.launcher.install.shareLink
 import dev.kipkit.launcher.library.CatalogState
 import dev.kipkit.launcher.library.RegistryShelf
 import dev.kipkit.launcher.library.registriesToBrowse
 import dev.kipkit.launcher.selfupdate.LauncherUpdateState
 import dev.kipkit.launcher.selfupdate.ReleaseChannel
 import dev.kipkit.launcher.selfupdate.UpdateCheck
+import dev.kipkit.launcher.storage.AppSource
 import dev.kipkit.launcher.storage.RemovedApp
 import dev.kipkit.launcher.storage.StoredApp
+import dev.kipkit.launcher.ui.ThemeMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -44,14 +47,19 @@ class LauncherViewModel(
 ) : ViewModel() {
     private val settings = container.storage.settings
     private var installJob: Job? = null
-    private val mutableInstallTile = MutableStateFlow<InstallTile?>(null)
+    private val mutableJustInstalled = MutableStateFlow<String?>(null)
+    private var resolveJob: Job? = null
     private val mutablePermissionRequests = Channel<Unit>(Channel.CONFLATED)
     private var installingReview: InstallReview? = null
 
     val installState: StateFlow<InstallState> = container.installer.state
 
-    /** The grey tile of the app being installed; `null` when none is. */
-    val installTile: StateFlow<InstallTile?> = mutableInstallTile.asStateFlow()
+    /** The app that was just installed, while its tile plays the short "installed" moment; `null` otherwise. */
+    val justInstalled: StateFlow<String?> = mutableJustInstalled.asStateFlow()
+
+    val themeMode: StateFlow<ThemeMode> = container.uiPreferences.themeMode
+
+    fun setThemeMode(mode: ThemeMode) = container.uiPreferences.setThemeMode(mode)
 
     val isPinSupported: Boolean get() = container.shortcuts.isPinSupported
 
@@ -61,7 +69,7 @@ class LauncherViewModel(
     init {
         viewModelScope.launch {
             installState.collect { state ->
-                mutableInstallTile.update { nextTile(it, state) }
+                if (state is InstallState.Installed) mutableJustInstalled.value = state.appId
                 askNotificationPermissionAfter(state)
             }
         }
@@ -126,10 +134,12 @@ class LauncherViewModel(
     fun submit(input: String) {
         val text = input.trim().take(MAX_INPUT_CHARACTERS)
         if (text.isEmpty()) return
-        viewModelScope.launch {
-            container.startup.await()
-            container.installer.resolve(text)
-        }
+        resolveJob?.cancel()
+        resolveJob =
+            viewModelScope.launch {
+                container.startup.await()
+                container.installer.resolve(text)
+            }
     }
 
     fun confirmInstall() {
@@ -138,13 +148,31 @@ class LauncherViewModel(
 
     /** Stops a download in progress and leaves nothing behind. Ignored once the app is being placed on disk. */
     fun cancelInstall() {
-        if (mutableInstallTile.value?.phase == TilePhase.Downloading) installJob?.cancel()
+        if (installState.value is InstallState.Downloading) installJob?.cancel()
     }
 
-    /** The tile's pop or shake is over. */
-    fun finishTileAnimation() = mutableInstallTile.update { tile -> tile?.takeIf { it.isRunning } }
+    /** The tile's "installed" moment is over. */
+    fun finishTileAnimation() {
+        mutableJustInstalled.value = null
+    }
 
-    fun dismissInstall() = container.installer.dismiss()
+    /** Closes the install page; also stops a lookup that has not answered yet. */
+    fun dismissInstall() {
+        resolveJob?.cancel()
+        container.installer.dismiss()
+    }
+
+    /** The page of an installed app from what the phone stored: what it can use is what was granted at install. */
+    suspend fun localPage(app: StoredApp): AppPageModel =
+        appPageOf(app, container.storage.apps.declaration(app.id), described = null, fingerprint = authorFingerprint(app.pinnedKey))
+
+    /** The same page with the description, author and size the registry gives now; `null` when it cannot be reached. */
+    suspend fun describedPage(app: StoredApp): AppPageModel? {
+        val described = container.installer.describe(app) ?: return null
+        return appPageOf(app, container.storage.apps.declaration(app.id), described, authorFingerprint(app.pinnedKey))
+    }
+
+    fun shareLinkOf(app: StoredApp): String? = if (app.source == AppSource.REGISTRY) shareLink(app.registryBase, app.code) else null
 
     fun iconFile(app: StoredApp): File = File(container.storage.apps.directoryOf(app), app.icon)
 

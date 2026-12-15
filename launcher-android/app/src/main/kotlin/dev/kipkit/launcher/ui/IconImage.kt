@@ -75,15 +75,19 @@ internal fun IconBox(
     size: Dp,
     modifier: Modifier,
 ) {
-    val shape = RoundedCornerShape(size / 4)
+    val shape = RoundedCornerShape(size / 4.5f)
     Box(
-        modifier = modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier = modifier.size(size).clip(shape).background(kipkit.primaryTint),
         contentAlignment = Alignment.Center,
     ) {
         if (icon != null) {
             Image(bitmap = icon, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
         } else {
-            Text(text = fallbackLetter, style = MaterialTheme.typography.headlineMedium)
+            Text(
+                text = fallbackLetter.uppercase(),
+                style = MaterialTheme.typography.headlineMedium,
+                color = kipkit.onPrimaryTint,
+            )
         }
     }
 }
