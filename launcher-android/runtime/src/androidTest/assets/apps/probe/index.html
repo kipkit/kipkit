@@ -5,6 +5,7 @@
     <title>probe</title>
   </head>
   <body>
+    <script src="egress.js"></script>
     <script>
       window.__results = {};
       const pending = {};
@@ -77,6 +78,15 @@
             return 'rejected';
           }
         },
+        egress: async (call) => egress.run(call.name, call.url),
+        egressNames: async () => JSON.stringify(egress.names),
+        webrtcDirect: async (iceUrl) => egress.webrtcDirect(iceUrl),
+        webrtcFromIframe: async (iceUrl) => egress.webrtcFromIframe(iceUrl),
+        webrtcFromSrcdoc: async (iceUrl) => egress.webrtcFromSrcdoc(iceUrl),
+        webrtcFromSandboxedSrcdoc: async (iceUrl) => egress.webrtcFromSandboxedSrcdoc(iceUrl),
+        webrtcInWorker: async () => egress.webrtcInWorker(),
+        constructors: async () => egress.constructors(),
+        shareType: async () => egress.shareType(),
         navigate: async (url) => {
           location.href = url;
           return 'started';

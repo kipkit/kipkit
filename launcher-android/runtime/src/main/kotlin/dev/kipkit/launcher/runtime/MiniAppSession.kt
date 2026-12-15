@@ -11,6 +11,7 @@ import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.Profile
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebMessageCompat
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import dev.kipkit.launcher.runtime.auth.AuthRequest
@@ -81,6 +82,7 @@ internal class MiniAppSession(
             route(inbox, message, sourceOrigin, replyProxy)
         }
         WebViewCompat.addDocumentStartJavaScript(webView, buildInitScript(app, notificationSupport()), setOf(origin))
+        WebViewCompat.addDocumentStartJavaScript(webView, NETWORK_LOCKDOWN_SCRIPT, NETWORK_LOCKDOWN_ORIGINS)
     }
 
     private fun route(
@@ -144,10 +146,22 @@ internal class MiniAppSession(
             javaScriptCanOpenWindowsAutomatically = false
             mediaPlaybackRequiresUserGesture = true
         }
+        disableBackgroundRequests(webView.settings)
         // Without profiles `Domain=kipkit.invalid` cookies would be shared by every app origin, so none are kept.
         val cookies = profile?.cookieManager ?: CookieManager.getInstance()
         cookies.setAcceptCookie(false)
         cookies.setAcceptThirdPartyCookies(webView, false)
+    }
+
+    /** Prefetch and prerender from speculation rules, and attribution reporting (a request to a URL the page names), stay off. */
+    @androidx.annotation.OptIn(WebSettingsCompat.ExperimentalSpeculativeLoading::class)
+    private fun disableBackgroundRequests(settings: WebSettings) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.SPECULATIVE_LOADING)) {
+            WebSettingsCompat.setSpeculativeLoadingStatus(settings, WebSettingsCompat.SPECULATIVE_LOADING_DISABLED)
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ATTRIBUTION_REGISTRATION_BEHAVIOR)) {
+            WebSettingsCompat.setAttributionRegistrationBehavior(settings, WebSettingsCompat.ATTRIBUTION_BEHAVIOR_DISABLED)
+        }
     }
 
     private fun blockServiceWorkers(profile: Profile?) {

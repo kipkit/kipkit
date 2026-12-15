@@ -24,8 +24,17 @@ class PackageContractTest {
         listOf("valid", "invalid")
             .flatMap { group ->
                 File(fixtures, group).listFiles { file -> file.isDirectory }.orEmpty().sortedBy { it.name }
-            }.map(::fixtureTest)
+            }.filterNot(::isPublishOnly)
+            .map(::fixtureTest)
             .stream()
+
+    /** Fixtures with `"scope": "publish"` test rules only publishing tools apply (docs/specs/package-format.md#publish-time-host-check). */
+    private fun isPublishOnly(directory: File): Boolean =
+        Json
+            .parseToJsonElement(File(directory, "expected.json").readText())
+            .jsonObject["scope"]
+            ?.jsonPrimitive
+            ?.content == "publish"
 
     private fun fixtureTest(directory: File): DynamicTest {
         val expected = Json.parseToJsonElement(File(directory, "expected.json").readText()).jsonObject
