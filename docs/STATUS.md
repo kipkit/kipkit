@@ -87,6 +87,23 @@
 - [x] M8 — Minimal MCP and skill (done ahead of M6–M7: TypeScript only, no dependency on them)
 - [ ] MVP gate: 3 own tools used daily for 2 weeks
 
+### Paused: desktop, macOS and iOS (owner's call, 2026-12-17; resume when there is quota)
+
+Direction agreed with the owner; nothing is decided until the ADRs below exist.
+
+- **Desktop launcher (Windows + Linux, then macOS) in Rust with Tauri 2.** The owner rejected Electron (size, RAM). A first Electron skeleton exists only locally and uncommitted in `E:\repos\kipkit-desktop` (private repo `kipkit/desktop`, still empty): ~2,900 lines of TypeScript, 91 unit tests passing, 2 lint errors, e2e not run. Its launcher UI (`src/renderer/`) and its ideas (per-app egress proxy in `src/core/proxy.ts`, contract-fixture tests) carry over; the rest is rewritten. Steps:
+  1. ADR "desktop launcher in Rust + Tauri 2" (supersedes the C# + WinUI draft, amends ADR 0012 to bring macOS in scope): WebView2 on Windows, WebKitGTK on Linux, WKWebView on macOS.
+  2. Replace `docs/specs/launcher-windows.md` with `docs/specs/launcher-desktop.md`: how each Android decision maps, SEC-* coverage per OS.
+  3. Rust core: package validator ported from `@kipkit/manifest` (must pass `fixtures/packages/valid|invalid` and `fixtures/registry`), signature check, registry client, app store on disk.
+  4. Per-app isolation (separate data store per app; WebView2 profile, WebKitGTK `WebsiteDataManager`), files served through a custom protocol with the Android CSP.
+  5. Network allow-list for every channel: a per-app proxy in the Rust core that refuses any host outside `network.connect` (WebKitGTK cannot intercept WebSockets, so request interception alone is not enough), plus CSP; WebRTC removed. Prove it with an egress test like Android's (`SEC-RT-26..29`) on each OS.
+  6. Bridge restricted to the app's origin with the same permission checks and 1 MiB limit; `host.has`, storage, notifications first.
+  7. Background tasks with QuickJS (`rquickjs`) from a tray process; secrets with the OS keychain (`keyring`: Credential Manager, Secret Service, Keychain).
+  8. `kipkit://` links, updates from GitHub Releases with stable/beta (ADR 0015), installers (Windows MSI/NSIS, Linux AppImage/deb, macOS dmg).
+  9. CI matrix Windows + Linux (+ macOS runner) running unit, contract and SEC tests; same brand UI as Android (white / slate-midnight, six languages).
+- **macOS:** comes with Tauri; needs an Apple Developer account (99 €/year) to sign and notarise, and a Mac to try it (the owner has none yet; CI macOS runners can build and test).
+- **iOS:** native Swift (like Android in Kotlin), not Tauri. First risk is Apple, not code: read the current App Store Review Guideline 4.7 (mini apps: index of apps, consent before sharing permissions, and no exposing native APIs to mini apps without Apple's prior permission, which collides with the SDK) and ask Apple if needed. Then a minimal TestFlight prototype (install, isolated `WKWebsiteDataStore`, custom scheme, content rules for the allow-list, one notification). Background tasks are at the system's discretion on iOS (`BGTaskScheduler`), so the spec must say so. Enterprise clients could use the Apple Enterprise Program. Needs an Apple Developer account, an iPhone and a Mac (the owner has none yet).
+
 ## Blockers
 
 None.

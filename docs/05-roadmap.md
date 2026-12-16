@@ -44,7 +44,7 @@ Each phase unlocks only when the previous gate is met. If a gate is missed, stop
 
 ## Phase 3 — Desktop launcher (Windows + Linux) and install links
 
-- Desktop launcher for Windows and Linux (macOS out of scope), with **app backends**: an app part that runs Node, Python or other server code and a local database next to the frontend ([ADR 0012](adr/0012-app-backends-on-desktop-android-alpha-first.md)). Stack decided in its own ADR.
+- Desktop launcher for Windows and Linux (macOS to follow from the same code; direction: Rust + Tauri 2, paused, see [`STATUS.md`](STATUS.md)), with **app backends**: an app part that runs Node, Python or other server code and a local database next to the frontend ([ADR 0012](adr/0012-app-backends-on-desktop-android-alpha-first.md)). Stack decided in its own ADR.
 - Verified App Links for the production domain, `kipkit://` scheme.
 - `.xdc` (Webxdc) import with a local shim.
 - Public `llms.txt`.
