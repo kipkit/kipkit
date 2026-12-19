@@ -197,4 +197,8 @@
     <!-- Background task notice -->
     <string name="task_stopped_title">Hintergrundaufgabe gestoppt</string>
     <string name="task_stopped_body">Kipkit hat „%1$s“ nach %2$d Fehlern hintereinander deaktiviert. Ein Update der App aktiviert sie wieder.</string>
+    <string name="menu_show_qr">QR-Code zeigen</string>
+    <string name="qr_title">%1$s auf ein anderes Handy holen</string>
+    <string name="qr_body">Scanne ihn mit der Kamera des anderen Handys oder mit Kipkit, um dieselbe App dort zu installieren.</string>
+    <string name="qr_image_cd">QR-Code zum Installieren von %1$s</string>
 </resources>

@@ -97,6 +97,7 @@ fun AppTile(
             MenuItem(stringResource(R.string.action_open), onDismiss = { isMenuOpen = false }) { actions.onOpen(app) }
             MenuItem(stringResource(R.string.menu_about), onDismiss = { isMenuOpen = false }) { actions.onInfo(app) }
             if (canShare) MenuItem(stringResource(R.string.action_share), onDismiss = { isMenuOpen = false }) { actions.onShare(app) }
+            if (canShare) MenuItem(stringResource(R.string.menu_show_qr), onDismiss = { isMenuOpen = false }) { actions.onShowQr(app) }
             if (update !=
                 null
             ) {

@@ -198,4 +198,8 @@
     <!-- Background task notice -->
     <string name="task_stopped_title">Tarea en segundo plano detenida</string>
     <string name="task_stopped_body">Kipkit ha desactivado «%1$s» tras %2$d fallos seguidos. Al actualizar la app se vuelve a activar.</string>
+    <string name="menu_show_qr">Mostrar código QR</string>
+    <string name="qr_title">Instala %1$s en otro móvil</string>
+    <string name="qr_body">Escanéalo con la cámara del otro móvil o con Kipkit para instalar allí la misma app.</string>
+    <string name="qr_image_cd">Código QR para instalar %1$s</string>
 </resources>

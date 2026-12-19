@@ -69,6 +69,8 @@ class AppPageActions(
     val onInstall: () -> Unit = {},
     val onOpen: () -> Unit = {},
     val onShare: () -> Unit = {},
+    /** `null` when the app has no install link to show. */
+    val onShowQr: (() -> Unit)? = null,
     val onCancelInstall: () -> Unit = {},
     val onAddToHomeScreen: (() -> Unit)? = null,
     val onClearData: () -> Unit = {},
@@ -366,6 +368,7 @@ private fun Manage(
 ) {
     Section(stringResource(R.string.page_section_manage)) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
+            actions.onShowQr?.let { SecondaryButton(stringResource(R.string.menu_show_qr), it, Modifier.fillMaxWidth()) }
             actions.onAddToHomeScreen?.let { SecondaryButton(stringResource(R.string.menu_add_to_home), it, Modifier.fillMaxWidth()) }
             SecondaryButton(stringResource(R.string.menu_clear_data), actions.onClearData, Modifier.fillMaxWidth())
             SecondaryButton(

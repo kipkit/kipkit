@@ -24,6 +24,7 @@ Each versioned component is tagged with a prefix: `[format]`, `[sdk]`, `[registr
 - `[all]` Project renamed from the working name `wapp` to **Kipkit** (ADR 0010): CLI `kipkit`, scope `@kipkit/*`, extension `.kip`, `kipkit://` links, `dev.kipkit.launcher`.
 
 ### Added
+- `[android]` *Show QR code* in an installed app's long-press menu and on its app page: a dialog with the app's install link as a QR code, for someone to scan from another phone. First released in 0.2.2 (beta).
 - `[docs]` Rain Alert 1.1.0 warns the evening before when tomorrow is likely wet (one alert per forecast day) and shows tomorrow in the page.
 - `[cli]` `kipkit registry check <folder> [--hosts warn]` re-validates every package of a static registry (signature, schema, host check, size/SHA-256 and metadata copies; `SEC-CLI-04`), used by the CI of `kipkit/registry` and `kipkit/registry-beta`.
 - `[android]` Share button (app page and tile menu) with the app's install link, and App Links: `https://apps.kipkit.dev/i/{CODE}` and `https://beta.kipkit.dev/i/{CODE}` open Kipkit directly once verified (`/.well-known/assetlinks.json` on both registries). `material-icons-core` added for the interface icons.

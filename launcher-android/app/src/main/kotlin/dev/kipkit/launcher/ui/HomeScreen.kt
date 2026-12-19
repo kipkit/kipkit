@@ -52,6 +52,7 @@ class HomeActions(
     val onOpen: (StoredApp) -> Unit,
     val onInfo: (StoredApp) -> Unit,
     val onShare: (StoredApp) -> Unit,
+    val onShowQr: (StoredApp) -> Unit,
     val onAddToHomeScreen: (StoredApp) -> Unit,
     val onClearData: (StoredApp) -> Unit,
     val onUninstall: (StoredApp) -> Unit,

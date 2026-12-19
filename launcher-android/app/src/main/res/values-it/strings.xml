@@ -198,4 +198,8 @@
     <!-- Background task notice -->
     <string name="task_stopped_title">Attività in background interrotta</string>
     <string name="task_stopped_body">Kipkit ha disattivato «%1$s» dopo %2$d errori di fila. Aggiornando l’app viene riattivata.</string>
+    <string name="menu_show_qr">Mostra codice QR</string>
+    <string name="qr_title">Installa %1$s su un altro telefono</string>
+    <string name="qr_body">Scansionalo con la fotocamera dell’altro telefono o con Kipkit per installare lì la stessa app.</string>
+    <string name="qr_image_cd">Codice QR per installare %1$s</string>
 </resources>

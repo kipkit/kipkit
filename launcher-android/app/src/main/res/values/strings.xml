@@ -205,4 +205,8 @@
     <!-- Background task notice -->
     <string name="task_stopped_title">Background task stopped</string>
     <string name="task_stopped_body">Kipkit turned off \"%1$s\" after %2$d failed runs in a row. Updating the app turns it on again.</string>
+    <string name="menu_show_qr">Show QR code</string>
+    <string name="qr_title">Install %1$s on another phone</string>
+    <string name="qr_body">Scan it with the phone’s camera or with Kipkit to install the same app there.</string>
+    <string name="qr_image_cd">QR code to install %1$s</string>
 </resources>

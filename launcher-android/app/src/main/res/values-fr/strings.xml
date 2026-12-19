@@ -198,4 +198,8 @@
     <!-- Background task notice -->
     <string name="task_stopped_title">Tâche en arrière-plan arrêtée</string>
     <string name="task_stopped_body">Kipkit a désactivé « %1$s » après %2$d échecs consécutifs. Mettre l’app à jour la réactive.</string>
+    <string name="menu_show_qr">Afficher le QR code</string>
+    <string name="qr_title">Installer %1$s sur un autre téléphone</string>
+    <string name="qr_body">Scannez-le avec l’appareil photo de l’autre téléphone ou avec Kipkit pour y installer la même app.</string>
+    <string name="qr_image_cd">QR code pour installer %1$s</string>
 </resources>

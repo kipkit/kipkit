@@ -55,6 +55,8 @@ fun LauncherApp(viewModel: LauncherViewModel) {
     var pageFrom by rememberSaveable { mutableStateOf(Screen.Home) }
     var isAddOpen by rememberSaveable { mutableStateOf(false) }
     var pending by rememberSaveable { mutableStateOf<Pair<Confirmation, String>?>(null) }
+    var qr by remember { mutableStateOf<QrRequest?>(null) }
+    val context = LocalContext.current
     val installState by viewModel.installState.collectAsStateWithLifecycle()
     val apps by viewModel.apps.collectAsStateWithLifecycle()
     val closeOnboarding = {
@@ -87,6 +89,7 @@ fun LauncherApp(viewModel: LauncherViewModel) {
                 onAdd = { isAddOpen = true },
                 onInfo = { openPage(it.id) },
                 onConfirm = { action, app -> pending = action to app.id },
+                onShowQr = { qr = it },
             )
         Screen.Library -> Library(viewModel, onBack = { screen = Screen.Home }, onOpenInstalled = openPage)
         Screen.Settings -> Settings(viewModel, onBack = { screen = Screen.Home }, onIntro = { screen = Screen.Onboarding })
@@ -104,6 +107,7 @@ fun LauncherApp(viewModel: LauncherViewModel) {
                 appId = pageAppId,
                 onBack = { screen = pageFrom },
                 onConfirm = { action, app -> pending = action to app.id },
+                onShowQr = { qr = it },
             )
     }
     if (isAddOpen) {
@@ -140,6 +144,13 @@ fun LauncherApp(viewModel: LauncherViewModel) {
             )
         }
     }
+    qr?.let { request ->
+        QrDialog(
+            request,
+            onShare = { shareApp(context, request.name, request.link) },
+            onDismiss = { qr = null },
+        )
+    }
     InstallOverlay(
         installState,
         viewModel,
@@ -161,6 +172,7 @@ private fun Home(
     onAdd: () -> Unit,
     onInfo: (StoredApp) -> Unit,
     onConfirm: (Confirmation, StoredApp) -> Unit,
+    onShowQr: (QrRequest) -> Unit,
 ) {
     val context = LocalContext.current
     val apps by viewModel.apps.collectAsStateWithLifecycle()
@@ -186,6 +198,7 @@ private fun Home(
                 onOpen = { openApp(context, it.id) },
                 onInfo = onInfo,
                 onShare = { app -> viewModel.shareLinkOf(app)?.let { shareApp(context, app.name, it) } },
+                onShowQr = { app -> viewModel.shareLinkOf(app)?.let { onShowQr(QrRequest(app.name, it)) } },
                 onAddToHomeScreen = { addToHomeScreen(context, viewModel, it) },
                 onClearData = { onConfirm(Confirmation.ClearData, it) },
                 onUninstall = { onConfirm(Confirmation.Uninstall, it) },
@@ -235,6 +248,7 @@ private fun InstalledAppPage(
     appId: String?,
     onBack: () -> Unit,
     onConfirm: (Confirmation, StoredApp) -> Unit,
+    onShowQr: (QrRequest) -> Unit,
 ) {
     val context = LocalContext.current
     val apps by viewModel.apps.collectAsStateWithLifecycle()
@@ -257,6 +271,7 @@ private fun InstalledAppPage(
                 onBack = onBack,
                 onOpen = { openApp(context, app.id) },
                 onShare = { shown.shareLink?.let { shareApp(context, app.name, it) } },
+                onShowQr = shown.shareLink?.let { link -> { onShowQr(QrRequest(app.name, link)) } },
                 onAddToHomeScreen = if (viewModel.isPinSupported) ({ addToHomeScreen(context, viewModel, app) }) else null,
                 onClearData = { onConfirm(Confirmation.ClearData, app) },
                 onUninstall = { onConfirm(Confirmation.Uninstall, app) },
