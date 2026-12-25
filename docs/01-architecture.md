@@ -39,6 +39,7 @@ flowchart LR
 | `packages/sdk` | `host.*` API, types and browser polyfill | [`sdk-api.md`](specs/sdk-api.md) |
 | `packages/cli` | Create, validate, pack, sign, publish, serve | [`cli.md`](specs/cli.md) |
 | `packages/mcp-server` | Exposes the CLI core to AI agents | [`mcp-server.md`](specs/mcp-server.md) |
+| `packages/cards-server` | Rooms for the Last Card sample app (Cloudflare Worker), not part of the platform | [ADR 0018](adr/0018-rooms-server-for-a-sample-app.md) |
 | `launcher-android` | Install, isolate, run, schedule | [`launcher-android.md`](specs/launcher-android.md) |
 | `launcher-windows` | The same on Windows (phase 3) | [`launcher-windows.md`](specs/launcher-windows.md) |
 | Static registry | Serve metadata and packages | [`registry-protocol.md`](specs/registry-protocol.md) |

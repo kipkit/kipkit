@@ -1,7 +1,8 @@
-// Pure game rules for a colour-matching shedding game. No DOM, no SDK: app.js renders and drives it.
+// Pure game rules for a colour-matching shedding game: no DOM, no SDK, no clock (table.js adds seats and time).
 // A card is { id, color: 0..3 | null, kind: 'num' | 'skip' | 'rev' | 'draw2' | 'wild' | 'wild4', value }.
-// A game is { players: [{ name, bot, hand, called }], draw, discard, color, turn, dir, winner, pending, stack }.
-// stack is { count, kind: 'draw2' | 'wild4' } while +2/+4 cards pile up, else null.
+// A game is { players: [{ id, name, hand, called }], draw, discard, color, turn, dir, winner, pending, stack, exposed }.
+// stack: how many cards the piled up +2s add up to (0: none). pending: the card just drawn that may be played.
+// exposed: the player left with one card who has not called it and can be caught, or null.
 
 export const COLORS = 4;
 export const START_HAND = 7;
@@ -56,24 +57,22 @@ export const isWild = (card) => card.kind === 'wild' || card.kind === 'wild4';
 
 /**
  * A card can go on the pile if it is wild, matches the current colour, or matches the top card's number or action.
- * While +2/+4 cards are piling up only another one can follow: a +4 always, a +2 on a +2 stack of any colour,
- * and a +2 on a +4 stack only in the colour the +4 asked for.
+ * While +2 cards pile up, only another +2 (of any colour) can follow. A +4 never piles up.
  */
-export function canPlay(card, top, color, stack = null) {
-  if (stack) {
-    if (card.kind === 'wild4') return true;
-    if (card.kind !== 'draw2') return false;
-    return stack.kind === 'draw2' || card.color === color;
-  }
-  if (isWild(card)) return true;
-  if (card.color === color) return true;
+export function canPlay(card, top, color, stack = 0) {
+  if (stack > 0) return card.kind === 'draw2';
+  if (isWild(card) || card.color === color) return true;
   if (card.kind === 'num') return top.kind === 'num' && card.value === top.value;
   return card.kind === top.kind;
 }
 
 export function playable(game, playerIndex) {
-  const top = game.discard[game.discard.length - 1];
-  return game.players[playerIndex].hand.filter((c) => canPlay(c, top, game.color, game.stack));
+  const top = game.discard.at(-1);
+  return game.players[playerIndex].hand.filter(
+    (c) =>
+      canPlay(c, top, game.color, game.stack) &&
+      (game.pending === null || game.pending.cardId === c.id),
+  );
 }
 
 export function next(game, steps = 1) {
@@ -100,133 +99,139 @@ export function drawCards(game, playerIndex, count, random) {
     player.hand.push(card);
     drawn.push(card);
   }
-  if (player.hand.length > 1) player.called = false;
+  if (player.hand.length > 1) {
+    player.called = false;
+    if (game.exposed === playerIndex) game.exposed = null;
+  }
   return drawn;
 }
 
-/**
- * Deals a new game for seats [{ name, bot }]. The first card turned up is never a wild +4; a first action card
- * acts as if the dealer played it (a first +2 starts a stack the first player can answer).
- */
-export function newGame(seats, random) {
-  if (seats.length < MIN_PLAYERS || seats.length > MAX_PLAYERS) throw new Error('2 to 6 players');
-  const game = {
-    players: seats.map(({ name, bot }) => ({ name, bot: Boolean(bot), hand: [], called: false })),
-    draw: shuffle(newDeck(), random),
-    discard: [],
-    color: 0,
-    turn: 0,
+/** Deals a new game for players [{ id, name }]. The first card turned up is always a number. */
+export function newGame(players, random, first = 0) {
+  if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) throw new Error('players');
+  const draw = shuffle(newDeck(), random);
+  const hands = players.map(() => draw.splice(-START_HAND));
+  const [top] = draw.splice(
+    draw.findLastIndex((c) => c.kind === 'num'),
+    1,
+  );
+  return {
+    players: players.map(({ id, name }, i) => ({ id, name, hand: hands[i], called: false })),
+    draw,
+    discard: [top],
+    color: top.color,
+    turn: first,
     dir: 1,
     winner: null,
     pending: null,
-    stack: null,
+    stack: 0,
+    exposed: null,
   };
-  for (let round = 0; round < START_HAND; round++) {
-    for (let p = 0; p < game.players.length; p++) game.players[p].hand.push(game.draw.pop());
-  }
-  let first = game.draw.pop();
-  while (first.kind === 'wild4') {
-    game.draw.unshift(first);
-    first = game.draw.pop();
-  }
-  game.discard.push(first);
-  game.color = first.color ?? 0;
-  if (first.kind === 'wild') game.pending = { type: 'color', player: 0 };
-  else if (first.kind === 'skip') game.turn = next(game);
-  else if (first.kind === 'rev') {
-    game.dir = -1;
-    game.turn = game.players.length === 2 ? 1 : game.players.length - 1;
-  } else if (first.kind === 'draw2') game.stack = { count: 2, kind: 'draw2' };
-  return game;
 }
 
 /**
  * Plays a card for the player whose turn it is. Wilds need `color`.
- * Returns the effects for the UI: { stack, skipped, reversed, penalty, won }; stack is the running +2/+4 total.
+ * A +2 adds to the stack the next player has to answer; a +4 makes the next player draw four and miss the turn.
+ * Returns { card, stack, skipped, reversed, drew: { player, cards } | null, exposed, won }.
  */
 export function play(game, cardId, color, random) {
-  if (game.winner !== null) throw new Error('game over');
-  const player = game.players[game.turn];
-  const index = player.hand.findIndex((c) => c.id === cardId);
-  if (index < 0) throw new Error('not in hand');
-  const card = player.hand[index];
-  const top = game.discard[game.discard.length - 1];
-  if (!canPlay(card, top, game.color, game.stack)) throw new Error('cannot play');
+  if (game.winner !== null) throw new Error('game-over');
+  const me = game.turn;
+  const player = game.players[me];
+  const card = playable(game, me).find((c) => c.id === cardId);
+  if (!card) throw new Error('cannot-play');
   if (isWild(card) && !(Number.isInteger(color) && color >= 0 && color < COLORS)) {
-    throw new Error('pick a colour');
+    throw new Error('pick-colour');
   }
 
-  player.hand.splice(index, 1);
+  player.hand.splice(player.hand.indexOf(card), 1);
   game.discard.push(card);
   game.color = isWild(card) ? color : card.color;
   game.pending = null;
-  const effects = { stack: 0, skipped: null, reversed: false, penalty: false, won: false };
-  if (card.kind === 'draw2' || card.kind === 'wild4') {
-    game.stack = {
-      count: (game.stack?.count ?? 0) + (card.kind === 'draw2' ? 2 : 4),
-      kind: card.kind,
-    };
-    effects.stack = game.stack.count;
-  }
+  if (card.kind === 'draw2') game.stack += 2;
+  const effects = {
+    card,
+    stack: game.stack,
+    skipped: null,
+    reversed: false,
+    drew: null,
+    exposed: false,
+    won: false,
+  };
 
   if (player.hand.length === 0) {
-    game.winner = game.turn;
+    game.winner = me;
+    game.exposed = null;
     effects.won = true;
     return effects;
   }
   if (player.hand.length === 1 && !player.called) {
-    drawCards(game, game.turn, MISSED_CALL_PENALTY, random);
-    effects.penalty = true;
+    game.exposed = me;
+    effects.exposed = true;
   }
 
-  let steps = 1;
-  if (card.kind === 'skip') {
-    effects.skipped = next(game);
-    steps = 2;
-  } else if (card.kind === 'rev') {
+  if (card.kind === 'rev') {
     effects.reversed = true;
-    if (game.players.length === 2) {
-      effects.skipped = next(game);
-      steps = 2;
-    } else game.dir = -game.dir;
+    game.dir = -game.dir;
   }
-  game.turn = next(game, steps);
+  const skips =
+    card.kind === 'skip' ||
+    card.kind === 'wild4' ||
+    (card.kind === 'rev' && game.players.length === 2);
+  if (skips) effects.skipped = next(game);
+  if (card.kind === 'wild4') {
+    effects.drew = {
+      player: effects.skipped,
+      cards: drawCards(game, effects.skipped, 4, random),
+    };
+  }
+  game.turn = next(game, skips ? 2 : 1);
   return effects;
 }
 
 /**
- * The player whose turn it is draws. Facing a +2/+4 stack they take the whole stack and lose the turn
- * ({ forced: count }). Otherwise they draw one card; if it can be played they may play it (pending 'drawn').
+ * The player whose turn it is draws. Facing piled up +2s they take them all and lose the turn. Otherwise they
+ * draw one card: if it can be played they may play it (`pending`) or pass; if not, the turn moves on.
  */
 export function drawTurn(game, random) {
-  if (game.winner !== null) throw new Error('game over');
-  if (game.stack) {
-    const drawn = drawCards(game, game.turn, game.stack.count, random);
-    game.stack = null;
-    game.pending = null;
+  if (game.winner !== null) throw new Error('game-over');
+  if (game.pending) throw new Error('already-drew');
+  const me = game.turn;
+  if (game.stack > 0) {
+    const cards = drawCards(game, me, game.stack, random);
+    game.stack = 0;
     game.turn = next(game);
-    return { card: null, canPlay: false, forced: drawn.length };
+    return { cards, canPlay: false, forced: true };
   }
-  const [card] = drawCards(game, game.turn, 1, random);
-  const top = game.discard[game.discard.length - 1];
-  if (card && canPlay(card, top, game.color)) {
-    game.pending = { type: 'drawn', player: game.turn, cardId: card.id };
-    return { card, canPlay: true, forced: 0 };
-  }
-  game.turn = next(game);
-  return { card: card ?? null, canPlay: false, forced: 0 };
+  const cards = drawCards(game, me, 1, random);
+  const canPlayIt = cards.length > 0 && canPlay(cards[0], game.discard.at(-1), game.color);
+  if (canPlayIt) game.pending = { cardId: cards[0].id };
+  else game.turn = next(game);
+  return { cards, canPlay: canPlayIt, forced: false };
 }
 
+/** Keeps the card just drawn. */
 export function pass(game) {
+  if (!game.pending) throw new Error('cannot-pass');
   game.pending = null;
   game.turn = next(game);
+}
+
+/** Someone noticed that `target` did not call their last card: they draw two. */
+export function catchPlayer(game, target, random) {
+  if (game.winner !== null || game.exposed === null || game.exposed !== target) {
+    throw new Error('too-late');
+  }
+  return drawCards(game, target, MISSED_CALL_PENALTY, random);
 }
 
 /** Calling "last card" is allowed with two cards (before playing one) or one card. */
 export function callLast(game, playerIndex) {
   const player = game.players[playerIndex];
-  if (player.hand.length <= 2) player.called = true;
-  return player.called;
+  if (player.hand.length > 2) return false;
+  player.called = true;
+  if (game.exposed === playerIndex) game.exposed = null;
+  return true;
 }
 
 /** The colour the player holds most of (ties go to the lowest colour); used for wilds. */
@@ -248,7 +253,6 @@ export function botChoice(game, playerIndex) {
   for (const c of hand) if (c.color !== null) counts[c.color]++;
   const nextCards = game.players[next(game)].hand.length;
   const score = (c) => {
-    if (game.stack) return c.kind === 'draw2' ? 10 : 5; // answer a stack, keeping the +4 if a +2 does it
     if (c.kind === 'wild4') return nextCards <= 2 ? 50 : -20;
     if (c.kind === 'wild') return -10;
     let s = counts[c.color] * 2;
@@ -278,10 +282,10 @@ export function isValidGame(game) {
     game.draw.length +
     game.discard.length +
     game.players.reduce((s, p) => s + (p.hand?.length ?? 0), 0);
-  const stackOk =
-    game.stack == null ||
-    (Number.isInteger(game.stack.count) && ['draw2', 'wild4'].includes(game.stack.kind));
   return (
-    total === 108 && stackOk && Number.isInteger(game.turn) && (game.dir === 1 || game.dir === -1)
+    total === 108 &&
+    Number.isInteger(game.stack) &&
+    Number.isInteger(game.turn) &&
+    (game.dir === 1 || game.dir === -1)
   );
 }

@@ -3,69 +3,111 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#1b4332" />
+    <meta name="theme-color" content="#352080" />
     <title>Last Card</title>
+    <link rel="icon" href="icon.png" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <main>
-      <header class="top">
-        <h1>Last Card</h1>
-        <button type="button" id="menu-btn" class="ghost" aria-expanded="false" data-t="menu">
-          Menu
-        </button>
+    <div id="felt" aria-hidden="true"></div>
+
+    <main id="home" class="screen" hidden>
+      <div id="hero" class="hero" aria-hidden="true"></div>
+      <h1>Last Card</h1>
+      <label class="field">
+        <span data-t="yourName"></span>
+        <input id="name" maxlength="14" autocomplete="nickname" />
+      </label>
+
+      <button type="button" id="resume" class="btn" hidden></button>
+
+      <section class="mode">
+        <h2 data-t="withFriends"></h2>
+        <p data-t="friendsHelp"></p>
+        <button type="button" id="create" class="btn main" data-t="createRoom"></button>
+        <form id="join" class="join">
+          <input
+            id="code"
+            maxlength="5"
+            autocapitalize="characters"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="submit" class="btn" data-t="join"></button>
+        </form>
+      </section>
+
+      <section class="mode">
+        <h2 data-t="withBots"></h2>
+        <div class="rivals">
+          <span id="rivals-label" data-t="rivals"></span>
+          <div id="rivals" class="seg" role="radiogroup" aria-labelledby="rivals-label"></div>
+        </div>
+        <button type="button" id="solo" class="btn" data-t="playBots"></button>
+      </section>
+
+      <p id="stats" class="quiet"></p>
+      <details>
+        <summary data-t="howTo"></summary>
+        <ul id="rules"></ul>
+      </details>
+    </main>
+
+    <main id="table" class="screen" hidden>
+      <header class="bar">
+        <button type="button" id="leave" class="icon-btn"></button>
+        <span id="room-code" class="room-code"></span>
+        <button type="button" id="sound" class="icon-btn"></button>
       </header>
-
-      <section id="menu" class="panel" hidden>
-        <p class="muted" data-t="rules"></p>
-        <h2 data-t="players">Players</h2>
-        <ol id="seats" class="seats"></ol>
-        <button type="button" id="add-seat" class="ghost" data-t="addPlayer">Add player</button>
-        <p class="muted" id="stats"></p>
-        <button type="button" id="new-game" class="primary" data-t="newGame">New game</button>
-        <p class="hint" id="new-hint" hidden data-t="tapAgain">Tap again to abandon this game</p>
-      </section>
-
-      <section id="cover" class="panel cover" hidden>
-        <h2 id="cover-title"></h2>
-        <p class="muted" data-t="noPeeking">The others look away.</p>
-        <button type="button" id="reveal" class="primary"></button>
-      </section>
-
-      <section id="opponents" class="opponents" aria-label="Opponents"></section>
-
-      <section class="table">
-        <button type="button" id="draw-pile" class="card back" aria-label="Draw a card">
-          <span class="count" id="draw-count"></span>
-          <span class="stack" id="stack-count" hidden></span>
+      <section id="rivals-row" class="players"></section>
+      <section class="middle">
+        <button type="button" id="deck" class="card back">
+          <span id="stack" class="stack" hidden></span>
         </button>
-        <div id="discard" class="pile" aria-live="polite"></div>
-        <div class="current">
-          <span class="dot" id="color-dot"></span>
-          <span id="dir" class="dir" aria-hidden="true"></span>
+        <div id="pile" class="pile">
+          <svg id="dir" class="dir" viewBox="0 0 200 200" aria-hidden="true">
+            <path d="M100 12a88 88 0 0 1 86 70M100 188a88 88 0 0 1-86-70" />
+            <path d="m198 60-11 26-22-17M2 140l11-26 22 17" />
+          </svg>
         </div>
       </section>
-
-      <p id="status" class="status" role="status"></p>
-
-      <section id="actions" class="actions">
-        <button type="button" id="last" class="call" data-t="callLast">Last card!</button>
-        <button type="button" id="pass" class="ghost" hidden data-t="keep">Keep it</button>
+      <section class="me">
+        <p id="status" class="status" role="status"></p>
+        <div id="time" class="time" hidden><span></span></div>
+        <div class="actions">
+          <button type="button" id="react" class="icon-btn" aria-expanded="false">😂</button>
+          <button type="button" id="keep" class="btn" data-t="keep" hidden></button>
+          <button type="button" id="call" class="btn call" data-t="call" hidden></button>
+        </div>
+        <div id="reactions" class="reactions" hidden></div>
+        <div id="hand" class="hand"></div>
       </section>
-
-      <section id="picker" class="picker" hidden aria-label="Choose a colour">
-        <p data-t="pickColor">Choose a colour</p>
-        <div class="swatches"></div>
-      </section>
-
-      <section id="over" class="panel over" hidden>
-        <h2 id="over-title"></h2>
-        <p id="over-points" class="muted"></p>
-        <button type="button" id="again" class="primary" data-t="again">Play again</button>
-      </section>
-
-      <section id="hand" class="hand" aria-label="Your cards"></section>
+      <div id="picker" class="picker" hidden>
+        <p data-t="pickColour"></p>
+        <div id="swatches" class="swatches"></div>
+        <button type="button" id="picker-cancel" class="link" data-t="cancel"></button>
+      </div>
     </main>
+
+    <main id="lobby" class="screen sheet" hidden>
+      <h2 id="lobby-title"></h2>
+      <p id="lobby-note"></p>
+      <div id="invite" class="invite">
+        <p data-t="roomCode"></p>
+        <output id="big-code" class="big-code"></output>
+        <button type="button" id="share" class="btn" data-t="invite"></button>
+        <p id="share-note" class="quiet" role="status"></p>
+      </div>
+      <ul id="seats" class="seats"></ul>
+      <button type="button" id="add-bot" class="link" data-t="addBot"></button>
+      <button type="button" id="start" class="btn main"></button>
+      <p id="waiting" class="quiet"></p>
+      <button type="button" id="lobby-leave" class="link" data-t="exit"></button>
+    </main>
+
+    <div id="fx" aria-hidden="true"></div>
+    <p id="toast" class="toast" role="alert" hidden></p>
+    <p id="log" class="sr-only" aria-live="polite"></p>
     <script type="module" src="app.js"></script>
   </body>
 </html>

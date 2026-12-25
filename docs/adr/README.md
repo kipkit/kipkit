@@ -21,5 +21,6 @@ Immutable records of why things are the way they are. To change a decision, writ
 | [0015](0015-stable-and-beta-from-github-pre-release-flag.md) | Stable and beta channels from the GitHub pre-release flag (amends 0013) | Accepted |
 | [0016](0016-background-tasks-quickjs-and-workmanager.md) | Background tasks: QuickJS in a WorkManager worker | Accepted |
 | [0017](0017-remote-mcp-server-builds-never-publishes.md) | A free remote MCP server that helps build apps and never publishes | Accepted |
+| [0018](0018-rooms-server-for-a-sample-app.md) | A small rooms server for the Last Card sample app | Accepted |
 
 Template: [`0000-template.md`](0000-template.md).

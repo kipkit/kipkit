@@ -1,0 +1,19 @@
+// cards.kipkit.dev: rooms for the Last Card sample app (docs/adr/0018-rooms-server-for-a-sample-app.md).
+// Deploy with `pnpm --filter @kipkit/cards-server run deploy` after `wrangler login`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kipkit-cards",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "cards.kipkit.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  // the same app, for friends who open the invite link in a browser
+  "assets": { "directory": "../../examples/cards" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "CardRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CardRoom"] }],
+  "ratelimits": [
+    { "name": "CONNECTS", "namespace_id": "4101", "simple": { "limit": 30, "period": 60 } },
+  ],
+}

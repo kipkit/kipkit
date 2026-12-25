@@ -57,6 +57,8 @@ Each fact lives in **one** document. Others link to it. This file says where eve
 | Test tools or a critical flow | `03-testing.md` |
 | A phase's scope | `05-roadmap.md`, `STATUS.md`, `MVP.md` while the MVP is open |
 | What the remote MCP server (`mcp.kipkit.dev`) receives or keeps | Privacy policy in every file of `src/i18n/` in the private repository `kipkit/kipkit-website` |
+| What the rooms server (`cards.kipkit.dev`) receives or keeps | Privacy policy in every file of `src/i18n/` in the private repository `kipkit/kipkit-website` |
+| The rules of Last Card (`examples/cards/logic.js`, `table.js`) | Deploy `packages/cards-server` as well as publishing the app: both run them |
 | What the launcher sends over the network or stores | Privacy policy in every file of `src/i18n/` in the private repository `kipkit/kipkit-website` |
 | Website host, contact mailbox, cookies, analytics or any third-party script on kipkit.dev | Privacy policy in every file of `src/i18n/` in the private repository `kipkit/kipkit-website` (recipients, transfers outside the EU, retention) |
 | Positioning in `00-vision.md` | Hero, page titles and descriptions in every file of `src/i18n/` in the private repository `kipkit/kipkit-website`, then `pnpm og` there |

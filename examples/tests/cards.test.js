@@ -3,232 +3,349 @@ import {
   botChoice,
   callLast,
   canPlay,
+  catchPlayer,
   drawCards,
   drawTurn,
   handPoints,
   isValidGame,
   newDeck,
   newGame,
+  pass,
   play,
   rng,
 } from '../cards/logic.js';
+import {
+  CATCH_MS,
+  act,
+  addSeat,
+  eventsFor,
+  isValidTable,
+  leave,
+  newTable,
+  nextAt,
+  setAway,
+  start,
+  tick,
+  viewFor,
+} from '../cards/table.js';
 
-const num = (color, value, id = 900 + color * 10 + value) => ({ id, color, kind: 'num', value });
-const act = (color, kind, id) => ({ id, color, kind, value: null });
+const deck = newDeck();
+/** Takes real cards by description, never the same one twice within a test. */
+function dealer() {
+  const left = [...deck];
+  return (color, what) => {
+    const at = left.findIndex(
+      (c) => c.color === color && (typeof what === 'number' ? c.value === what : c.kind === what),
+    );
+    return left.splice(at, 1)[0];
+  };
+}
 
-/** A game with chosen hands; the rest of the deck is the draw pile so card counts stay 108. */
-function rigged(hands, top, { turn = 0, dir = 1 } = {}) {
+/** A game with chosen hands; the rest of the deck is the draw pile, so there are always 108 cards. */
+function rigged(hands, top, turn = 0) {
   const used = new Set([...hands.flat(), top].map((c) => c.id));
   return {
-    players: hands.map((hand, i) => ({ name: `P${i}`, bot: i > 0, hand, called: false })),
-    draw: newDeck().filter((c) => !used.has(c.id)),
+    players: hands.map((hand, i) => ({ id: i + 1, name: `P${i}`, hand, called: false })),
+    draw: deck.filter((c) => !used.has(c.id)),
     discard: [top],
     color: top.color,
     turn,
-    dir,
+    dir: 1,
     winner: null,
     pending: null,
-    stack: null,
+    stack: 0,
+    exposed: null,
   };
 }
-const seats = (n) => Array.from({ length: n }, (_, i) => ({ name: `S${i}`, bot: true }));
+const names = (n) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `S${i}` }));
 
 describe('last card: rules', () => {
-  it('has a 108-card deck and deals seven each', () => {
-    expect(newDeck()).toHaveLength(108);
-    const game = newGame(seats(3), rng(1));
-    expect(game.players.map((p) => p.hand.length).filter((n) => n === 7).length).toBeGreaterThan(1);
-    expect(isValidGame(game)).toBe(true);
-    expect(game.discard[0].kind).not.toBe('wild4');
+  it('deals seven cards each and turns up a number', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const game = newGame(names(6), rng(seed));
+      expect(game.players.every((p) => p.hand.length === 7)).toBe(true);
+      expect(game.discard[0].kind).toBe('num');
+      expect(isValidGame(game)).toBe(true);
+    }
   });
 
-  it('matches by colour, number or symbol; wilds always', () => {
-    const top = num(0, 5);
-    expect(canPlay(num(0, 2, 1), top, 0)).toBe(true);
-    expect(canPlay(num(1, 5, 2), top, 0)).toBe(true);
-    expect(canPlay(num(1, 6, 3), top, 0)).toBe(false);
-    expect(canPlay(act(1, 'skip', 4), act(2, 'skip', 5), 2)).toBe(true);
-    expect(canPlay({ id: 6, color: null, kind: 'wild', value: null }, top, 0)).toBe(true);
-    // after a wild the chosen colour counts, not the wild itself
-    expect(canPlay(num(3, 1, 7), { id: 8, color: null, kind: 'wild', value: null }, 3)).toBe(true);
+  it('matches by colour, number or symbol; wild cards always fit', () => {
+    const c = dealer();
+    const top = c(0, 5);
+    expect(canPlay(c(0, 2), top, 0)).toBe(true);
+    expect(canPlay(c(1, 5), top, 0)).toBe(true);
+    expect(canPlay(c(1, 6), top, 0)).toBe(false);
+    expect(canPlay(c(1, 'skip'), c(2, 'skip'), 2)).toBe(true);
+    expect(canPlay(c(null, 'wild'), top, 0)).toBe(true);
+    // after a wild card only the chosen colour counts
+    expect(canPlay(c(3, 1), c(null, 'wild'), 3)).toBe(true);
+    expect(canPlay(c(2, 1), c(null, 'wild'), 3)).toBe(false);
   });
 
-  it('+2 makes the next player draw two and lose the turn unless they stack', () => {
+  it('+2 answered with +2 adds up and moves on; whoever has none takes them all and misses the turn', () => {
+    const c = dealer();
+    const [a, b] = [c(0, 'draw2'), c(2, 'draw2')];
     const game = rigged(
-      [[act(0, 'draw2', 19), num(0, 1, 1), num(0, 2, 3)], [num(1, 1, 20)], [num(2, 1, 39)]],
-      num(0, 9, 17),
+      [[a, c(0, 1), c(0, 2)], [b, c(1, 1), c(1, 2)], [c(2, 1)], [c(3, 1)]],
+      c(0, 9),
     );
-    expect(play(game, 19, null, rng(2)).stack).toBe(2);
-    expect(game.turn).toBe(1);
-    expect(drawTurn(game, rng(2)).forced).toBe(2);
-    expect(game.players[1].hand).toHaveLength(3);
-    expect(game.stack).toBeNull();
-    expect(game.turn).toBe(2);
-  });
-
-  it('+2 piles on +2 of any colour and +4 on anything in a stack; the next one takes it all', () => {
-    const wild4 = newDeck().find((c) => c.kind === 'wild4');
-    const game = rigged(
-      [
-        [act(0, 'draw2', 19), num(0, 1, 1), num(0, 2, 3)],
-        [act(2, 'draw2', 63), num(1, 1, 30)],
-        [wild4, num(2, 1, 50)],
-        [num(3, 1, 80)],
-      ],
-      num(0, 9, 17),
-    );
-    play(game, 19, null, rng(3));
-    expect(canPlay(num(0, 5, 9), game.discard.at(-1), game.color, game.stack)).toBe(false);
-    play(game, 63, null, rng(3));
-    expect(play(game, wild4.id, 1, rng(3)).stack).toBe(8);
+    expect(play(game, a.id, null, rng(1)).stack).toBe(2);
+    expect(play(game, b.id, null, rng(1)).stack).toBe(4);
+    expect(game.players[1].hand).toHaveLength(2);
+    expect(drawTurn(game, rng(1))).toMatchObject({ forced: true });
+    expect(game.players[2].hand).toHaveLength(5);
+    expect(game.stack).toBe(0);
     expect(game.turn).toBe(3);
-    drawTurn(game, rng(3));
-    expect(game.players[3].hand).toHaveLength(9);
-    expect(game.turn).toBe(0);
   });
 
-  it('+2 goes on a +4 only in the colour the +4 asked for', () => {
-    const wild4 = { id: 104, color: null, kind: 'wild4', value: null };
-    const stack = { count: 4, kind: 'wild4' };
-    expect(canPlay(act(2, 'draw2', 63), wild4, 2, stack)).toBe(true);
-    expect(canPlay(act(1, 'draw2', 43), wild4, 2, stack)).toBe(false);
-    expect(canPlay({ id: 105, color: null, kind: 'wild4', value: null }, wild4, 2, stack)).toBe(
-      true,
-    );
-    expect(canPlay({ id: 106, color: null, kind: 'wild', value: null }, wild4, 2, stack)).toBe(
-      false,
-    );
+  it('only another +2 answers a +2: not a +4, a wild card or the same colour', () => {
+    const c = dealer();
+    const top = c(0, 'draw2');
+    expect(canPlay(c(3, 'draw2'), top, 0, 2)).toBe(true);
+    for (const card of [c(null, 'wild4'), c(null, 'wild'), c(0, 5), c(0, 'skip')]) {
+      expect(canPlay(card, top, 0, 2)).toBe(false);
+    }
   });
 
-  it('reverse flips the direction, and with two players acts as a skip', () => {
-    const three = rigged(
-      [[act(0, 'rev', 21), num(0, 1, 1), num(0, 2, 3)], [num(1, 1, 30)], [num(2, 1, 50)]],
-      num(0, 9, 17),
+  it('+4 needs a colour, cannot be answered, and the next player draws four and misses the turn', () => {
+    const c = dealer();
+    const four = c(null, 'wild4');
+    const game = rigged(
+      [[four, c(0, 1), c(0, 2)], [c(null, 'wild4'), c(3, 'draw2')], [c(2, 1)]],
+      c(0, 9),
     );
-    play(three, 21, null, rng(3));
-    expect(three.dir).toBe(-1);
-    expect(three.turn).toBe(2);
-    const two = rigged(
-      [[act(0, 'rev', 21), num(0, 1, 1), num(0, 2, 3)], [num(1, 1, 30)]],
-      num(0, 9, 17),
-    );
-    play(two, 21, null, rng(3));
+    expect(() => play(game, four.id, null, rng(2))).toThrow('pick-colour');
+    expect(play(game, four.id, 3, rng(2)).drew).toMatchObject({ player: 1 });
+    expect(game.players[1].hand).toHaveLength(6);
+    expect(game).toMatchObject({ color: 3, stack: 0, turn: 2 });
+  });
+
+  it('reverse turns the direction, and with two players it is a skip', () => {
+    const c = dealer();
+    const rev = c(0, 'rev');
+    const three = rigged([[rev, c(0, 1), c(0, 2)], [c(1, 1)], [c(2, 1)]], c(0, 9));
+    play(three, rev.id, null, rng(3));
+    expect(three).toMatchObject({ dir: -1, turn: 2 });
+    const two = rigged([[rev, c(0, 1), c(0, 2)], [c(1, 1)]], c(0, 9));
+    play(two, rev.id, null, rng(3));
     expect(two.turn).toBe(0);
   });
 
-  it('a wild needs a colour and sets it', () => {
-    const wild = newDeck().find((c) => c.kind === 'wild4');
-    const game = rigged(
-      [[wild, num(0, 1, 1), num(0, 2, 3)], [num(1, 1, 30)], [num(2, 1, 50)]],
-      num(0, 9, 17),
-    );
-    expect(() => play(game, wild.id, null, rng(4))).toThrow('pick a colour');
-    play(game, wild.id, 3, rng(4));
-    expect(game.color).toBe(3);
-    expect(game.stack).toEqual({ count: 4, kind: 'wild4' });
-    expect(game.turn).toBe(1);
+  it('forgetting the call leaves the player open to be caught, until they call', () => {
+    const c = dealer();
+    const [one, two, other, more, top] = [c(0, 1), c(0, 2), c(1, 1), c(1, 2), c(0, 9)];
+    const setUp = () =>
+      rigged(
+        [
+          [one, two],
+          [other, more],
+        ],
+        top,
+      );
+    const caught = setUp();
+    expect(play(caught, one.id, null, rng(4)).exposed).toBe(true);
+    expect(catchPlayer(caught, 0, rng(4))).toHaveLength(2);
+    expect(() => catchPlayer(caught, 0, rng(4))).toThrow('too-late');
+    const saved = setUp();
+    play(saved, one.id, null, rng(4));
+    callLast(saved, 0);
+    expect(() => catchPlayer(saved, 0, rng(4))).toThrow('too-late');
+    const before = setUp();
+    expect(callLast(before, 0)).toBe(true);
+    expect(play(before, one.id, null, rng(4)).exposed).toBe(false);
   });
 
-  it('going down to one card without calling costs two cards; calling avoids it', () => {
-    const game = rigged([[num(0, 1, 1), num(0, 2, 3)], [num(1, 1, 30)]], num(0, 9, 17));
-    expect(play(game, 1, null, rng(5)).penalty).toBe(true);
-    expect(game.players[0].hand).toHaveLength(3);
-    const called = rigged([[num(0, 1, 1), num(0, 2, 3)], [num(1, 1, 30)]], num(0, 9, 17));
-    expect(callLast(called, 0)).toBe(true);
-    expect(play(called, 1, null, rng(5)).penalty).toBe(false);
-    expect(called.players[0].hand).toHaveLength(1);
-  });
-
-  it('cannot call with three or more cards, and drawing clears a call', () => {
-    const game = rigged(
-      [[num(0, 1, 1), num(0, 2, 3), num(0, 3, 5)], [num(1, 1, 30)]],
-      num(0, 9, 17),
-    );
+  it('a call needs two cards or fewer, and drawing cancels it', () => {
+    const c = dealer();
+    const game = rigged([[c(0, 1), c(0, 2), c(0, 3)], [c(1, 1)]], c(0, 9));
     expect(callLast(game, 0)).toBe(false);
     game.players[0].hand.pop();
     callLast(game, 0);
-    drawCards(game, 0, 1, rng(6));
+    drawCards(game, 0, 1, rng(5));
     expect(game.players[0].called).toBe(false);
   });
 
-  it('playing the last card wins', () => {
-    const game = rigged([[num(0, 1, 1)], [num(1, 1, 30), act(1, 'skip', 37)]], num(0, 9, 17));
-    expect(play(game, 1, null, rng(7)).won).toBe(true);
-    expect(game.winner).toBe(0);
-    expect(handPoints(game.players[1].hand)).toBe(21);
-    expect(() => play(game, 30, null, rng(7))).toThrow('game over');
-  });
-
-  it('drawing a playable card waits for the player; otherwise the turn passes', () => {
-    const game = rigged([[num(1, 1, 30)], [num(2, 1, 50)]], num(0, 9, 17));
-    game.draw.push(num(0, 3, 5));
-    expect(drawTurn(game, rng(8)).canPlay).toBe(true);
-    expect(game.pending).toEqual({ type: 'drawn', player: 0, cardId: 5 });
-    game.draw.push(num(3, 3, 85));
-    game.pending = null;
-    expect(drawTurn(game, rng(8)).canPlay).toBe(false);
+  it('after drawing a card that fits, only that card can be played, or kept', () => {
+    const c = dealer();
+    const [held, drawn] = [c(0, 1), c(0, 3)];
+    const game = rigged([[held, c(1, 1)], [c(2, 1)]], c(0, 9));
+    game.draw = [...game.draw.filter((card) => card.id !== drawn.id), drawn];
+    expect(() => pass(game)).toThrow('cannot-pass');
+    expect(drawTurn(game, rng(6)).canPlay).toBe(true);
+    expect(() => play(game, held.id, null, rng(6))).toThrow('cannot-play');
+    expect(() => drawTurn(game, rng(6))).toThrow('already-drew');
+    pass(game);
     expect(game.turn).toBe(1);
   });
 
-  it('reshuffles the discard pile into the draw pile when it runs out', () => {
-    const game = rigged([[num(1, 1, 30)], [num(2, 1, 50)]], num(0, 9, 17));
-    game.discard = [...game.draw.splice(0, 50), game.discard[0]];
-    const rest = game.draw.splice(0);
-    game.players[1].hand.push(...rest);
-    drawCards(game, 0, 3, rng(9));
-    expect(game.discard).toEqual([num(0, 9, 17)]);
+  it('playing the last card wins', () => {
+    const c = dealer();
+    const last = c(0, 1);
+    const game = rigged([[last], [c(1, 1), c(1, 'skip')]], c(0, 9));
+    expect(play(game, last.id, null, rng(7)).won).toBe(true);
+    expect(game.winner).toBe(0);
+    expect(handPoints(game.players[1].hand)).toBe(21);
+    expect(() => drawTurn(game, rng(7))).toThrow('game-over');
+  });
+
+  it('shuffles the pile back in when the deck runs out', () => {
+    const c = dealer();
+    const top = c(0, 9);
+    const game = rigged([[c(1, 1)], [c(2, 1)]], top);
+    game.discard = [...game.draw.splice(0, 50), top];
+    game.players[1].hand.push(...game.draw.splice(0));
+    drawCards(game, 0, 3, rng(8));
+    expect(game.discard).toEqual([top]);
     expect(game.players[0].hand).toHaveLength(4);
     expect(isValidGame(game)).toBe(true);
   });
 
-  it('the bot keeps wilds for last and attacks a player about to win', () => {
-    const wild = newDeck().find((c) => c.kind === 'wild');
-    const calm = rigged(
-      [
-        [num(1, 1, 30)],
-        [wild, num(0, 4, 7), num(2, 2, 43)],
-        [num(2, 1, 50), num(2, 2, 52), num(2, 3, 54)],
-      ],
-      num(0, 9, 17),
-      { turn: 1 },
-    );
-    expect(botChoice(calm, 1)).toEqual({ cardId: 7, color: null });
-    const urgent = rigged(
-      [[num(1, 1, 30)], [num(0, 4, 7), act(0, 'skip', 19)], [num(2, 1, 50)]],
-      num(0, 9, 17),
-      { turn: 1 },
-    );
-    expect(botChoice(urgent, 1).cardId).toBe(19);
-    const stuck = rigged([[num(1, 1, 30)], [num(2, 2, 43)], [num(2, 1, 50)]], num(0, 9, 17), {
-      turn: 1,
-    });
-    expect(botChoice(stuck, 1)).toBeNull();
+  it('a bot keeps wild cards, goes after a player about to win and answers a +2', () => {
+    const c = dealer();
+    const [wild, plain, skip, two] = [c(null, 'wild'), c(0, 4), c(0, 'skip'), c(3, 'draw2')];
+    const top = c(0, 9);
+    const many = [c(2, 1), c(2, 2), c(2, 3)];
+    expect(botChoice(rigged([many, [wild, plain]], top, 1), 1).cardId).toBe(plain.id);
+    expect(botChoice(rigged([[c(2, 4)], [plain, skip]], top, 1), 1).cardId).toBe(skip.id);
+    const piled = { ...rigged([many, [wild, plain, two]], top, 1), stack: 2 };
+    expect(botChoice(piled, 1).cardId).toBe(two.id);
   });
+});
 
-  it('bots finish a whole game on their own without losing cards', () => {
+describe('last card: table', () => {
+  function table({ people = 1, bots = 0, turnMs = 0 } = {}) {
+    const made = newTable({ turnMs });
+    for (let i = 0; i < people; i++) addSeat(made, { name: `Person ${i + 1}` });
+    for (let i = 0; i < bots; i++) addSeat(made, { bot: true });
+    return made;
+  }
+  /** Runs the clock until `done`, returning every event. */
+  function run(t, random, done, limit = 5000) {
+    const events = [];
+    for (let i = 0; i < limit && !done(t); i++) {
+      const at = nextAt(t);
+      expect(at).not.toBeNull();
+      events.push(...tick(t, at, random));
+    }
+    return events;
+  }
+
+  it('plays whole games by the clock alone, never losing a card', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const random = rng(seed);
-      const game = newGame(seats(2 + (seed % 5)), random);
-      if (game.pending) game.pending = null;
-      for (let moves = 0; game.winner === null && moves < 2000; moves++) {
-        if (game.players[game.turn].hand.length === 2) callLast(game, game.turn);
-        const choice = botChoice(game, game.turn);
-        if (choice) play(game, choice.cardId, choice.color, random);
-        else if (drawTurn(game, random).canPlay) {
-          const again = botChoice(game, game.turn);
-          play(game, again.cardId, again.color, random);
-        }
-        expect(isValidGame(game)).toBe(true);
-      }
-      expect(game.winner).not.toBeNull();
+      const t = table({ people: 1, bots: 1 + (seed % 5), turnMs: 25_000 });
+      start(t, 0, random);
+      const events = run(t, random, (x) => {
+        expect(isValidGame(x.game)).toBe(true);
+        return x.game.winner !== null;
+      });
+      expect(events.at(-1).e === 'win' || events.some((e) => e.e === 'win')).toBe(true);
+      expect(t.seats.reduce((sum, s) => sum + s.wins, 0)).toBe(1);
+      expect(nextAt(t)).toBeNull();
     }
   });
 
+  it('takes the piled up cards by itself when the player has no +2, even with no turn limit', () => {
+    const c = dealer();
+    const t = table({ people: 2 });
+    start(t, 0, rng(1));
+    const two = c(0, 'draw2');
+    Object.assign(t.game, rigged([[two, c(0, 1), c(0, 2)], [c(1, 1)]], c(0, 9)));
+    act(t, 1, { type: 'play', card: two.id }, 1000, rng(1));
+    const [event] = tick(t, nextAt(t), rng(1));
+    expect(event).toMatchObject({ e: 'draw', p: 1, why: 'stack' });
+    expect(event.cards).toHaveLength(2);
+    expect(t.game.turn).toBe(0);
+  });
+
+  it('gives a few seconds to catch somebody, and calling in time saves them', () => {
+    const c = dealer();
+    const [one, two, other, more, top] = [c(0, 1), c(0, 2), c(1, 1), c(1, 2), c(0, 9)];
+    const t = table({ people: 2 });
+    start(t, 0, rng(1));
+    const hands = () =>
+      rigged(
+        [
+          [one, two],
+          [other, more],
+        ],
+        top,
+      );
+    Object.assign(t.game, hands());
+    act(t, 1, { type: 'play', card: one.id }, 1000, rng(1));
+    expect(act(t, 2, { type: 'catch', p: 0 }, 1500, rng(1)).map((e) => e.e)).toEqual([
+      'caught',
+      'draw',
+    ]);
+    Object.assign(t.game, hands());
+    act(t, 1, { type: 'play', card: one.id }, 1000, rng(1));
+    tick(t, 1000 + CATCH_MS, rng(1));
+    expect(() => act(t, 2, { type: 'catch', p: 0 }, 6000, rng(1))).toThrow('too-late');
+  });
+
+  it('plays for somebody who lost the connection or left, and waits while everybody is away', () => {
+    const t = table({ people: 2, turnMs: 25_000 });
+    start(t, 0, rng(2));
+    const turn = t.game.turn;
+    const id = t.game.players[turn].id;
+    setAway(t, id, true, 100, rng(2));
+    expect(nextAt(t)).toBeLessThan(2000);
+    tick(t, nextAt(t), rng(2));
+    setAway(t, id === 1 ? 2 : 1, true, 3000, rng(2));
+    expect(nextAt(t)).toBeNull();
+    setAway(t, id, false, 9000, rng(2));
+    expect(nextAt(t)).toBeGreaterThan(9000);
+    leave(t, id, 9100, rng(2));
+    expect(t.game.players).toHaveLength(2);
+  });
+
+  it('only the host starts and changes the table; the next person present takes over', () => {
+    const t = table({ people: 2 });
+    expect(() => act(t, 2, { type: 'addBot' }, 0, rng(3))).toThrow('not-host');
+    setAway(t, 1, true, 0, rng(3));
+    act(t, 2, { type: 'addBot' }, 0, rng(3));
+    expect(t.seats).toHaveLength(3);
+    act(t, 2, { type: 'remove', seat: 3 }, 0, rng(3));
+    expect(() => act(t, 2, { type: 'start' }, 0, rng(3))).toThrow('need-players');
+  });
+
+  it('somebody who arrives during a round watches it and plays the next one', () => {
+    const t = table({ people: 2 });
+    start(t, 0, rng(4));
+    const late = addSeat(t, { name: 'Person 1' });
+    expect(late.name).toBe('Person 1 2');
+    expect(viewFor(t, late.id, 0).game).toMatchObject({ me: -1, hand: [], playable: [] });
+    expect(() => act(t, late.id, { type: 'draw' }, 0, rng(4))).toThrow('not-playing');
+    t.game.winner = 0;
+    start(t, 0, rng(4));
+    expect(t.game.players).toHaveLength(3);
+  });
+
+  it('a view and its events hold no card of the others', () => {
+    const t = table({ people: 2 });
+    start(t, 0, rng(5));
+    const view = viewFor(t, 1, 0);
+    expect(view.game.hand).toHaveLength(7);
+    expect(view.game.players[1]).toEqual({
+      name: 'Person 2',
+      count: 7,
+      called: false,
+      exposed: false,
+      bot: false,
+      away: false,
+    });
+    const event = { e: 'draw', p: 1, cards: t.game.players[1].hand, why: 'turn' };
+    expect(eventsFor(t, [event], 1)).toEqual([{ e: 'draw', p: 1, n: 7, why: 'turn' }]);
+    expect(eventsFor(t, [event], 2)[0].cards).toHaveLength(7);
+  });
+
   it('rejects a damaged saved game', () => {
-    expect(isValidGame(null)).toBe(false);
-    expect(isValidGame({ players: [], draw: [], discard: [] })).toBe(false);
-    const game = newGame(seats(2), rng(10));
-    game.draw.pop();
-    expect(isValidGame(game)).toBe(false);
+    const t = table({ people: 1, bots: 1 });
+    expect(isValidTable(null)).toBe(false);
+    expect(isValidTable(t)).toBe(false);
+    start(t, 0, rng(6));
+    expect(isValidTable(t)).toBe(true);
+    t.game.draw.pop();
+    expect(isValidTable(t)).toBe(false);
   });
 });

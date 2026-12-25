@@ -63,6 +63,7 @@ packages/
   cli/             `kipkit` CLI (Node + TS)
   mcp-server/      Local MCP server (TS, reuses the CLI core)
   mcp-remote/      Remote MCP server mcp.kipkit.dev (Cloudflare Worker, build help only, ADR 0017)
+  cards-server/    Rooms for the Last Card sample app, cards.kipkit.dev (Cloudflare Worker, ADR 0018)
   vite-plugin/     Vite plugin (phase 2)
 launcher-android/  Android app (Kotlin)
 launcher-windows/  Windows app (C#, phase 3)
@@ -93,6 +94,7 @@ docs/              Documentation (see docs/README.md); docs/guide/ is the public
 | Regenerate types, guide reference pages and remote MCP content | `pnpm generate` |
 | Build / preview the docs site | `pnpm docs:build` · `pnpm docs:serve` (http://127.0.0.1:4173) |
 | Remote MCP server: run locally / deploy | `pnpm --filter @kipkit/mcp-remote run dev` · `… run deploy` (needs `wrangler login`); `pnpm generate` refreshes its prompts and docs |
+| Last Card rooms server: run locally / deploy | `pnpm --filter @kipkit/cards-server run dev` · `… run deploy` (needs `wrangler login`) |
 | Rebuild contract fixtures | `pnpm fixtures` |
 | Run the CLI from the repo | `pnpm kipkit <command>` |
 | Regenerate logo and app icons | `pnpm brand` (edit `brand/generate.ts`, never the generated files) |

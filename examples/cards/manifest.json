@@ -9,5 +9,8 @@
   "icon": "icon.png",
   "minHostApi": 1,
   "permissions": [],
-  "description": "A colour-matching card game for 2 to 6 players: people taking turns on one phone, bots, or both. +2 and +4 cards pile up. Works offline and keeps your game when you leave."
+  "description": "A fast colour-matching card game. Open a room and play with friends, each on their own phone, or against bots offline.",
+  "network": {
+    "connect": ["cards.kipkit.dev"]
+  }
 }

@@ -215,6 +215,16 @@ What the controls above do **not** close, found when auditing every channel (202
 | SEC-MCP-R07 | Remote tool list and sources | Exactly `kipkit_docs`, `kipkit_scaffold`, `kipkit_validate`, all read-only and closed-world; no disk, signing or publish code |
 | SEC-MCP-R08 | Two independent requests without `initialize` | Both answered, no `Mcp-Session-Id` |
 
+### Rooms server of the Last Card sample app (`SEC-CARDS`)
+
+| ID | Case | Expected |
+| --- | --- | --- |
+| SEC-CARDS-01 | Everything the server sends to one phone during a round | No card held by somebody else, no order of the deck, no seat token |
+| SEC-CARDS-02 | Move out of turn, with a card not held, against the rules, or an unknown action | Refused; the game does not change |
+| SEC-CARDS-03 | Come back to a seat without its token, or with the token of a seat that was left | A new seat, never the old one |
+| SEC-CARDS-04 | Malformed, oversized or unknown message; control characters or a very long name | Ignored; the name is cleaned and cut |
+| SEC-CARDS-05 | Seventh player; room left empty or idle | `room-full`; the room is deleted |
+
 ### Authentication (`SEC-AUTH`, phase 4)
 
 | ID | Case | Expected |

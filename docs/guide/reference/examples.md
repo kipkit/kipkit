@@ -23,11 +23,11 @@ Small apps from the public registry. Open the launcher, choose *Add app*, and ty
 
 ## Last Card
 
-A colour-matching card game for 2 to 6 players: people taking turns on one phone, bots, or both. +2 and +4 cards pile up. Works offline and keeps your game when you leave.
+A fast colour-matching card game. Open a room and play with friends, each on their own phone, or against bots offline.
 
 - Not published yet: build it from its folder with `kipkit publish`
 - Permissions: none
-- Connects to: nothing
+- Connects to: `cards.kipkit.dev`
 
 - Source: [`examples/cards`](https://github.com/kipkit/kipkit/tree/main/examples/cards)
 
