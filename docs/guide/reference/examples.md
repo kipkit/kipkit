@@ -10,15 +10,26 @@ generated: examples/*/manifest.json
 
 # Sample apps
 
-Five small apps published in the public registry. Open the launcher, choose *Add app*, and type the code, or scan the QR on the install link. Each folder is exactly what `kipkit new` produces plus the app, so it is a good starting point to copy.
+Small apps from the public registry. Open the launcher, choose *Add app*, and type the code, or scan the QR on the install link. Each folder is exactly what `kipkit new` produces plus the app, so it is a good starting point to copy.
 
 | App | Code | Permissions |
 | --- | --- | --- |
+| [Last Card](#last-card) | not published yet | none |
 | [Focus Timer](#focus-timer) | `9ED-6ZA` | `notifications` |
 | [Habit Streaks](#habit-streaks) | `089-MMK` | `notifications` |
 | [Pill Reminders](#pill-reminders) | `0AM-ZB6` | `notifications` |
 | [Rain Alert](#rain-alert) | `YXE-WFW` | `background`, `notifications` |
 | [Shared Expenses](#shared-expenses) | `3AH-TTV` | none |
+
+## Last Card
+
+A colour-matching card game for 2 to 6 players: people taking turns on one phone, bots, or both. +2 and +4 cards pile up. Works offline and keeps your game when you leave.
+
+- Not published yet: build it from its folder with `kipkit publish`
+- Permissions: none
+- Connects to: nothing
+
+- Source: [`examples/cards`](https://github.com/kipkit/kipkit/tree/main/examples/cards)
 
 ## Focus Timer
 

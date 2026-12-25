@@ -10,12 +10,14 @@ const OUTPUT = new URL('docs/guide/reference/', ROOT);
 const CHECK = process.argv.includes('--check');
 
 /** Sample apps of the public registry (https://apps.kipkit.dev), by app id. The code lives in the registry. */
-const SAMPLE_CODES: Record<string, string> = {
+/** Registry code of each sample app; null while it is in `examples/` but not yet published. */
+const SAMPLE_CODES: Record<string, string | null> = {
   'dev.kipkit.habits': '089MMK',
   'dev.kipkit.meds': '0AMZB6',
   'dev.kipkit.split': '3AHTTV',
   'dev.kipkit.focus': '9ED6ZA',
   'dev.kipkit.rain': 'YXEWFW',
+  'dev.kipkit.cards': null,
 };
 
 /** Spec files and the guide page (relative to reference/) that now carries their content. */
@@ -458,19 +460,23 @@ async function examplesPage(): Promise<void> {
     const code = SAMPLE_CODES[manifest.id];
     if (code === undefined)
       throw new Error(`Add the registry code of ${manifest.id} to SAMPLE_CODES`);
-    const shown = `${code.slice(0, 3)}-${code.slice(3)}`;
+    const shown = code === null ? null : `${code.slice(0, 3)}-${code.slice(3)}`;
     const permissions = (manifest.permissions ?? []).map((p) => `\`${p}\``).join(', ') || 'none';
     const connects = (manifest.network?.connect ?? []).map((c) => `\`${c}\``).join(', ');
     rows.push(
-      `| [${manifest.name}](#${manifest.name.toLowerCase().replace(/\s+/g, '-')}) | \`${shown}\` | ${permissions} |`,
+      `| [${manifest.name}](#${manifest.name.toLowerCase().replace(/\s+/g, '-')}) | ${shown === null ? 'not published yet' : `\`${shown}\``} | ${permissions} |`,
     );
     details.push(
       `## ${manifest.name}`,
       '',
       manifest.description ?? '',
       '',
-      `- Code: **${shown}** (installs from the default registry, \`apps.kipkit.dev\`)`,
-      `- Install link: <https://apps.kipkit.dev/i/${code}>`,
+      ...(code === null
+        ? ['- Not published yet: build it from its folder with `kipkit publish`']
+        : [
+            `- Code: **${code.slice(0, 3)}-${code.slice(3)}** (installs from the default registry, \`apps.kipkit.dev\`)`,
+            `- Install link: <https://apps.kipkit.dev/i/${code}>`,
+          ]),
       `- Permissions: ${permissions}`,
       connects ? `- Connects to: ${connects}` : '- Connects to: nothing',
       manifest.tasks === undefined ? '' : `- Background tasks: ${String(manifest.tasks.length)}`,
@@ -481,7 +487,7 @@ async function examplesPage(): Promise<void> {
   const body = [
     '# Sample apps',
     '',
-    'Five small apps published in the public registry. Open the launcher, choose *Add app*, and type the code, or scan the QR on the install link. Each folder is exactly what `kipkit new` produces plus the app, so it is a good starting point to copy.',
+    'Small apps from the public registry. Open the launcher, choose *Add app*, and type the code, or scan the QR on the install link. Each folder is exactly what `kipkit new` produces plus the app, so it is a good starting point to copy.',
     '',
     '| App | Code | Permissions |',
     '| --- | --- | --- |',
