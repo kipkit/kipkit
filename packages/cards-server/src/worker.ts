@@ -30,6 +30,8 @@ export class CardRoom extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    // phones ask whether the connection is still alive; answered without waking the room
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     void ctx.blockConcurrencyWhile(async () => {
       const data = (await ctx.storage.get('room')) as RoomData | undefined;
       if (data) this.room = new Room(data);

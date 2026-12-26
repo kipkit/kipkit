@@ -297,6 +297,7 @@ export function viewFor(table, id, now) {
       players: game.players.map((p, i) => {
         const seat = seatOf(table, p.id);
         return {
+          id: p.id,
           name: p.name,
           count: p.hand.length,
           called: p.called,

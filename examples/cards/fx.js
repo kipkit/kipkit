@@ -14,7 +14,7 @@ export function setMuted(value) {
 /** Browsers only allow sound after a tap: call this from one. */
 export function unlockAudio() {
   audio ??= new AudioContext();
-  if (audio.state === 'suspended') audio.resume();
+  if (audio.state !== 'running') audio.resume().catch(() => {}); // refused until a real tap
 }
 
 function tone(freq, at, length, { type = 'triangle', gain = 0.16, to = freq } = {}) {
@@ -81,7 +81,7 @@ const SOUNDS = {
 };
 
 export function sound(name, value) {
-  if (muted || !audio || audio.state !== 'running' || document.hidden) return;
+  if (muted || audio?.state !== 'running' || document.hidden) return;
   SOUNDS[name](value);
 }
 
@@ -91,26 +91,29 @@ export function buzz(pattern) {
 
 const centre = (rect) => [rect.left + rect.width / 2, rect.top + rect.height / 2];
 
-/** Moves a card over the table from one place to another. */
-export async function fly(el, from, to, { ms = 300, spin = 0, scale = 1 } = {}) {
+/** Throws a card over the table. `faceDown`: it starts face down and turns over on the way. */
+export async function fly(el, from, to, { ms = 300, spin = 0, scale = 1, faceDown = false } = {}) {
   if (calm()) return;
   const [x0, y0] = centre(from);
   const [x1, y1] = centre(to);
   el.classList.add('flying');
+  el.classList.toggle('down', faceDown);
   layer.append(el);
-  const at = (x, y, rot, size) =>
-    `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${rot}deg) scale(${size})`;
-  const lift = Math.min(70, Math.hypot(x1 - x0, y1 - y0) / 5);
-  await el
-    .animate(
-      [
-        { transform: at(x0, y0, 0, scale) },
-        { transform: at((x0 + x1) / 2, (y0 + y1) / 2 - lift, spin / 2, 1.15), offset: 0.5 },
-        { transform: at(x1, y1, spin, 1) },
-      ],
-      { duration: ms, easing: 'cubic-bezier(.3,.1,.3,1)' },
-    )
-    .finished.catch(() => {});
+  const at = (x, y, rot, size, turn) =>
+    `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${rot}deg) scale(${size}) scaleX(${turn})`;
+  const lift = Math.min(80, Math.hypot(x1 - x0, y1 - y0) / 4);
+  const middle = [(x0 + x1) / 2, (y0 + y1) / 2 - lift];
+  if (faceDown) setTimeout(() => el.classList.remove('down'), ms / 2);
+  el.animate(
+    [
+      { transform: at(x0, y0, spin - 200, scale, 1) },
+      { transform: at(...middle, spin - 70, 1.2, faceDown ? 0.05 : 1), offset: 0.5 },
+      { transform: at(x1, y1, spin, 1, 1) },
+    ],
+    { duration: ms, easing: 'cubic-bezier(.3,.1,.4,1)', fill: 'forwards' },
+  );
+  // a timer and not the end of the animation, which never comes if the browser stops drawing
+  await wait(ms);
   el.remove();
 }
 
@@ -150,7 +153,7 @@ export function floatEmoji(emoji, from) {
 export function shake(power) {
   if (calm()) return;
   const d = Math.min(16, 3 + power * 1.3);
-  document.getElementById('table').animate(
+  document.getElementById('board').animate(
     [0, 1, -0.8, 0.6, -0.4, 0.2, 0].map((k, i) => ({
       transform: `translate(${k * d}px, ${(i % 2 ? -1 : 1) * k * d * 0.6}px)`,
     })),

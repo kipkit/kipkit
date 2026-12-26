@@ -1,6 +1,10 @@
 // Every text of the app, in English and Spanish.
 const TEXT = {
   en: {
+    title: 'Last Card',
+    notYet: 'Wait for your turn',
+    onlyTwo: 'Only a +2 answers a +2',
+    playIt: 'Play it or keep it',
     yourName: 'Your name',
     player: 'Player',
     withFriends: 'With friends',
@@ -16,11 +20,11 @@ const TEXT = {
     continueBots: 'Continue your game',
     howTo: 'How to play',
     rules: [
-      'Play a card with the same colour, number or symbol as the one on the pile. Wild cards go on anything.',
+      'Tap a card to play it, or slide it to the table. It needs the same colour, number or symbol as the one on the pile. Wild cards go on anything.',
       '+2: the next player draws two, unless they answer with another +2. Then the total grows and moves on, until somebody has no +2 and takes them all.',
       '+4: choose a colour; the next player draws four and misses a turn. It cannot be answered.',
       'No card to play? Draw one from the deck. If it fits, you may play it.',
-      'Press “Last card!” when you are about to be left with one card. If you forget, anybody can catch you and you draw two. If somebody else forgets, catch them!',
+      'Press “Last card!” when you are about to be left with one card. If you forget, anybody can catch you and you draw two. If somebody else forgets, the same button catches them!',
     ],
     stats: (s) => `${s.won} wins in ${s.played} games. Best streak: ${s.best}.`,
     leave: 'Leave the game',
@@ -31,12 +35,12 @@ const TEXT = {
     react: 'React',
     keep: 'Keep it',
     call: 'Last card!',
-    catchIt: 'Catch!',
+    catchName: (n) => `Catch ${n}!`,
     pickColour: 'Choose a colour',
     cancel: 'Play another card',
     yourTurn: 'Your turn',
     noCard: 'Nothing fits: draw a card',
-    canStack: (n) => `Answer with a +2 or draw ${n}`,
+    canStack: (n) => `Play a +2 or draw ${n}`,
     mustTake: (n) => `No +2: you draw ${n}`,
     drawn: 'It fits! Play it?',
     turnOf: (n) => `${n} is playing`,
@@ -80,12 +84,16 @@ const TEXT = {
       'too-late': 'Too late!',
       code: 'The code has five letters or numbers.',
     },
-    colours: ['orange', 'teal', 'violet', 'pink'],
+    colours: ['red', 'yellow', 'green', 'blue'],
     kinds: { skip: 'skip', rev: 'reverse', draw2: '+2', wild: 'wild', wild4: 'wild +4' },
     logPlay: (n, c) => `${n}: ${c}.`,
     logDraw: (n, k) => `${n} draws ${k}.`,
   },
   es: {
+    title: 'Última Carta',
+    notYet: 'Espera a que te toque',
+    onlyTwo: 'Un +2 solo se responde con otro +2',
+    playIt: 'Échala o quédatela',
     yourName: 'Tu nombre',
     player: 'Jugador',
     withFriends: 'Con amigos',
@@ -101,11 +109,11 @@ const TEXT = {
     continueBots: 'Seguir la partida',
     howTo: 'Cómo se juega',
     rules: [
-      'Echa una carta del mismo color, número o símbolo que la del montón. Los comodines van sobre cualquiera.',
+      'Toca una carta para echarla, o deslízala hacia la mesa. Tiene que ser del mismo color, número o símbolo que la del montón. Los comodines van sobre cualquiera.',
       '+2: el siguiente roba dos, salvo que responda con otro +2. Entonces se suman y pasan al siguiente, hasta que alguien no tenga un +2 y se lo lleve todo.',
       '+4: eliges color; el siguiente roba cuatro y pierde el turno. No se puede responder.',
       '¿No tienes carta? Roba una del mazo. Si encaja, puedes echarla.',
-      'Pulsa «¡Última!» cuando vayas a quedarte con una carta. Si se te olvida, cualquiera puede pillarte y robas dos. Si se le olvida a otro, ¡píllale!',
+      'Pulsa «¡Última!» cuando vayas a quedarte con una carta. Si se te olvida, cualquiera puede pillarte y robas dos. Si se le olvida a otro, ¡el mismo botón sirve para pillarle!',
     ],
     stats: (s) => `${s.won} victorias en ${s.played} partidas. Mejor racha: ${s.best}.`,
     leave: 'Salir de la partida',
@@ -116,12 +124,12 @@ const TEXT = {
     react: 'Reaccionar',
     keep: 'Quedármela',
     call: '¡Última!',
-    catchIt: '¡Pillar!',
+    catchName: (n) => `¡Pilla a ${n}!`,
     pickColour: 'Elige un color',
     cancel: 'Echar otra carta',
     yourTurn: 'Te toca',
     noCard: 'Nada encaja: roba una carta',
-    canStack: (n) => `Responde con un +2 o robas ${n}`,
+    canStack: (n) => `Echa un +2 o robas ${n}`,
     mustTake: (n) => `Sin +2: robas ${n}`,
     drawn: '¡Encaja! ¿La echas?',
     turnOf: (n) => `Juega ${n}`,
@@ -139,7 +147,7 @@ const TEXT = {
     lobbyNote: 'Comparte el código. Se puede empezar con dos jugadores.',
     roomCode: 'Código de la sala',
     invite: 'Invitar',
-    inviteText: '¡Juega conmigo a Last Card!',
+    inviteText: '¡Juega conmigo a Última Carta!',
     copied: 'Enlace copiado. Pégalo en vuestro chat.',
     copyThis: (link) => `Envíales este enlace: ${link}`,
     addBot: 'Añadir un bot',
@@ -166,15 +174,23 @@ const TEXT = {
       'too-late': '¡Demasiado tarde!',
       code: 'El código tiene cinco letras o números.',
     },
-    colours: ['naranja', 'turquesa', 'violeta', 'rosa'],
+    colours: ['rojo', 'amarillo', 'verde', 'azul'],
     kinds: { skip: 'salto', rev: 'cambio', draw2: '+2', wild: 'comodín', wild4: 'comodín +4' },
     logPlay: (n, c) => `${n}: ${c}.`,
     logDraw: (n, k) => `${n} roba ${k}.`,
   },
 };
 
-export const lang = (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
-export const t = TEXT[lang];
+export let lang = 'en';
+export let t = TEXT.en;
+
+/** `choice` is what the person picked before, if anything; otherwise the language of the phone decides. */
+export function setLang(choice) {
+  const phone = (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
+  lang = Object.hasOwn(TEXT, choice ?? '') ? choice : phone;
+  t = TEXT[lang];
+  document.documentElement.lang = lang;
+}
 
 export function cardName(card) {
   if (card.color === null) return t.kinds[card.kind];

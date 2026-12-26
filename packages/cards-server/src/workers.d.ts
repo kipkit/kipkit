@@ -9,6 +9,7 @@ declare module 'cloudflare:workers' {
   export interface DurableObjectState {
     acceptWebSocket(socket: RoomSocket): void;
     getWebSockets(): RoomSocket[];
+    setWebSocketAutoResponse(pair: object): void;
     blockConcurrencyWhile(callback: () => Promise<void>): Promise<void>;
     storage: {
       get(key: string): Promise<unknown>;
@@ -24,6 +25,8 @@ declare module 'cloudflare:workers' {
     constructor(ctx: DurableObjectState, env: Env);
   }
 }
+
+declare const WebSocketRequestResponsePair: new (request: string, response: string) => object;
 
 declare const WebSocketPair: new () => {
   0: WebSocket;

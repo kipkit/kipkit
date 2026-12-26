@@ -56,51 +56,101 @@ export function soloSession({ saved, name, bots, onState, save }) {
 
 /** The server closes with these when coming back makes no sense. */
 const FINAL = { 4001: 'elsewhere', 4002: 'expired', 4003: 'removed', 4004: 'offline' };
+const CHECK_EVERY_MS = 8000;
+const ANSWER_MS = 3000;
+const CONNECT_MS = 7000;
+const MAX_TRIES = 12;
 
 /**
  * A room on the server. `code` null opens a new one. `token` gives back the seat after losing the connection.
- * onEnd(reason) is called once when the room is over for this phone.
+ * A phone that was locked or in another app may hold a connection that is dead but looks open, so the session asks
+ * for an answer regularly, and connects again when none comes. onEnd(reason) is called once when it gives up.
  */
 export function roomSession({ code, token, name, onState, onJoined, onLink, onNo, onEnd }) {
   let socket = null;
   let tries = 0;
-  let timer = 0;
+  let retryTimer = 0;
+  let deadline = 0;
   let ended = false;
   let joined = false;
+  const heartbeat = setInterval(check, CHECK_EVERY_MS);
+
+  function stop() {
+    ended = true;
+    clearInterval(heartbeat);
+    clearTimeout(retryTimer);
+    clearTimeout(deadline);
+    socket?.close();
+  }
 
   function end(reason) {
     if (ended) return;
-    ended = true;
-    clearTimeout(timer);
-    socket?.close();
+    stop();
     onEnd(reason);
   }
 
+  function expectAnswer(ms) {
+    clearTimeout(deadline);
+    deadline = setTimeout(retry, ms);
+  }
+
+  function retry() {
+    if (ended) return;
+    if (!joined || tries >= MAX_TRIES) {
+      end('offline');
+      return;
+    }
+    onLink(false);
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(connect, tries === 0 ? 0 : Math.min(5000, 300 * 2 ** tries));
+    tries++;
+  }
+
+  function handle(data) {
+    clearTimeout(deadline);
+    deadline = 0;
+    if (data === 'pong') return;
+    const message = JSON.parse(data);
+    if (message.t === 'welcome') {
+      ({ code, token } = message);
+      tries = 0;
+      joined = true;
+      onJoined({ code, token });
+      onLink(true);
+    } else if (message.t === 'state') onState(message);
+    else if (message.t === 'no') onNo(message.code);
+    else if (message.t === 'refused') end(message.code);
+  }
+
   function connect() {
-    clearTimeout(timer);
+    clearTimeout(retryTimer);
+    const old = socket;
     const mine = new WebSocket(`${base.replace(/^http/, 'ws')}/ws/${code ?? 'new'}`);
     socket = mine;
+    old?.close();
+    expectAnswer(CONNECT_MS);
     mine.onopen = () => mine.send(JSON.stringify({ t: 'hello', name, token }));
     mine.onmessage = ({ data }) => {
-      if (mine !== socket || ended) return;
-      const message = JSON.parse(data);
-      if (message.t === 'welcome') {
-        ({ code, token } = message);
-        tries = 0;
-        joined = true;
-        onJoined({ code, token });
-        onLink(true);
-      } else if (message.t === 'state') onState(message);
-      else if (message.t === 'no') onNo(message.code);
-      else if (message.t === 'refused') end(message.code);
+      if (mine === socket && !ended) handle(data);
     };
     mine.onclose = (event) => {
       if (mine !== socket || ended) return;
-      if (FINAL[event.code]) return end(FINAL[event.code]);
-      if (!joined || tries >= 10) return end('offline');
-      onLink(false);
-      timer = setTimeout(connect, Math.min(8000, 400 * 2 ** tries++));
+      clearTimeout(deadline);
+      if (FINAL[event.code]) end(FINAL[event.code]);
+      else retry();
     };
+  }
+
+  /** Is anybody there? */
+  function check() {
+    if (ended || !joined || deadline !== 0) return;
+    if (socket.readyState === WebSocket.OPEN) {
+      socket.send('ping');
+      expectAnswer(ANSWER_MS);
+    } else if (socket.readyState !== WebSocket.CONNECTING) {
+      tries = 0;
+      retry();
+    }
   }
   connect();
 
@@ -112,19 +162,12 @@ export function roomSession({ code, token, name, onState, onJoined, onLink, onNo
       if (socket.readyState === WebSocket.OPEN) {
         socket.send(JSON.stringify({ t: 'act', ...action }));
       }
+      check();
     },
-    /** Back on screen: do not wait for the next try. */
-    wake() {
-      if (!ended && joined && socket.readyState > WebSocket.OPEN) {
-        tries = 0;
-        connect();
-      }
-    },
+    check,
     leave() {
       if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: 'leave' }));
-      ended = true;
-      clearTimeout(timer);
-      socket.close();
+      stop();
     },
   };
 }

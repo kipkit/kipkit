@@ -327,6 +327,7 @@ describe('last card: table', () => {
     const view = viewFor(t, 1, 0);
     expect(view.game.hand).toHaveLength(7);
     expect(view.game.players[1]).toEqual({
+      id: 2,
       name: 'Person 2',
       count: 7,
       called: false,
